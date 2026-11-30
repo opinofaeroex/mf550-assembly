@@ -33,4 +33,14 @@ for (let pos = -2; pos <= model.stepCount; pos++) {
     file: key.startsWith('step-') ? `${key}-${slug(t.title)}` : key,
   });
 }
+// v2.4: the unit installation tutorial (keys unit-overview, unit-kit, unit-step-NN) — the exact text the app narrates
+const { narrationText, unitNarrationKey } = await import(pub('js/audio/narrationScript.js'));
+const unit = new AssemblyModel(JSON.parse(readFileSync(pub(CONFIG.tutorials.unit.assemblyUrl), 'utf8')));
+unit.meta.displayName = CONFIG.productName;
+for (let pos = -2; pos < unit.stepCount; pos++) {
+  const key = unitNarrationKey(unit, pos);
+  const text = narrationText(unit, pos);
+  out.push({ key, pos, text, speech: forSpeech(text), tutorial: 'unit',
+    file: pos >= 0 ? `${key}-${slug(unit.steps[pos].title)}` : key });
+}
 process.stdout.write(JSON.stringify({ product: CONFIG.productName, positions: out }, null, 1) + '\n');

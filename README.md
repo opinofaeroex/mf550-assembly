@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.3** (main-unit assembly refinement — see [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.4** (complete assembly workflow improvements — see [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -25,6 +25,50 @@ down, and an augmented-reality mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v24 What's new in version 2.4
+
+Complete assembly workflow improvements of the **unit installation** tutorial. **39 steps in 9 phases, 227
+components, natural voice.** Details: [docs/unit-tutorial.md § v2.4](docs/unit-tutorial.md#v24--complete-assembly-workflow-improvements);
+open engineering items: [docs/unit-engineering-report.md](docs/unit-engineering-report.md).
+
+* **Natural voice in the unit tutorial.** Every position (overview, components, 39 steps) is narrated with the same
+  pre-recorded Kokoro voice (*Heart*) as the parts tutorial — 41 new recordings; the browser voice is only the fallback.
+* **Automatic restart.** After the final step has played (and its narration has finished) the tutorial returns to
+  its start by itself (`CONFIG.animation.autoRestart`).
+* **New CAD.** ILME TMAV 06 L25 hood with M20 cable gland (supplied `TMAV-06-L25_M20-Gland_Assembly.stp`, replaces
+  the approximate hood); CSHM 06 insert with its six orange SQUICH actuator buttons as separate parts
+  (`Electrical_Connector_cshm_06.step`); data tag riveted with two rivets. The six bellmouth nuts and the two back
+  panel screws under the data tag are removed (CAD discrepancies, flagged).
+* **Cable end (steps 14–17).** Hood slid on; jacket cut back **1.5 in** (orange dimension); factory ends cut and
+  **1/2 in** stripped with a generic cutter / stripper (labelled *not supplied*), pairs twisted, ferrules and splices
+  crimped — one step; insert wired from a top view with the **terminal numbers 1–6 and PE** at the positions of
+  the wiring drawing, each orange button pressed down after its conductor, GND clamped with the supplied
+  **screwdriver**; hood slid over the insert and its four screws tightened with the screwdriver; WARNING and
+  230/3/60 connector labels on the hood.
+* **Mechanical fixes.** Step 3 seen from the side; all four tightening marks point outward; bellmouth fastened with
+  **six machine screws** (drill on each screw axis + orange arrow, no nuts); plate assembly lifted off the worktable
+  before it is turned over; stage filter label dimensions stay until the filter is in; door silicone runs outside
+  the door frame; cable and connector move together when the cable is coiled.
+* **Gauge check** before the electrical test (look icon); the gauge-box rivet step is removed (rivets come
+  pre-installed with the main body).
+* **Concise texts** in inch fractions (1/4 in, 3/8 in, 1/2 in, 1.5 in); metric only where the size is not an inch size.
+
+| Step 3 — L-connector from the side | Step 8 — marks outward | Step 14 — jacket cut back 1.5 in |
+|---|---|---|
+| ![Lateral](docs/screenshots/35-v24-lconnector-side.png) | ![Marks](docs/screenshots/36-v24-marks-outward.png) | ![Jacket](docs/screenshots/37-v24-jacket-1-5in.png) |
+
+| Step 15 — cut and strip | Step 16 — terminal numbers, buttons | Step 17 — hood screws, screwdriver |
+|---|---|---|
+| ![Strip](docs/screenshots/38-v24-cut-strip.png) | ![Pins](docs/screenshots/39-v24-pin-numbers.png) | ![Hood](docs/screenshots/40-v24-hood-screwdriver.png) |
+
+| Step 19 — six machine screws, drill | Step 20 — lifted before turning | Step 25 — silicone outside the frame |
+|---|---|---|
+| ![Bellmouth](docs/screenshots/41-v24-bellmouth-drill.png) | ![Lift](docs/screenshots/42-v24-plate-lift.png) | ![Door](docs/screenshots/43-v24-door-bead.png) |
+
+| Step 28 — data tag riveted | Step 32 — cable and connector coiled | Step 35 — gauge check |
+|---|---|---|
+| ![Tag](docs/screenshots/44-v24-data-tag-rivets.png) | ![Coil](docs/screenshots/45-v24-cable-coil.png) | ![Gauge](docs/screenshots/46-v24-gauge-check.png) |
 
 ## 0.v23 What's new in version 2.3
 
@@ -814,8 +858,12 @@ in-page spy on the audio element logs every play / pause / end with its recordin
 has no speech voices, so the Web Speech API (fallback voice) is replaced by a deterministic in-page mock that
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
-v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1 and
-v2.2). 157 checks in v2.2 (145 in v2.1; v2.2 adds the CAD revision, removed operations, HT200 + ratchet, bench
+v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
+v2.3 and v2.4). **171 checks in v2.4** (v2.4 adds: the 41 unit recordings and their playback, lateral L-connector
+view, outward marks, terminal numbers at the drawing positions, actuator buttons, screwdriver and cutter / stripper,
+1.5 in cutback, hood + gland and connector labels, bellmouth without nuts and lifted before turning, filter label
+dimensions, door silicone outside the frame, cable / connector synchronisation, data-tag rivets, gauge check, text
+notation and the automatic restart). 157 checks in v2.2 (145 in v2.1; v2.2 adds the CAD revision, removed operations, HT200 + ratchet, bench
 sub-assembly, motor leads + crimper + pending terminations, connector engagement, filter labels, door clip nuts /
 gasket / silicone / kit position, decal dimensions, tapping, wrench hold, rotation + airflow indicators, Fibre Bed
 Filter naming and the gauge order):
@@ -933,6 +981,14 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **2.4** — Complete assembly workflow improvements (see § 0.v24): 39 steps, 227 parts; natural recorded voice for
+  the unit tutorial (41 recordings) and automatic restart after the final step; ILME TMAV 06 L25 hood + M20 gland and
+  CSHM 06 insert with six actuator buttons from the supplied STEP files; 1.5 in jacket cutback, cut / strip with a
+  generic cutter / stripper and crimping in one step; top view with terminal numbers; supplied screwdriver for the PE
+  screw and the insert screws; connector labels; bellmouth with six machine screws (no nuts), plate lifted before it
+  is turned; filter label dimensions until the filter is in; door silicone outside the frame; data tag riveted with
+  sharper labels; cable / connector synchronised in the coil; gauge check before the electrical test; gauge-box rivet
+  step removed; concise inch-fraction texts; tests extended (sections 12 and 14).
 * **2.3** — Main-unit assembly refinement (see § 0.v23): 40 steps; clip-nut verification text; black L-connector with
   HT200 on its thread; motorized impeller on a worktable (bench sub-assemblies with rotation, worktable prop), torque
   wrench, rotation-arrow sticker, cable tie; cable routed before the bracket is fastened; jacketed motor cable with
@@ -1003,6 +1059,10 @@ phonemizer inside the offline recording tool; not distributed with the app) · N
 sherpa-onnx (CC-BY-4.0 / Apache-2.0; optional review tool only) · OpenCascade Technology via cadquery-ocp (LGPL-2.1 w/ exception / Apache-2.0) ·
 gltfpack / meshoptimizer (MIT) · trimesh (MIT) · Embree (Apache-2.0) · MediaPipe Tasks Vision + Hand
 Landmarker model (Apache-2.0, loaded at runtime when gesture control is enabled) · Playwright, IWER (dev/test only).
+
+**Supplied models (v2.4).** The ILME TMAV 06 L25 hood with M20 gland, the CSHM 06 insert and the screwdriver
+(`Vykrutka.STEP`) are STEP files supplied by the customer for this project; they are converted, not redistributed
+separately. The wire cutter / stripper is a generic model built in `pipeline/unit/build_hand_tools.py`.
 
 **Torque wrench model (v2.3).** This work is based on "Torque Wrench"
 (https://sketchfab.com/3d-models/torque-wrench-6c03d41877604eeba06f316666728f3c) by Pollymeowth

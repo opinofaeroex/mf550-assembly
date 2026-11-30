@@ -525,7 +525,23 @@ export class UnitRig {
       slug.raycast = () => {}; slug.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mesh.userData.endDir);
       mesh.add(slug); mesh.userData.slug = slug;
     }
+    if (f.cut) {                                          // v2.4: factory end of a lead, cut off (it drops and fades)
+      const cg = new THREE.CylinderGeometry(f.diameter / 2, f.diameter / 2, f.cut.length, CABLE.radial); cg.translate(0, f.cut.length / 2, 0);
+      const piece = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: new THREE.Color(f.colour), roughness: CABLE.roughness, metalness: 0, transparent: true }));
+      piece.raycast = () => {}; piece.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mesh.userData.endDir);
+      mesh.add(piece); mesh.userData.cutPiece = piece;
+    }
     return mesh;
+  }
+
+  /** v2.4: the factory end of a lead before / while it is cut off. */
+  #cablePiece(o, t) {
+    const f = o.userData.fx, U = o.userData, C = f.cut, P = U.cutPiece;
+    const u = t === Infinity || C.t < 0 ? 1 : Math.max(0, Math.min(1, (t - C.t) / 0.7));
+    P.visible = o.visible && u < 1;
+    if (!P.visible) return;
+    P.position.copy(U.tip).addScaledVector(U.endDir, C.offset).add(_v.set(0, -0.045 * u * u, 0));
+    P.material.opacity = 1 - u * u;
   }
 
   /** Current end offset of a lead: keys, or the rigid motion of the part holding its end. */
@@ -620,6 +636,7 @@ export class UnitRig {
         o.userData.t = t;
         this.#cableTail(o, t);
         if (o.userData.core) this.#cableCore(o, t);
+        if (o.userData.cutPiece) this.#cablePiece(o, t);
         const fr = o.userData.ferrule;
         if (fr) {
           const F = f.ferrule;

@@ -1,13 +1,81 @@
-# Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2 and v2.3)
+# Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2, v2.3 and v2.4)
 
 The v2.0 tutorial shows how the **complete Mist-Fit 550 unit** is installed, starting from the assembled and
-painted main body. Since v2.3 it covers 40 steps in 9 phases, with tool operations, sealants, gaskets, wiring,
+painted main body. Since v2.4 it covers 39 steps in 9 phases, with tool operations, sealants, gaskets, wiring,
 cable preparation, tightening marks, labels and decals.
 It is an extension of the existing application. The original 69-step parts tutorial is unchanged; the header
 switch (*Unit installation · Parts assembly*) or `?tutorial=parts` opens it.
 
 Engineering data, open items and validation results: **[unit-engineering-report.md](unit-engineering-report.md)**.
 Rules every future change must follow: **[ANIMATION_AND_INTERACTION_STANDARDS.md](ANIMATION_AND_INTERACTION_STANDARDS.md)**.
+
+## v2.4 — complete assembly workflow improvements
+
+Same pipeline and data format; new optional fields and fx, all backwards compatible. Steps the brief did not touch
+keep their v2.3 tracks (compared step by step with `main`; the only differences there are the connector parts that
+hang on the cable until it is coiled, the longer cable feed of step 12 — the cable hangs lower so the insert can be
+wired from above — and the final overview framing). Open engineering items: [engineering report](unit-engineering-report.md).
+
+**CAD (`merge_cad.py`, `cad_extras.py`).** 227 parts.
+
+* **Connector hood** — `TMAV-06-L25_M20-Gland_Assembly.stp` (ILME TMAV 06 L25 + M20 gland body + gland nut, three
+  parts) replaces the v2.3 approximate hood. `hood_matrix()` maps the hood frame (cable axis z, gland up) to the
+  model frame, long side along the back panel.
+* **Connector insert** — `Electrical_Connector_cshm_06.step`: insert body + six separate *Actuator Button 1–6*
+  (SQUICH push buttons, orange). `insert_matrix()` = hood ∘ (11.2, 194.32, 12.9) mm. Terminal positions (insert
+  frame, from the drawing photographs): 1-2-3 at y 23.93 (x 64.0 / 57.3 / 50.6), 4-5-6 at y 33.43, PE screw at the
+  +x end.
+* **Data tag rivets** — two copies of the CAD's closed-end rivet (22) at the tag holes.
+* **Removed (CAD discrepancies, flagged)** — the six *Hex Flange Nut*s under the bellmouth plate and *Pan Head
+  Machine Screw (10)/(11)* under the data tag (`EXCLUDED`; components and their prototypes removed).
+
+**Sequence (39 steps).**
+
+| Step | Operation | What changed |
+|---|---|---|
+| 1 | Inspect the main body | Gauge-box rivets now pre-installed with the body (the v2.3 step *Rivet the gauge box enclosure* is removed; geometry kept). |
+| 3 | Seal and fit the L-connector | Lateral camera (`camera.dir` from the side, bead shot axis +x) — the sealing on the thread is visible. |
+| 8 | Mark the motor mounting bolts | Every mark runs **radially outward** from the bolt pattern (`mark(dir_hint=…)`). |
+| 14 | Fit the connector hood and cut back the outer jacket | TMAV hood + gland slid on; jacket cut back **1.5 in** (38.1 mm) with an orange dimension. |
+| 15 | Prepare and crimp the motor leads | Generic cutter / stripper (`stripper` tool, not supplied): factory end cut off (not GND), **1/2 in** stripped (`cutstrip`), slug pulled; pairs twisted; ferrules / splices crimped (moved here from v2.3 step 16). |
+| 16 | Wire the impeller connector insert | Top view; terminal numbers **1–6 + PE** as orange labels attached to the insert at the drawing positions; buttons supplied lifted (2.5 mm, flagged), each pressed down after its conductor (button 4 closed empty); GND clamped under the PE screw with the supplied **screwdriver** (`spinArrow`). |
+| 17 | Fit the connector hood over the insert | Hood slid down and seated (relative collision check hood ↔ insert); the four insert screws tightened with the screwdriver from below; WARNING and 230/3/60 labels (`StickerPlug1/2`) on the hood's broad faces. |
+| 19 | Assemble the inlet bellmouth on its mounting plate | Six **machine screws** (no nuts), drill on each screw axis + orange arrow. |
+| 20 | Install the bellmouth plate assembly | Plate lifted **straight up** 230 mm off the worktable before it is turned over (`place(..., tilt_from=…)`). |
+| 22–23 | Stage filters | Label dimensions stay until the filter is fully in. |
+| 25 | Door gasket tape and silicone | Bead path outside the Door Frame outline (radius + 0.15 mm, corners rounded 2 mm); nozzle leans away (`bead_path(away=…, rel=…)`, relative check against the frame: clear). |
+| 28 | Rivet the data tag and apply the back-panel labels | Two rivets with the rivet gun; labels re-extracted from `NewStickers1.jpg` (`extract_labels.py --v24`). |
+| 32 | Coil the motor cable | Hood, gland, insert and buttons follow the cable end with the same eased motion as the jacket (dense keys) — no stretch. |
+| 35 | Check the pressure gauge | New: tight, dial upright and readable, needle at zero with the unit off (`look` icon) — before the electrical test. |
+| all | Texts | Shorter operator texts; inch fractions (1/4 in, 3/8 in, 1/2 in, 1.5 in); spoken texts say "half an inch", "one and a half inches". |
+
+**Runtime.** `UnitRig.js`: `cable.cut` (the factory end drops away and fades), generic `movingParts` for the new
+tools (screwdriver `driver` spin, stripper `jaw`). `UnitSequencer.js`: `autoRestart` / `canRestart` — after the final
+step and its hold the tutorial returns to its start; while the narration is still speaking the finished final step
+is held (no loop) and the restart follows when it ends. `main.js`: `look` check icon; `CONFIG.animation.autoRestart`.
+`narrationScript.js`: `unitNarrationKey()` — keys `unit-overview`, `unit-kit`, `unit-step-NN`.
+
+**Natural voice.** `tools/narration/export-script.mjs` appends the 41 unit positions (exact text the app narrates)
+to the parts tutorial's 72; `npm run narration` records only new or changed texts (Kokoro-82M, *Heart*). The lexicon
+gains `centred` (misaki dropped the r). `build_unit.py` prints a NOTE when a unit recording is missing or stale.
+
+**Regeneration (v2.4 additions).**
+
+```bash
+python3 pipeline/unit/merge_cad.py MF-550-210-B_GROUPED_ASSEMBLY_03.step MF-550-210-B_GROUPED_ASSEMBLY.step \
+        Electrical_Connector_cshm_06.step /tmp/cad4/MF-550-210-B_GROUPED_ASSEMBLY.step TMAV-06-L25_M20-Gland_Assembly.stp
+python3 pipeline/convert_step.py /tmp/cad4/MF-550-210-B_GROUPED_ASSEMBLY.step --out /tmp/unit4
+cp /tmp/unit4/MF-550-210-B_GROUPED_ASSEMBLY.glb public/assets/unit/
+python3 pipeline/unit/analyse_unit.py /tmp/cad4/MF-550-210-B_GROUPED_ASSEMBLY.step --keep
+python3 pipeline/unit/build_hand_tools.py Vykrutka.STEP public/assets/unit/tools        # screwdriver + generic stripper
+python3 pipeline/unit/extract_labels.py --v24 NewStickers1.jpg StickerPlug1.jpg StickerPlug2.jpg public/assets/unit/decals
+python3 pipeline/unit/build_unit.py /tmp/unit4/assembly.json      # first build after a CAD change; then npm run unit:build
+npm run narration                                                 # records new / changed texts only
+```
+
+**Validation.** `npm run unit:build`: 39 steps, 177 checks, 175 clear (the 2 flagged CAD items unchanged since
+v2.2); deterministic (identical `assembly.json` sha1 on rebuild). `npm test`: see the PR. Review frames of every new
+or changed step inspected; narration reviewed with `tools/narration/verify.py` (speech recognition).
 
 ## v2.3 — main-unit assembly refinement
 
@@ -409,7 +477,14 @@ section [14], which checks:
 * the decals are applied and kept;
 * the side panel collapses (the 3D view widens);
 * the camera pauses on user input and resumes on the next step;
-* there are no page errors.
+* there are no page errors;
+* *v2.4:* 227 components; Phase 3 order; insert wired from above with the terminal numbers at the drawing
+  positions, buttons supplied lifted and pressed, PE screw and insert screws with the screwdriver; 1.5 in cutback,
+  cutter / stripper before the crimper; hood + gland; connector labels; bellmouth without nuts, lifted before it is
+  turned; filter label dimensions; door silicone outside the frame; cable / connector synchronised in the coil;
+  data-tag rivets; gauge check before the electrical test; no gauge-box rivet step; inch-fraction notation;
+  automatic restart (and no restart while the narration speaks); the unit tutorial plays its natural-voice recordings
+  (section [12] checks all 41 files).
 
 v2.1 adds:
 

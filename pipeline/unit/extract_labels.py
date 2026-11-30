@@ -18,6 +18,13 @@ rivets / data-tag screws for the back labels, the four motor bolts for the arrow
 Output: public/assets/unit/decals/{data-tag,motor-info,warning-disconnect,caution-disconnect,rotation-arrow}.png
 
 Usage: python3 pipeline/unit/extract_labels.py BackSticker1.jpg BackSticker2.jpg MarksArrow.jpg OUT_DIR
+
+v2.4: sharper back labels from the NewStickers1 photograph (taken square to the back panel, about 2.4x the
+resolution of BackSticker1/2) and the two connector labels from StickerPlug1 (white 230/3/60 label) and
+StickerPlug2 (yellow WARNING label). Their sizes are scaled from the photographs with the hood's locking pegs
+(63 mm apart in the supplied TMAV 06 L25 model) as the reference:
+
+       python3 pipeline/unit/extract_labels.py --v24 NewStickers1.jpg StickerPlug1.jpg StickerPlug2.jpg OUT_DIR
 """
 import sys
 from pathlib import Path
@@ -35,6 +42,17 @@ LABELS = (
     (2, "rotation-arrow.png", ((514, 1273), (596, 1273), (519, 1509), (596, 1509)), (26.0, 77.0)),
 )
 SERIAL_BOX = ((962, 563), (1040, 597))      # data tag: serial value box (photo 0 pixels) — blanked
+# v2.4 (photo index into NewStickers1, StickerPlug1, StickerPlug2): corners picked on the photographs (rounded label
+# corners: intersection of the straight edges)
+LABELS_V24 = (
+    (0, "data-tag.png", ((470, 906.5), (1509, 862.5), (496, 1419), (1522.5, 1386)), (100.4, 50.4)),
+    (0, "motor-info.png", ((530, 1427.5), (1484, 1391.5), (545, 1760), (1492.5, 1741)), (94.6, 33.5)),
+    (0, "warning-disconnect.png", ((368, 1772), (990, 1768), (378, 2136), (997, 2132)), (62.0, 36.0)),
+    (0, "caution-disconnect.png", ((990, 1765), (1629, 1751), (997, 2132), (1636, 2125)), (62.5, 37.0)),
+    (1, "plug-prewired.png", ((680, 1970), (735, 1049), (974, 1958), (1027, 1062)), (100.0, 32.0)),   # text runs up the label
+    (2, "plug-warning.png", ((685, 1750), (955, 1800), (650, 1892), (951, 1945)), (44.0, 23.0)),
+)
+SERIAL_MM = (24.8, 19.9, 41.9, 24.6)        # v2.4 data tag: serial value box (mm from the tag's top left) — blanked
 
 
 def rectify(img, quad, size_mm):
@@ -58,7 +76,22 @@ def finish(img, dark=False):
     return np.clip(f * 1.5 - bl * 0.5, 0, 255).astype(np.uint8)
 
 
+def main_v24(args):
+    photos = [cv2.imread(p) for p in args[:3]]
+    out = Path(args[3]); out.mkdir(parents=True, exist_ok=True)
+    for idx, fn, quad, size in LABELS_V24:
+        im, M = rectify(photos[idx], quad, size)
+        if fn == "data-tag.png":
+            x0, y0, x1, y1 = (int(round(v * PX_PER_MM)) for v in SERIAL_MM)
+            im[y0:y1, x0:x1] = np.median(im[y0:y1, x0 - 25:x0 - 5].reshape(-1, 3), axis=0).astype(np.uint8)
+        im = finish(im, dark=fn == "data-tag.png")
+        cv2.imwrite(str(out / fn), im, [cv2.IMWRITE_PNG_COMPRESSION, 9])
+        print(f"{fn}: {im.shape[1]} x {im.shape[0]} px ({size[0]} x {size[1]} mm)")
+
+
 def main():
+    if len(sys.argv) == 6 and sys.argv[1] == "--v24":
+        return main_v24(sys.argv[2:])
     if len(sys.argv) != 5:
         sys.exit(__doc__)
     photos = [cv2.imread(p) for p in sys.argv[1:4]]

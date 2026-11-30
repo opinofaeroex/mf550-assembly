@@ -40,11 +40,13 @@ sessions.
 - **Ending poses.** Every motion ends exactly at the CAD pose.
 - **Missing data.** Never invent data the CAD or the supplied documents do not contain (sizes, torques, holes,
   wiring, tool models): show the honest closest representation and flag it.
-- **Sequence.** It follows real dependencies. Every one of the 225 components (v2.3) is installed exactly once;
+- **Sequence.** It follows real dependencies. Every one of the 227 components (v2.4) is installed exactly once;
   pre-installed parts use `show()`.
 - **Operator UI.** No warning colours or clutter. Engineering flags go to the engineering report; genuine safety
   requirements go into the instruction text.
-- **Manual control.** Preserve it: navigation is manual only, and the user can always override the camera.
+- **Manual control.** Preserve it: navigation is manual only (the v2.4 automatic restart after the final step is the
+  one exception), and the user can always override the camera.
+- **Narration.** After changing a unit-tutorial text, run `npm run narration` so the natural voice matches.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 

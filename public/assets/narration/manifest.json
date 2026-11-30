@@ -18,9 +18,9 @@
   "channels": 1,
   "loudnessLUFS": -17.0
  },
- "count": 72,
- "totalBytes": 2826427,
- "totalSeconds": 462.4,
+ "count": 113,
+ "totalBytes": 6291201,
+ "totalSeconds": 1034.8,
  "entries": {
   "overview": {
    "pos": -2,
@@ -597,6 +597,334 @@
    "duration": 7.07,
    "bytes": 43131,
    "hash": "c25ca3bcf5e558542ed8"
+  },
+  "unit-overview": {
+   "pos": -2,
+   "file": "en-US-heart/unit-overview.mp3",
+   "text": "Mist-Fit five fifty unit installation. 39 steps, starting from the assembled and painted main body. Press Next step to see the components.",
+   "duration": 9.87,
+   "bytes": 59984,
+   "hash": "058d5409e6ee16002c7c"
+  },
+  "unit-kit": {
+   "pos": -1,
+   "file": "en-US-heart/unit-kit.mp3",
+   "text": "Every component and fastener is shown at its starting point. Press Next step to start step one.",
+   "duration": 6.22,
+   "bytes": 38091,
+   "hash": "af556ef149304cd5c99d"
+  },
+  "unit-step-01": {
+   "pos": 0,
+   "file": "en-US-heart/unit-step-01-inspect-the-main-body.mp3",
+   "text": "Step 1. Start with the fully assembled and painted main body. Check that every face is closed, nothing is missing and the paint is complete. All the rivets of the main body and the two lower clip nuts of the filter opening are already installed.",
+   "duration": 16.21,
+   "bytes": 98011,
+   "hash": "39c6989e392fbe47aa06"
+  },
+  "unit-step-02": {
+   "pos": 1,
+   "file": "en-US-heart/unit-step-02-install-the-base-clip-nuts.mp3",
+   "text": "Step 2. From below, push each of the eight clip nuts straight up onto the bottom edge of the base flange, one at each mounting hole, until it snaps in. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
+   "duration": 15.93,
+   "bytes": 96283,
+   "hash": "7764f20a6164528a5057"
+  },
+  "unit-step-03": {
+   "pos": 2,
+   "file": "en-US-heart/unit-step-03-seal-and-fit-the-l-connector.mp3",
+   "text": "Step 3. Hold the L-connector outside the back panel, with its O-ring and sealing nut fitted. With the caulking gun, apply H T two hundred sealant around its thread, behind the O-ring, not in the hole. Push it through the cable entry hole, outlet pointing down, and leave the sealing nut loose.",
+   "duration": 18.79,
+   "bytes": 113419,
+   "hash": "7c98794a36daf40deca6"
+  },
+  "unit-step-04": {
+   "pos": 3,
+   "file": "en-US-heart/unit-step-04-tighten-the-l-connector-locknut.mp3",
+   "text": "Step 4. From inside the unit, run the locknut onto the L-connector thread by hand until it seats. Then tighten it with the socket wrench, keeping the outlet pointing down.",
+   "duration": 11.45,
+   "bytes": 69355,
+   "hash": "a449deb72c29b85988ad"
+  },
+  "unit-step-05": {
+   "pos": 4,
+   "file": "en-US-heart/unit-step-05-set-the-motorized-impeller-on-the-worktable.mp3",
+   "text": "Step 5. The drive motor comes fitted in the impeller by the manufacturer, so do not take it apart. Set the motorized impeller on the worktable beside the unit, inlet down, motor flange up.",
+   "duration": 12.83,
+   "bytes": 77707,
+   "hash": "e8d8d7092b262fec9537"
+  },
+  "unit-step-06": {
+   "pos": 5,
+   "file": "en-US-heart/unit-step-06-install-the-motorized-impeller-in-the-motor-mounting-bracket.mp3",
+   "text": "Step 6. Lower the motor mounting bracket onto the motor flange, with its four centre holes over the threaded holes of the motor. Place a lock washer over each hole and start the four motor mounting bolts by hand.",
+   "duration": 13.58,
+   "bytes": 82171,
+   "hash": "308d7da946396d0f6e20"
+  },
+  "unit-step-07": {
+   "pos": 6,
+   "file": "en-US-heart/unit-step-07-tighten-the-motor-mounting-bolts.mp3",
+   "text": "Step 7. Tighten each motor mounting bolt with the torque wrench to the approved torque specification, one at a time. Then check that every bolt is secure and its lock washer is seated.",
+   "duration": 12.3,
+   "bytes": 74539,
+   "hash": "ca0f3f180b392531b1b8"
+  },
+  "unit-step-08": {
+   "pos": 7,
+   "file": "en-US-heart/unit-step-08-mark-the-motor-mounting-bolts.mp3",
+   "text": "Step 8. After tightening, draw a red mark from each bolt across its lock washer onto the bracket, so any loosening can be seen.",
+   "duration": 8.86,
+   "bytes": 53947,
+   "hash": "eb3d2f6f882941a529b3"
+  },
+  "unit-step-09": {
+   "pos": 8,
+   "file": "en-US-heart/unit-step-09-apply-the-rotation-arrow-sticker.mp3",
+   "text": "Step 9. Apply the yellow rotation arrow sticker on the bracket next to the motor, on the side opposite the cable, with the arrow pointing in the direction of rotation. Press it flat.",
+   "duration": 12.69,
+   "bytes": 76843,
+   "hash": "0bc8ade3f63764ac69fa"
+  },
+  "unit-step-10": {
+   "pos": 9,
+   "file": "en-US-heart/unit-step-10-tie-the-motor-cable-to-the-bracket-tab.mp3",
+   "text": "Step 10. Lay the motor cable from the motor along the bracket to the tab in the bracket cut-out. Wrap a small cable tie round the cable and the tab, pull it tight, and cut off the tail.",
+   "duration": 12.47,
+   "bytes": 75548,
+   "hash": "3590316ad3be7bbc6cb3"
+  },
+  "unit-step-11": {
+   "pos": 10,
+   "file": "en-US-heart/unit-step-11-install-the-motor-assembly-in-the-unit.mp3",
+   "text": "Step 11. Press four clip nuts onto the bracket supports. Then lift the motor assembly from the worktable and lower it straight down through the filter base opening until the bracket rests on the supports. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
+   "duration": 19.19,
+   "bytes": 115868,
+   "hash": "92215a4b6fe6261da963"
+  },
+  "unit-step-12": {
+   "pos": 11,
+   "file": "en-US-heart/unit-step-12-route-the-motor-cable-through-the-l-connector.mp3",
+   "text": "Step 12. From the bracket tab, feed the motor cable down to the L-connector, through its elbow and out of the sealing nut, and lay the cable end out behind the unit. Then hand-tighten the sealing nut around the cable.",
+   "duration": 14.14,
+   "bytes": 85484,
+   "hash": "6d75b1a577dee141d1e9"
+  },
+  "unit-step-13": {
+   "pos": 12,
+   "file": "en-US-heart/unit-step-13-fasten-the-motor-mounting-bracket.mp3",
+   "text": "Step 13. Insert the four hex flange bolts through the bracket into the clip nuts, and tighten each one with the drill and an extension.",
+   "duration": 9.06,
+   "bytes": 55100,
+   "hash": "a06d8c139b097630c4d0"
+  },
+  "unit-step-14": {
+   "pos": 13,
+   "file": "en-US-heart/unit-step-14-fit-the-connector-hood-and-cut-back-the-outer-jacket.mp3",
+   "text": "Step 14. Slide the connector hood onto the motor cable from its end, gland first, and push it up out of the way. Then cut the outer jacket around, one and a half inches from the end, and pull it off to expose the nine motor leads.",
+   "duration": 15.14,
+   "bytes": 91532,
+   "hash": "bb1730470caa9ce37bc9"
+  },
+  "unit-step-15": {
+   "pos": 14,
+   "file": "en-US-heart/unit-step-15-prepare-and-crimp-the-motor-leads.mp3",
+   "text": "Step 15. With the cutter and stripper, cut the factory end off each lead except ground, then strip half an inch of insulation. Twist each winding pair: black with grey, red with blue, orange with brown. Then crimp a ferrule on the ground lead and on each white lead, and one splice on each twisted pair, with the crimping pliers.",
+   "duration": 21.6,
+   "bytes": 130412,
+   "hash": "4404ab4a76b573dda6bb"
+  },
+  "unit-step-16": {
+   "pos": 15,
+   "file": "en-US-heart/unit-step-16-wire-the-impeller-connector-insert.mp3",
+   "text": "Step 16. Hold the insert below the cable end, wire side up. Push each conductor fully into its terminal, then press the terminal's orange button down: black and grey to one, red and blue to two, orange and brown to three, the white leads to five and six. Press button four down too, that terminal is unused. Clamp the ground lead under the P E screw with the screwdriver. Tug each lead to check it holds.",
+   "duration": 27.56,
+   "bytes": 166124,
+   "hash": "cf6aa32be0978bd128ac"
+  },
+  "unit-step-17": {
+   "pos": 16,
+   "file": "en-US-heart/unit-step-17-fit-the-connector-hood-over-the-insert.mp3",
+   "text": "Step 17. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the two labels to the hood.",
+   "duration": 16.44,
+   "bytes": 99452,
+   "hash": "0f51aedccd2d0dfb552d"
+  },
+  "unit-step-18": {
+   "pos": 17,
+   "file": "en-US-heart/unit-step-18-install-the-impeller-guard.mp3",
+   "text": "Step 18. Lower the impeller guard onto its seat above the motor bracket, and align it with the main body.",
+   "duration": 7.33,
+   "bytes": 44732,
+   "hash": "fdf279114d2532cc097b"
+  },
+  "unit-step-19": {
+   "pos": 18,
+   "file": "en-US-heart/unit-step-19-assemble-the-inlet-bellmouth-on-its-mounting-plate.mp3",
+   "text": "Step 19. On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six machine screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
+   "duration": 17.96,
+   "bytes": 108524,
+   "hash": "535aa57936dcef8e1001"
+  },
+  "unit-step-20": {
+   "pos": 19,
+   "file": "en-US-heart/unit-step-20-install-the-bellmouth-plate-assembly.mp3",
+   "text": "Step 20. Lift the plate assembly straight up off the worktable, then turn it bellmouth up, pass it in through the front filter opening, and raise it under the bellmouth support track, with the bellmouth into the impeller inlet.",
+   "duration": 14.33,
+   "bytes": 86636,
+   "hash": "c1b7059746c105d8ae40"
+  },
+  "unit-step-21": {
+   "pos": 20,
+   "file": "en-US-heart/unit-step-21-fasten-the-bellmouth-mounting-plate.mp3",
+   "text": "Step 21. Fasten the plate to the support track with the eight self tapping screws, driven from below.",
+   "duration": 6.86,
+   "bytes": 41852,
+   "hash": "b5b4e390bef40e5bf4b5"
+  },
+  "unit-step-22": {
+   "pos": 21,
+   "file": "en-US-heart/unit-step-22-install-stage-filter-1.mp3",
+   "text": "Step 22. Apply the first stage filter label, centred on the front, arrow up. Then slide Stage Filter 1 into its track through the front opening and push it fully home.",
+   "duration": 11.41,
+   "bytes": 69212,
+   "hash": "884570287bb815e93565"
+  },
+  "unit-step-23": {
+   "pos": 22,
+   "file": "en-US-heart/unit-step-23-install-stage-filter-2.mp3",
+   "text": "Step 23. Apply the second stage filter label, centred on the front, arrow up. Then slide Stage Filter 2 into its track through the front opening and push it fully home.",
+   "duration": 11.49,
+   "bytes": 69644,
+   "hash": "973956286a1e04e172aa"
+  },
+  "unit-step-24": {
+   "pos": 23,
+   "file": "en-US-heart/unit-step-24-install-the-access-door-clip-nuts.mp3",
+   "text": "Step 24. Press the two clip nuts onto the upper door flange at the two upper bolt holes. The two lower ones are already installed. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
+   "duration": 15.5,
+   "bytes": 93692,
+   "hash": "14e9fbbdecc29c63036e"
+  },
+  "unit-step-25": {
+   "pos": 24,
+   "file": "en-US-heart/unit-step-25-apply-the-door-gasket-tape-and-silicone.mp3",
+   "text": "Step 25. Lay the filter cover face down. Apply the one inch rubber gasket tape around the filter opening, long sides first, then the short sides butted against them, and pierce it at the four bolt holes. Then run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corners.",
+   "duration": 20.9,
+   "bytes": 126092,
+   "hash": "344c40feaaa7660a807b"
+  },
+  "unit-step-26": {
+   "pos": 25,
+   "file": "en-US-heart/unit-step-26-install-and-fasten-the-filter-cover.mp3",
+   "text": "Step 26. Turn the filter cover over and fit it over the filter opening, gasket against the body. Fit a bonded sealed washer on each of the four door bolts, insert them into the clip nuts, and tighten them with the drill.",
+   "duration": 14.52,
+   "bytes": 87788,
+   "hash": "2c75e44c23fc8ab269b2"
+  },
+  "unit-step-27": {
+   "pos": 26,
+   "file": "en-US-heart/unit-step-27-apply-the-front-panel-decals.mp3",
+   "text": "Step 27. Clean the upper front panel, then apply the AEROEX logo, the MIST FIT name and the MF five fifty label at the dimensions shown, measured from the top left corner of the front panel.",
+   "duration": 13.73,
+   "bytes": 83180,
+   "hash": "4e69fee43aa5b1c082c8"
+  },
+  "unit-step-28": {
+   "pos": 27,
+   "file": "en-US-heart/unit-step-28-rivet-the-data-tag-and-apply-the-back-panel-labels.mp3",
+   "text": "Step 28. Hold the Aeroex data tag over its two holes on the back panel and rivet it with two rivets and the rivet gun. Then apply the motor information sticker under the data tag, the orange warning sticker on the left and the yellow caution sticker on the right under it.",
+   "duration": 17.44,
+   "bytes": 105356,
+   "hash": "475743a3d1b0cc3c0553"
+  },
+  "unit-step-29": {
+   "pos": 28,
+   "file": "en-US-heart/unit-step-29-tap-the-filter-clamp-bolt-brackets.mp3",
+   "text": "Step 29. On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket with the drill and the tap, keeping the tap square, then reverse it out.",
+   "duration": 13.41,
+   "bytes": 81164,
+   "hash": "625e00e9eea10694bbec"
+  },
+  "unit-step-30": {
+   "pos": 29,
+   "file": "en-US-heart/unit-step-30-position-the-filter-clamp-bolt-brackets.mp3",
+   "text": "Step 30. Fit the two tapped filter clamp bolt brackets at the top of the side panels, leg inside the side panel, with the threaded holes over the side panel holes.",
+   "duration": 11.04,
+   "bytes": 67052,
+   "hash": "4115b15506872b8f2532"
+  },
+  "unit-step-31": {
+   "pos": 30,
+   "file": "en-US-heart/unit-step-31-fasten-the-filter-clamp-bolt-brackets.mp3",
+   "text": "Step 31. Fasten each bracket with two pan head screws. Insert the clamp bolts from below the bracket flange and run on their nuts. Hold each bolt head with the wrench and tighten the nut with the drill.",
+   "duration": 12.92,
+   "bytes": 78284,
+   "hash": "9511a611ab25f8b8587a"
+  },
+  "unit-step-32": {
+   "pos": 31,
+   "file": "en-US-heart/unit-step-32-coil-the-motor-cable-and-secure-it-with-two-cable-ties.mp3",
+   "text": "Step 32. Bring the wired connector to the lower left of the back panel and coil the spare motor cable in two turns. Tie the turns together with two cable ties, one just below the L-connector and one on the right of the coil, pull them tight and cut the tails.",
+   "duration": 16.95,
+   "bytes": 102476,
+   "hash": "03b357bfa419a889527f"
+  },
+  "unit-step-33": {
+   "pos": 32,
+   "file": "en-US-heart/unit-step-33-tap-the-gauge-mounting-hole.mp3",
+   "text": "Step 33. Through the front of the gauge box, tap the gauge mounting hole with the drill and the tap, keeping the tap square to the panel. Then reverse it out and clear the chips.",
+   "duration": 11.32,
+   "bytes": 68636,
+   "hash": "1958ea59284da5774211"
+  },
+  "unit-step-34": {
+   "pos": 33,
+   "file": "en-US-heart/unit-step-34-install-the-pressure-gauge-and-its-box-cover.mp3",
+   "text": "Step 34. Fit the pressure gauge into the tapped hole from the front. Through the side opening of the gauge box, tighten it with the wrench on the flats of its stem, dial upright. Then fit the gauge box cover and fasten it with its two screws.",
+   "duration": 15.08,
+   "bytes": 91244,
+   "hash": "6ff4b32ff8bfeb862b0c"
+  },
+  "unit-step-35": {
+   "pos": 34,
+   "file": "en-US-heart/unit-step-35-check-the-pressure-gauge.mp3",
+   "text": "Step 35. Before the electrical test, check the pressure gauge. It is tight in its hole, the dial is upright and readable, and the needle rests at zero with the unit off.",
+   "duration": 11.66,
+   "bytes": 70652,
+   "hash": "1a63e2a72480238c0110"
+  },
+  "unit-step-36": {
+   "pos": 35,
+   "file": "en-US-heart/unit-step-36-electrical-system-verification.mp3",
+   "text": "Step 36. Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise.",
+   "duration": 22.16,
+   "bytes": 133724,
+   "hash": "27ef890d97c9f8c80939"
+  },
+  "unit-step-37": {
+   "pos": 36,
+   "file": "en-US-heart/unit-step-37-install-the-fibre-bed-filter.mp3",
+   "text": "Step 37. Lower the fibre bed filter, gasket down, into the top compartment and seat it evenly on the filter base.",
+   "duration": 8.65,
+   "bytes": 52652,
+   "hash": "44dc230038982364ac5c"
+  },
+  "unit-step-38": {
+   "pos": 37,
+   "file": "en-US-heart/unit-step-38-install-the-filter-clamp.mp3",
+   "text": "Step 38. Place the filter clamp across the fibre bed filter over the two clamp bolts, and screw both knobs down by hand to compress the gasket evenly.",
+   "duration": 10.91,
+   "bytes": 66188,
+   "hash": "691d320b657e12b53826"
+  },
+  "unit-step-39": {
+   "pos": 38,
+   "file": "en-US-heart/unit-step-39-final-assembly-overview.mp3",
+   "text": "Step 39. The Mist-Fit five fifty is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover and clamp are secure.",
+   "duration": 12.56,
+   "bytes": 76124,
+   "hash": "cc38730cff816f1a3311"
   }
  }
 }

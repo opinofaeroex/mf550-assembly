@@ -11,6 +11,10 @@
  * as long as the operator stays on the step (looping). Navigation is manual only: the end of
  * a step never advances the sequence. Each repeat replays the SAME objects from their starting
  * poses — nothing is duplicated, and the end pose of every motion is the CAD position.
+ *
+ * v2.4: after the FINAL step has played to its end (and its hold, and `canRestart()` — e.g. the narration has
+ * finished), the tutorial restarts by itself: back to the starting position (overview), same reset as a manual
+ * Restart (positions, effects, camera, progress, navigation). Event 'autorestart' just before.
  */
 import { ASSEMBLED, EXPLODED } from '../scene/Sequencer.js';
 import { LOOP } from './standards.js';
@@ -26,6 +30,8 @@ export class UnitSequencer extends EventTarget {
     this.t = 0;
     this.hold = opts.hold ?? LOOP.hold;
     this.loop = opts.loop !== false;
+    this.autoRestart = opts.autoRestart !== false;   // v2.4
+    this.canRestart = opts.canRestart || (() => true);
     this.animating = false;
     this.looping = false;
     this.loopCount = 0;
@@ -66,6 +72,15 @@ export class UnitSequencer extends EventTarget {
     if (this.t >= dur && this.animating) {
       this.#setAnimating(false);
       this.#emit('idle');                         // never advances: navigation is manual
+    }
+    if (this.autoRestart && this.pos === this.last && this.t >= dur + this.hold) {
+      if (this.canRestart()) {
+        this.#emit('autorestart');                // v2.4: the final step has finished — start the process again
+        this.goTo(this.first);
+        return;
+      }
+      this.rig.apply(this.pos, dur);              // hold the finished final step (no loop) until the narration ends
+      return;
     }
     if (this.loop && this.t >= dur + this.hold) {
       this.t = 0;                                 // repeat this step only, from the starting poses

@@ -1,5 +1,5 @@
 """
-cad_extras.py — placements and sizes of the parts added to the unit CAD by merge_cad.py (v2.3)
+cad_extras.py — placements and sizes of the parts added to the unit CAD by merge_cad.py (v2.3, v2.4)
 =============================================================================================
 
 Plain data shared by merge_cad.py (geometry) and steps_unit.py (animation). Model frame: mm, Y up,
@@ -12,30 +12,75 @@ NOT drawing values — every value below is flagged in the engineering report.
 
 BACK_FACE_X = -378.6
 
-# ---- CSHM 06 connector insert (ILME, supplied cshm_06.stp, one solid) — v2.3: inside the connector hood.
-# CableDisposition photographs: the hood hangs at the lower left of the back panel at the end of the cable
-# loop. Insert long side (50 mm) perpendicular to the back panel, wire side (+Z of the supplied model, the
-# six SQUICH cavities) UP towards the hood's cable gland, mating side down at the hood's open end.
-CONNECTOR = dict(centre_local=(57.3, 28.7, 0.6), centre=(-417.0, -184.0, -17.6),
-                 R=((1, 0, 0), (0, 0, 1), (0, -1, 0)))     # rows: model x, y, z from the local x, y, z
+# ---- v2.4: connector hood = the supplied ILME TMAV 06 L25 hood + M20 cable gland (TMAV-06-L25_M20-Gland_Assembly.stp,
+# three solids: hood, gland body, gland nut). Hood frame: z = hood axis (open end z -0.5, gland nut top z 115.5),
+# axis at (68.5, 223.0); long side (79 mm, locking pegs at its ends) along x, broad faces normal to y.
+# CableDisposition / StickerPlug photographs: the hood hangs at the lower left of the back panel with a broad face
+# against the panel (the locking pegs left and right) — so hood x runs along the panel (model z), hood y is normal to
+# the panel (model x) and the hood axis is vertical (model y), gland up. Open end at the photographed height.
+HOOD = dict(name="Connector Hood", axis_local=(68.5, 223.0, -0.5), axis_x=-404.5, axis_z=-17.6, y_open=-204.0,
+            R=((0, 1, 0), (0, 0, 1), (1, 0, 0)),          # rows: model x, y, z from hood x, y, z
+            gland_z=(77.3, 115.5),                          # gland body + nut, hood frame (cable passes along the axis)
+            rgb=(0.14, 0.15, 0.16), gland_rgb=(0.010, 0.010, 0.011))
+HOOD["y_top"] = HOOD["y_open"] + (HOOD["gland_z"][1] - HOOD["axis_local"][2])   # top of the gland nut
+HOOD_PARTS = (HOOD["name"], "M20 Cable Gland Body", "M20 Cable Gland Nut")       # supplied product names
+
+# ---- v2.4: ILME CSHM 06 insert with its six SQUICH actuator buttons as separate bodies (supplied
+# Electrical_Connector_cshm_06.step: 7 solids — insert body with the male contacts and fixing screws, six
+# buttons). Seated in the hood: its four fixing screws (35.75 / 78.85, 15.18 / 42.18 — 43.1 x 27.0 mm) on the
+# hood's four bosses (46.5 / 90.5, 209.5 / 236.5 — 44 x 27 mm, size "44.27"), flange top (z -4.4) on the boss
+# faces (z 8.5): insert -> hood frame translation below (checked: 0.1 mm clear of the hood).
+CONNECTOR = dict(centre_local=(57.3, 28.68, 0.6), in_hood=(68.5 - 57.3, 223.0 - 28.68, 12.9))
 CONNECTOR_RGB = (0.62, 0.64, 0.66)                         # grey thermoplastic insert
+BUTTON_RGB = (0.92, 0.30, 0.02)                            # orange actuator buttons (linear RGB)
+# Terminal numbering — from the photographs on the supplied wiring drawing (MF550_MF1050_MF1950_MF560_MF750,
+# rev A): seen on the wire side, contacts 1-2-3 in one row and 4-5-6 in the other, 1 and 4 at the end with the
+# PE screw terminal (the model's PE screw is at +x). Insert frame (x, y) of the wire cavities:
+TERMINALS = {"1": (64.0, 23.93), "2": (57.3, 23.93), "3": (50.6, 23.93),
+             "4": (64.0, 33.43), "5": (57.3, 33.43), "6": (50.6, 33.43)}
+PE_SCREW = dict(head=(73.25, 28.68, 1.8), axis=(1, 0, 0))   # PE clamp screw, insert frame (driven from +x)
+FIX_SCREWS = ((35.75, 15.18), (78.85, 15.18), (35.75, 42.18), (78.85, 42.18))   # heads at z -7.95 (mating side)
+BUTTON_TOP_Z = 20.6                                        # buttons closed (CAD pose); wire face z 15.1
 
-# ---- Connector hood: connector_cover_approx.step (supplied in the Downloads folder; its header: "approximate
-# faceted 3D model reconstructed from user photograph; dimensions assumed"), used as instructed by engineering.
-# Its 43 x 23 mm body cannot hold the 50 x 34 mm insert, so it is scaled to the photographed envelope
-# (48.7 mm wide seen from behind, gland top y -92, open end y -204) and to enclose the insert; the cable
-# gland keeps a round section. APPROXIMATE — replace with the manufacturer's hood model when available.
-HOOD = dict(name="Connector Hood", axis_x=-417.0, axis_z=-17.6, y_top=-92.0, y_open=-204.0,
-            body_scale=(1.30, 2.10),                       # cover x -> model x (depth), cover y -> model z (width)
-            gland_scale=1.40, gland_to=2.0, blend_to=9.0,  # cover z < gland_to: round gland, blended until blend_to
-            rgb=(0.20, 0.21, 0.22))                        # grey hood (linear RGB)
 
-# ---- Data tag (Aeroex nameplate): BackSticker photographs + work instruction ("rivet data tag to unit") —
-# held by the CAD's two back panel pan head machine screws (10)/(11) at z ±46.4, y 215.2, which the
-# photographs show at the tag ends (measured -46.5 / +45.2, 215.4). Size measured 100.4 x 50.4 mm.
+def _np():
+    import numpy as np
+    return np
+
+
+def hood_matrix():
+    """4x4: hood frame -> model frame (mm)."""
+    np = _np(); H = HOOD; R = np.array(H["R"], float); a = np.array(H["axis_local"], float)
+    M = np.eye(4); M[:3, :3] = R; M[:3, 3] = np.array([H["axis_x"], H["y_open"], H["axis_z"]]) - R @ a
+    return M
+
+
+def insert_matrix():
+    """4x4: insert frame (supplied model) -> model frame (mm), insert seated in the hood."""
+    np = _np(); T = np.eye(4); T[:3, 3] = CONNECTOR["in_hood"]
+    return hood_matrix() @ T
+
+
+def insert_point(p):
+    np = _np(); return (insert_matrix() @ np.array([*p, 1.0]))[:3]
+
+
+# ---- Data tag (Aeroex nameplate): BackSticker photographs + work instruction ("rivet data tag to unit").
+# v2.4: riveted (engineering) — two rivets (copies of the CAD's own back panel closed-end rivet) in the tag holes
+# where the CAD has back panel pan head machine screws (10)/(11) (left out of the tutorial: CAD discrepancy).
+# Size measured 100.4 x 50.4 mm.
 DATA_TAG = dict(name="Data Tag", centre=(-0.7, 214.4), width=100.4, height=50.4, thickness=0.8,
                 hole_d=4.5, holes=((46.434, 215.151), (-46.434, 215.151)), rgb=(0.012, 0.012, 0.013))
 
 # ---- L-connector group: black (engineering v2.3), industrial satin black (linear RGB)
 L_CONNECTOR_PARTS = ("NPTA12_L_body_with_seal", "NPTA12_o_ring", "NPTA12_sealing_nut", "NPTA12_locknut")
 L_CONNECTOR_RGB = (0.010, 0.010, 0.011)
+
+# ---- v2.4: CAD parts the tutorial leaves out (engineering: the CAD contradicts the real unit) — kept in the
+# model file, never shown: the six bellmouth nuts (the bellmouth is held by six machine screws, no nuts) and the
+# two back panel screws at the data tag holes (the tag is riveted there).
+EXCLUDED = {"Hex Flange Nut", "Hex Flange Nut (1)", "Hex Flange Nut (2)", "Hex Flange Nut (3)", "Hex Flange Nut (4)",
+            "Hex Flange Nut (5)", "Pan Head Machine Screw (10)", "Pan Head Machine Screw (11)"}
+TAG_RIVET_SOURCE = "Closed-End Rivet (22)"                # a back panel rivet: its geometry is copied
+TAG_RIVETS = ("Data Tag Rivet", "Data Tag Rivet (1)")      # at DATA_TAG["holes"][0], [1]
+BUTTON_NAMES = {t: f"Actuator Button {t}" for t in TERMINALS}
