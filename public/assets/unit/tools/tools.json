@@ -416,6 +416,82 @@
      0.0176
     ]
    ]
+  },
+  "screwdriver": {
+   "file": "screwdriver.glb",
+   "source": "Vykrutka.STEP",
+   "note": "Phillips screwdriver (supplied model), \u00d83 mm blade",
+   "movingParts": {
+    "driver": {
+     "nodes": [
+      "Driver_0",
+      "Driver_1",
+      "Driver_2",
+      "Driver_3",
+      "Driver_4"
+     ],
+     "kind": "spin",
+     "axis": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "pivot": [
+      0.0,
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "boundsM": [
+    [
+     -0.0137,
+     -0.0,
+     -0.0142
+    ],
+    [
+     0.0137,
+     0.1907,
+     0.0141
+    ]
+   ]
+  },
+  "stripper": {
+   "file": "stripper.glb",
+   "source": "generic (built by build_hand_tools.py) \u2014 NOT SUPPLIED",
+   "note": "generic wire cutter / stripper (not supplied, engineering v2.4): cuts the lead ends and strips the insulation",
+   "movingParts": {
+    "jaw": {
+     "nodes": [
+      "LowerSteel",
+      "LowerGrip"
+     ],
+     "kind": "spin",
+     "axis": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "pivot": [
+      0.0,
+      0.022,
+      0.0
+     ]
+    }
+   },
+   "openDeg": 14.0,
+   "boundsM": [
+    [
+     -0.0105,
+     -0.011,
+     -0.0057
+    ],
+    [
+     0.0105,
+     0.154,
+     0.0057
+    ]
+   ]
   }
  }
 }

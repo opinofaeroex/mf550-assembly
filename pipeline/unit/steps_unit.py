@@ -36,6 +36,11 @@ CLIP_CHECK_SPEECH = "Then check each clip nut: fully seated, aligned with its ho
 
 # v2.3: rotation arrow sticker on Motor Mounting Bracket-1 (Marks&Arrow photograph, rectified with the four motor bolts)
 ARROW_STICKER = dict(centre=(-112.7, -2.3), w=26.0, h=77.0)
+# v2.4 connector labels (StickerPlug1 / StickerPlug2, extract_labels.py --v24): on the flat parts of the hood's broad faces
+# (model y = hood z - 203.5). The WARNING label 44 x 23 mm on the outer face; the 230/3/60 label (100 x 32 mm, text along
+# the connector axis) scaled evenly by 0.62 to the 62 mm flat height of the panel-side face (engineering v2.4)
+PLUG_LABELS = {"plug-warning": dict(side=-1, y=-203.5 + 20.0, up=(0, 1, 0), w=44.0, h=23.0),
+               "plug-prewired": dict(side=1, y=-203.5 + 35.0, up=(0, 0, 1), w=62.0, h=32.0 * 0.62)}
 
 
 def worktable(y_top, z_c, x_c=-176.6, half=(260.0, 210.0), floor=-316.8):
@@ -118,7 +123,7 @@ def clip_dir(U, name, prefer=None, travel=S.CLIP.travel, allow=()):
     return dict(slide=best[1], travel=best[2])
 
 
-def choose_place(U, names, options, allow=(), pivot=None, tilt_rate=None):
+def choose_place(U, names, options, allow=(), pivot=None, tilt_rate=None, tilt_from=0.0):
     """First (path, tilt) option whose sampled motion is collision-free; else the least colliding one."""
     from build_unit import Step  # noqa
     import trimesh
@@ -139,7 +144,7 @@ def choose_place(U, names, options, allow=(), pivot=None, tilt_rate=None):
             d = s * total; k = 0
             while k < len(seg) - 1 and d > seg[k]: d -= seg[k]; k += 1
             o = pts[k] + (pts[k + 1] - pts[k]) * (0 if seg[k] == 0 else min(1, d / seg[k]))
-            q = slerp(qs, ID_Q, min(1, s * rate)) if tilt else ID_Q
+            q = slerp(qs, ID_Q, min(1, max(0.0, s - tilt_from) * rate)) if tilt else ID_Q
             T = o + P - quat_to_mat(q) @ P
             hit = U.world.hits(mesh, delta_matrix(T, q, P, (0, 1, 0), 0), allow=set(allow))
             if hit: worst += sum(hit.values())
@@ -191,17 +196,20 @@ SINGLES = ("White 5", "White 6", "GND")                                    # wir
 # the two leads of a pair arrive side by side (along the contact row, world z — seen side by side from the wiring
 # side), touching: ±(od / 2 + 0.05) mm
 PAIR_SIDE = {a: -1 for a, _ in SPLICES} | {b: 1 for _, b in SPLICES}
-# contact cavities of the insert, model frame (CAD pose of the insert): numbering 1-2-3 / 4-5-6 (rows seen
-# from the wire side) and the PE clamp position are ASSUMED — the supplied model carries no markings
-_LOCAL = {"1": (50.6, 33.4), "2": (57.3, 33.4), "3": (64.0, 33.4), "4": (50.6, 23.9), "5": (57.3, 23.9), "6": (64.0, 23.9),
-          "PE": (69.0, 28.7)}
-import cad_extras as CX                  # v2.3: insert / hood / data tag placements (shared with merge_cad.py)
+# v2.4: terminal numbering from the photographs on the wiring drawing (cad_extras.TERMINALS; flagged) — the cavities
+# in the supplied model (wire side, insert frame); the PE clamp (screw terminal at +x) takes GND from above
+import cad_extras as CX                  # v2.3/v2.4: insert / hood / data tag placements (shared with merge_cad.py)
+_LOCAL = dict(CX.TERMINALS, PE=(70.8, 28.68))
+WIRE_FACE_Z = 15.1                        # insert frame: wire face (cavity entries)
+ENTRY_Z = {**{k: WIRE_FACE_Z + 1.0 for k in CX.TERMINALS}, "PE": 14.0}
+BUTTONS = [CX.BUTTON_NAMES[k] for k in sorted(CX.TERMINALS)]
+HOOD_ALL = list(CX.HOOD_PARTS)
+
 
 def _cavity(pin):
-    """Contact cavity of the insert (final pose in the hood), 1 mm above its wire face (model frame)."""
+    """Cavity entry of a terminal (insulation end of its lead, conductor inside), model frame, insert in the hood."""
     lx, ly = _LOCAL[pin]
-    R = np.array(CX.CONNECTOR["R"], float); c = np.array(CX.CONNECTOR["centre"]) - R @ np.array(CX.CONNECTOR["centre_local"])
-    return R @ np.array([lx, ly, 21.6]) + c
+    return CX.insert_point((lx, ly, ENTRY_Z[pin]))
 
 
 def _pair_offset(k):
@@ -242,16 +250,21 @@ def _smooth(points, step=2.0):
 E_EXIT = np.array([-261.08, 89.96, 0.0])              # centre of the motor's lead-exit face (CAD)
 TAB = np.array([-318.5, 96.3, 0.0])                    # cable on the bracket tab (T-tab, x -323…-314, z ±7; ZipTie photo)
 NUT_EXIT = np.array([-397.5, -30.0, 0.0])
-J_FINAL = np.array([CX.HOOD["axis_x"], CX.HOOD["y_top"] - 12.0, CX.HOOD["axis_z"]])   # jacket end, inside the hood gland
-T_W = np.array([-148.0, -6.0, 17.6])                   # work pose = final pose + T_W (insert, hood, jacket end)
-J_WORK = J_FINAL + T_W
-HOOD_PARK = T_W + np.array([0.0, 150.0, 0.0])          # hood slid up the cable while the end is prepared
-HOOD_START = T_W + np.array([0.0, -82.0, 0.0])         # hood offered up from below the cable end
+# v2.4: the jacket ends inside the hood 15 mm above the insert's wire face — the leads exposed by the 1.5 in cutback
+# (less the factory ends cut off and the 0.50 in strip) reach every terminal from there
+J_FINAL = np.array([CX.HOOD["axis_x"], CX.insert_point((57.3, 28.68, WIRE_FACE_Z + 1.0))[1] + 15.0, CX.HOOD["axis_z"]])
+J_WORK = np.array([-565.0, -110.0, 0.0])               # cable end laid out behind the unit for its preparation
+T_W = J_WORK - J_FINAL                                 # work pose = final pose + T_W (insert, buttons, hood, jacket end)
+HOOD_PARK = T_W + np.array([0.0, 190.0, 0.0])          # hood slid up the cable while the end is prepared
+HOOD_START = T_W + np.array([0.0, -125.0, 0.0])        # hood offered up from below the cable end
+INS_LEN = {k: S.STRIP.conductor_len - S.STRIP.strip_len - (0.0 if k == "GND" else S.STRIP.cut_len) for k in LEAD_COLOUR}   # insulated mm
 PANEL_X = CX.BACK_FACE_X - S.STRIP.jacket_od / 2 - 1.0 # coil centreline against the back panel
 _INSIDE = [E_EXIT, E_EXIT + (-14, 1, 0), (-300, 94.5, 0), TAB, (-331, 90, 0), (-336.5, 64, 0), (-346, 49.5, 0), (-358, 44.5, 0),
            (-366, 43.7, 0), (-384, 43.7, 0), (-393.2, 40.8, 0), (-396.1, 32.0, 0), (-396.1, 8.0, 0), (-396.1, -6.0, 0), NUT_EXIT]
-_HANG = [(-399.5, -110, 0), (-424, -186, 0), (-470, -201, 0), (-500, -142, 0), (-510, -30, 0), (-526, 80, 0), (-548, 127, 0),
-         (-565, 104, 0), (-565, 20, 0), (-565, -60, 0), J_WORK, J_WORK - (0, S.STRIP.conductor_len, 0)]
+# v2.4: the hanging cable is as long as the coiled one (no stretch when it is laid out anew) and hangs straight for
+# 300 mm above the cable end, so the hood can be parked well above the work (top view of the insert)
+_HANG = [(-399.5, -110, 0), (-424, -186, 0), (-470, -201, 0), (-500, -142, 0), (-510, -30, 0), (-522, 110, 0), (-536, 178, 0),
+         (-552, 200, 0), (-565, 176, 0), (-565, 90, 0), (-565, 20, 0), (-565, -60, 0), J_WORK, J_WORK - (0, S.STRIP.conductor_len, 0)]
 # coil on the panel (photo coordinates z, y — CableDisposition2, rectified): two turns, the second one inside
 _COIL1 = [(-4.5, -40), (24, -13), (63, -6), (102, -20), (128, -62), (124, -96), (98, -128), (50, -143), (10, -128), (-10, -92), (-8, -58)]
 _COIL2 = [(4, -34), (30, -22), (63, -15.5), (95, -29), (117, -62), (114.5, -96), (92, -120), (50, -134), (17, -121), (0, -95)]
@@ -268,7 +281,8 @@ def jacket_paths(n_out=320):
     k_tab = int(np.argmin([np.linalg.norm(p - TAB) for p in inside]))
     hang = _smooth([NUT_EXIT] + [np.asarray(p, float) for p in _HANG], step=3.0)
     coil = [NUT_EXIT + (3, -10, -1.5), _panel((-3, -30), 6)] + [_panel(q) for q in _COIL1] + [_panel(q) for q in _COIL2] + \
-           [(-392, -80, -6), (-410, -70, -15), J_FINAL + (0, 26, 0), J_FINAL + (0, 12, 0), J_FINAL, J_FINAL - (0, S.STRIP.conductor_len, 0)]
+           [(-392, -62, -8), (CX.HOOD["axis_x"] + 3, CX.HOOD["y_top"] + 16, CX.HOOD["axis_z"] + 2),
+            (CX.HOOD["axis_x"], CX.HOOD["y_top"] + 2, CX.HOOD["axis_z"]), J_FINAL + (0, 24, 0), J_FINAL, J_FINAL - (0, S.STRIP.conductor_len, 0)]
     loop = _smooth([NUT_EXIT] + [np.asarray(p, float) for p in coil], step=3.0)
     return inside + resample(hang, n_out)[1:], inside + resample(loop, n_out)[1:], k_tab
 
@@ -276,6 +290,14 @@ def jacket_paths(n_out=320):
 def bench_jacket():
     """Short piece shown on the worktable: motor exit -> bracket tab -> the rest of the cable hanging off the bracket."""
     return _smooth([E_EXIT, E_EXIT + (-14, 1, 0), (-300, 94.5, 0), TAB, (-336, 92, 0), (-352, 70, 0), (-357, 30, 0), (-358, -20, 0)], step=3.0)
+
+
+def trim_end(P, L):
+    """The path without its last L mm (the jacket cut back at the cable end)."""
+    P = np.asarray(P, float); Ls = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    keep = Ls <= Ls[-1] - L
+    end = np.array([np.interp(Ls[-1] - L, Ls, P[:, j]) for j in range(3)])
+    return list(P[keep]) + [end]
 
 
 def resample(P, n):
@@ -289,7 +311,8 @@ def lead_rest():
     out = {}
     for k, (a, b) in zip(LEAD_COLOUR, slots):
         o = np.array([a * S.CABLE.pitch, 0.0, b * S.CABLE.pitch])
-        out[k] = [J_WORK + o + (0, 0.5, 0), J_WORK + o - (0, 20, 0), J_WORK + o - (0, 40, 0), J_WORK + o - (0, S.STRIP.conductor_len, 0)]
+        L = INS_LEN[k]
+        out[k] = [J_WORK + o + (0, 0.5, 0), J_WORK + o - (0, L / 3, 0), J_WORK + o - (0, 2 * L / 3, 0), J_WORK + o - (0, L, 0)]
     return out
 
 
@@ -310,7 +333,7 @@ def _jacket_allow(q):
     al = set()
     if np.linalg.norm(q - E_EXIT) < 9: al.add("Impeller Drive Motor")                  # leaving the motor's lead exit
     if q[0] < -358 and -9 < q[1] < 62 and abs(q[2]) < 20: al |= set(L_PARTS) | {"Back Panel"}   # through the L-connector
-    if np.linalg.norm(q[[0, 2]] - J_FINAL[[0, 2]]) < 12 and q[1] < J_FINAL[1] + 30: al.add(CX.HOOD["name"])   # into the hood gland
+    if np.linalg.norm(q[[0, 2]] - J_FINAL[[0, 2]]) < 12 and q[1] < CX.HOOD["y_top"] + 3: al |= set(HOOD_ALL)   # through the gland into the hood
     return al
 
 
@@ -351,8 +374,8 @@ def define(U):
     door_clips = ["Clip Nut (12)", "Clip Nut (5)"]
     door_clips_low = ["Clip Nut", "Clip Nut (1)"]                 # v2.3: pre-installed with the main body (engineering)
     gauge_screws = ["Pan Head Machine Screw (12)", "Pan Head Machine Screw (6)"]
-    back_screws = ["Pan Head Machine Screw (10)", "Pan Head Machine Screw (11)"]
     rivets = sorted(n for n in top if n.startswith("Closed-End Rivet"))
+    tag_rivets = list(CX.TAG_RIVETS)                                 # v2.4: the data tag is riveted (engineering)
     by_contact = lambda pair: [r for r in rivets if set(pair) <= set(U.A[r].get("contacts", []))]
     door_rivets = by_contact(("Access Door", "Door Frame"))
     back_rivets = by_contact(("Back Panel", "Unit Body")) + by_contact(("Back Panel", "Filter Base"))
@@ -365,7 +388,7 @@ def define(U):
     used_rivets = set(pre_rivets + door_rivets + back_rivets + fb_rivets + leg_rivets + gauge_rivets)
     assert used_rivets == set(rivets), f"rivets not assigned: {sorted(set(rivets) - used_rivets)}"
     # v2.2: delivered with the main body (their install steps are removed): visible from step 1, no motion
-    delivered = back_rivets + fb_rivets + leg_rivets                 # v2.3: the two back panel screws now fix the data tag
+    delivered = back_rivets + fb_rivets + leg_rivets + gauge_rivets  # v2.4: the gauge box rivets also come with the main body
     body_now = [n for n in body if n not in door_clips_low + ["Gauge Box Cover"]]
     door = ["Door Frame", "Access Door"] + door_rivets               # v2.2: door rivets already set (door sub-assembly)
 
@@ -380,11 +403,11 @@ def define(U):
 
     # ---------------------------------------------------------------- PHASE 1
     s = U.step(phase=1, phaseTitle=P1, title="Inspect the main body",
-               text="Start with the fully assembled, painted main body. Check that every face is closed, no structural part is missing and the paint is complete. All closed-end rivets of the main body and the two lower clip nuts of the filter opening are already installed.",
+               text="Start with the fully assembled, painted main body. Check that every face is closed, no structural part is missing and the paint is complete. All closed-end rivets of the main body (gauge box included) and the two lower clip nuts of the filter opening are already installed.",
                speech="Start with the fully assembled and painted main body. Check that every face is closed, nothing is missing and the paint is complete. All the rivets of the main body and the two lower clip nuts of the filter opening are already installed.",
                camera=dict(dir=[1, 0.5, 0.85], wide=True))
     s.show(body_now + pre_rivets + delivered + door_clips_low)
-    s.hw(pre_rivets + back_rivets + fb_rivets + leg_rivets, "main body — installed with the main body")
+    s.hw(pre_rivets + back_rivets + fb_rivets + leg_rivets + gauge_rivets, "main body — installed with the main body")
     s.hw(door_clips_low, "lower door flange — installed with the main body")
     s.wait(3.5)
 
@@ -400,9 +423,9 @@ def define(U):
 
     LC = ["NPTA12_L_body_with_seal", "NPTA12_o_ring", "NPTA12_sealing_nut"]
     s = U.step(phase=2, phaseTitle=P2, title="Seal and fit the L-connector",
-               text="Hold the black L-connector (O-ring and sealing nut already on it, as supplied) outside the back panel. Apply HT200 sealant around the thread of the L-connector, just behind the O-ring, with the caulking gun — not in the hole of the unit. Then push the connector through the cable entry hole with its outlet pointing down, and leave the sealing nut loose on the outlet.",
-               speech="Hold the L-connector outside the back panel, with its O-ring and sealing nut already on it. Apply H T two hundred sealant around its thread, just behind the O-ring, with the caulking gun, not in the hole of the unit. Then push it through the cable entry hole with the outlet pointing down, and leave the sealing nut loose.",
-               camera=dict(dir=[-1, 0.35, 0.55]))
+               text="Hold the black L-connector (O-ring and sealing nut fitted) outside the back panel. With the caulking gun, apply HT200 sealant around its thread, behind the O-ring — not in the hole. Push it through the cable entry hole, outlet pointing down, and leave the sealing nut loose.",
+               speech="Hold the L-connector outside the back panel, with its O-ring and sealing nut fitted. With the caulking gun, apply H T two hundred sealant around its thread, behind the O-ring, not in the hole. Push it through the cable entry hole, outlet pointing down, and leave the sealing nut loose.",
+               camera=dict(dir=[-0.3, 0.3, 1.0]))                   # v2.4: lateral view on the thread and the sealant
     L_OFF = np.array([-130.0, 0.0, 0.0])
     s.stage(LC, offset=L_OFF, approach=(-60, 0, 90), dur=1.4, label="L-connector held outside the back panel")
     Tq = s._group_pose(LC, L_OFF, None)[:2]
@@ -410,7 +433,7 @@ def define(U):
     s.bead_helix(p0=(face_x + 1.8, 43.701, 0.0), axis=(1, 0, 0), radius=10.7, length=7.0, turns=1.3, dur=3.6, bead_d=S.SEALANT.ht200_d,
                  label="HT200 on the L-connector thread", colour=S.SEALANT.ht200, sealant=S.SEALANT.ht200,
                  product="Caulking dispenser with WEICON Flex 310 M HT 200 (grey MS-polymer sealant, silicone-free)",
-                 attach="NPTA12_L_body_with_seal", xform=Tq, start=(0, 1, 0), shot=((face_x + 5, 43.7, 0.0), 95, (0, 0.5, 1)))
+                 attach="NPTA12_L_body_with_seal", xform=Tq, start=(0, 1, 0), shot=((face_x + 5, 43.7, 0.0), 80, (1, 0, 0)))
     s.place(LC, path=[L_OFF], dur=1.8, final_allow={"Back Panel"}, label="L-connector through the cable entry hole")
     s.hw(LC, "back panel, cable entry")
     s.flag("HT200 is taken as WEICON Flex 310 M HT 200 (grey, silicone-free MS polymer); applied round the L-connector thread as the work "
@@ -478,11 +501,12 @@ def define(U):
     s.flag("Tightening torque is not specified in the supplied data: the instruction refers to the approved torque specification — engineering to supply the value")
 
     s = U.step(phase=3, phaseTitle=P3, title="Mark the motor mounting bolts",
-               text="After tightening, draw a red tightening mark from each bolt across its lock washer onto the bracket, so that any loosening is visible.",
+               text="After tightening, draw a red tightening mark from each bolt across its lock washer onto the bracket, pointing away from the motor, so that any loosening is visible.",
                speech="After tightening, draw a red mark from each bolt across its lock washer onto the bracket, so any loosening can be seen.",
                camera=dict(dir=[0.6, 1.0, 0.5], close=True))
     s.prop(table)
-    s.mark(motor_bolts, dir_hint=(1, 0, 0))
+    mc = np.asarray(U.A["Impeller Drive Motor"]["centre"], float)
+    s.mark(motor_bolts, dir_hint=lambda n: (np.asarray(U.A[n]["head"], float) - mc) * (1, 0, 1))   # v2.4: every line radially outward
     s.hw(motor_bolts, "tightening marks")
     s.flag("Tightening marks as in the Marks&Arrow / ImpellerMountingPlate photographs (red line across the bolt and washer onto the bracket)")
 
@@ -565,119 +589,164 @@ def define(U):
     s.flag(f"The drill reaches the bolt next to the front wall only with a socket extension (about {S.DRILL.extension_mm / 25.4:.0f} in): "
            "not in the supplied tools — a generic bar is shown (labelled)")
 
-    # ---- motor cable end: hood, jacket and insulation stripped, pairs twisted (work position behind the unit)
+    # ---- motor cable end: hood, jacket cut back, lead ends cut, stripped, twisted, crimped (work position behind the unit)
     HOOD = CX.HOOD["name"]
-    s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood on the cable and strip the outer jacket",
-               text="Slide the connector hood, cable gland first, onto the motor cable from its end and push it up the cable out of the way. Then cut the black outer jacket around and pull it off the last 60 mm, exposing the nine motor leads.",
-               speech="Slide the connector hood onto the motor cable from its end, gland first, and push it up the cable out of the way. Then cut the outer jacket around and pull it off the last sixty millimetres, exposing the nine motor leads.",
+    s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood and cut back the outer jacket",
+               text="Slide the connector hood onto the motor cable from its end, gland first, and push it up out of the way. Cut the black outer jacket around 1.5 in from the end and pull it off to expose the nine motor leads.",
+               speech="Slide the connector hood onto the motor cable from its end, gland first, and push it up out of the way. Then cut the outer jacket around, one and a half inches from the end, and pull it off to expose the nine motor leads.",
                camera=dict(dir=[-0.85, 0.25, 0.6]))
-    s.stage([HOOD], offset=HOOD_PARK, approach=HOOD_START - HOOD_PARK, dur=2.4, label="connector hood threaded onto the cable")
-    s.kit([HOOD], (-720.0, -60.0, 120.0))
-    t_trim = s.t + 0.3
+    s.stage(HOOD_ALL, offset=HOOD_PARK, approach=HOOD_START - HOOD_PARK, dur=2.4, label="connector hood threaded onto the cable")
+    s.kit(HOOD_ALL, (-720.0, -60.0, 120.0))
+    t_trim = s.t + 0.3; L_cut = S.STRIP.conductor_len
     s.cable("motor cable", route, S.STRIP.jacket_od, S.STRIP.jacket_colour, "jacket", "motor cable (outer jacket, nine leads inside)",
-            trim=[[0.0, 0.0], [round(t_trim, 3), 0.0], [round(t_trim + 1.4, 3), S.STRIP.conductor_len]])
-    s._shot(t_trim, J_WORK - (0, 30, 0), radius=70, kind="detail", axis=(1, 0, 0))
+            trim=[[0.0, 0.0], [round(t_trim, 3), 0.0], [round(t_trim + 1.4, 3), L_cut]])
+    s._shot(t_trim, J_WORK - (0, 22, 0), radius=62, kind="detail", axis=(1, 0, 0))
     rest = lead_rest()
+    cut_leads = [k for k in LEAD_COLOUR if k != "GND"]
+    core0 = dict(length=S.STRIP.strip_len, d=S.STRIP.core_d, colour=S.STRIP.core_colour, slide=S.STRIP.slug_slide)
     s.leads_begin({k: dict(colour=LEAD_COLOUR[k], points=rest[k], label=f"{k} lead", stagger=0.0,
-                           extra=dict(show=round(t_trim + 0.1, 3), follow=55.0)) for k in LEAD_COLOUR})
-    s.t = t_trim + 1.8
+                           extra=dict(show=round(t_trim + 0.1, 3), follow=INS_LEN[k], core=dict(core0, show=-1.0 if k == "GND" else 1e6),
+                                      **({} if k == "GND" else dict(cut=dict(t=1e6, length=S.STRIP.cut_len, offset=S.STRIP.strip_len)))))
+                   for k in LEAD_COLOUR})
+    dx = np.array([-(S.CABLE.pitch * 1.5 + 9.0), 0, 0])
+    s.dims([dict(a=J_WORK, b=J_WORK - (0, L_cut, 0), line=J_WORK + dx, normal=(-1, 0, 0), up=(0, 0, -1), text="1.5 in")],
+           t_trim + 0.2, t_trim + 4.6, text_h=8.0)
+    s.t = t_trim + 4.8
     s.leads_fx()
     s.focus = [HOOD]
-    s.flag("Connector hood: APPROXIMATE model (connector_cover_approx.step, reconstructed from a photograph with assumed dimensions), scaled to "
-           "enclose the CSHM 06 insert and to the photographed size, as instructed by engineering — replace with the manufacturer's hood")
-    s.flag(f"Outer jacket strip length {S.STRIP.conductor_len:.0f} mm chosen so the leads reach the insert inside the hood (not specified)")
+    s.flag("Connector hood: ILME TMAV 06 L25 hood with M20 cable gland (supplied TMAV-06-L25_M20-Gland_Assembly.stp, three parts), "
+           "long side along the back panel as in the CableDisposition / StickerPlug photographs")
+    s.flag("Outer jacket cut back 1.5 in (engineering v2.4); jacket cutting tool not supplied — the cut is shown without a tool")
 
-    s = U.step(phase=3, phaseTitle=P3, title="Strip the motor leads and twist the winding pairs",
-               text="Strip the insulation from each of the nine leads, at least 0.50 in (1/2 in) of bare conductor. Then lay the winding leads together in pairs for 230/3/60 — Black with Grey, Red with Blue, Orange with Brown — and twist the bare conductors of each pair together.",
-               speech="Strip the insulation from each of the nine leads, leaving at least half an inch of bare conductor. Then lay the winding leads together in pairs, black with grey, red with blue, orange with brown, and twist the bare conductors of each pair together.",
-               camera=dict(dir=[-0.85, 0.2, 0.55], close=True))
+    s = U.step(phase=3, phaseTitle=P3, title="Prepare and crimp the motor leads",
+               text="With the cutter / stripper, cut the factory end off each lead except GND and strip 1/2 in (minimum) of insulation. Twist each winding pair (Black + Grey, Red + Blue, Orange + Brown). With the crimping pliers, crimp a ferrule on GND and on each white lead, and one splice on each twisted pair.",
+               speech="With the cutter and stripper, cut the factory end off each lead except ground, then strip half an inch of insulation. Twist each winding pair: black with grey, red with blue, orange with brown. Then crimp a ferrule on the ground lead and on each white lead, and one splice on each twisted pair, with the crimping pliers.",
+               camera=dict(dir=[-0.85, 0.25, 0.55], close=True))
     s.leads_reset_time()
+    for k in cut_leads: U.leads[k]["extra"]["core"] = dict(core0, show=1e6); U.leads[k]["extra"]["cut"] = dict(t=1e6, length=S.STRIP.cut_len, offset=S.STRIP.strip_len)
+    # fan the lead ends out round the cable end so each can be worked on, one at a time
+    fan = {}
+    for i, k in enumerate(LEAD_COLOUR):
+        a = math.radians(90 + 360.0 * i / len(LEAD_COLOUR))
+        fan[k] = J_WORK + np.array([12.0 * math.cos(a), -INS_LEN[k] * 0.78, 12.0 * math.sin(a)]) - rest[k][-1]
     t0 = s.t
-    s._shot(t0, J_WORK - (0, 55, 0), radius=48, kind="detail", axis=(1, 0, 0))
-    order = ["White 5", "White 6", "GND", "Black", "Grey", "Red", "Blue", "Orange", "Brown"]
-    for i, k in enumerate(order):
-        U.leads[k]["extra"]["core"] = dict(show=round(t0 + 0.3 + 0.45 * i, 3), length=S.STRIP.strip_len, d=S.STRIP.core_d,
-                                           colour=S.STRIP.core_colour, slide=S.STRIP.slug_slide)
-    t1 = t0 + 0.3 + 0.45 * len(order) + 0.6
-    tip_w = rest["White 5"][-1]; dn = np.array([0, -1.0, 0])
-    s.dims([dict(a=tip_w, b=tip_w + dn * S.STRIP.strip_len, line=tip_w + (-7.0, 0, 0), normal=(-1, 0, 0), up=(0, 1, 0), text="0.50 in min")],
-           t0 + 0.6 + 0.45 * 0, t1 + 0.6)
-    # pairs side by side (the second lead comes next to the first), then the bare conductors twisted
+    for k in LEAD_COLOUR: s.lead_keys(k, [(t0, np.zeros(3)), (t0 + 0.9, fan[k])])
+    s._shot(t0, J_WORK - (0, 18, 0), radius=55, kind="detail", axis=(1, 0, 0))
+    s.t = t0 + 1.1
+    order = ["Black", "Grey", "Red", "Blue", "Orange", "Brown", "White 5", "White 6"]
+    s.strip([(k, "cutstrip") for k in order], fan, hints=((-1, 0, 0), (0, 0, 1), (0, 0, -1), (1, 0, 0)))
+    tip_w = rest["White 5"][-1] + fan["White 5"]; dn = unit(tip_w - (J_WORK + (0, -1, 0)))
+    s.dims([dict(a=tip_w, b=tip_w + dn * S.STRIP.strip_len, line=tip_w + np.cross(dn, (0, 0, 1)) * 5.0, normal=(-1, 0, 0), up=(0, 1, 0), text="1/2 in min")],
+           s.t - 1.6, s.t + 1.6, text_h=4.0)
+    # pairs side by side (the second lead next to the first), then the bare conductors twisted
+    t1 = s.t + 0.2
     pair_off = {}
     for a_, b_ in SPLICES:
         side = np.array([0, 0, S.CABLE.od + 0.1])
-        tgt_b = rest[a_][-1] + side
-        pair_off[b_] = tgt_b - rest[b_][-1]; pair_off[a_] = np.zeros(3)
-        s.lead_keys(b_, [(t1, np.zeros(3)), (t1 + 1.0, pair_off[b_])])
+        pair_off[a_] = fan[a_]; pair_off[b_] = rest[a_][-1] + fan[a_] + side - rest[b_][-1]
+        s.lead_keys(b_, [(t1, fan[b_]), (t1 + 1.0, pair_off[b_])])
         c = side / 2
-        U.leads[a_]["extra"]["twist"] = dict(t=[round(t1 + 1.2, 3), round(t1 + 2.6, 3)], c=list(c), turns=S.STRIP.twist_turns)
-        U.leads[b_]["extra"]["twist"] = dict(t=[round(t1 + 1.2, 3), round(t1 + 2.6, 3)], c=list(-c), turns=S.STRIP.twist_turns)
-    s._shot(t1 + 0.4, J_WORK - (0, 62, 0), radius=40, kind="detail", axis=(1, 0, 0))
-    s.t = t1 + 3.0
+        U.leads[a_]["extra"]["twist"] = dict(t=[round(t1 + 1.2, 3), round(t1 + 2.4, 3)], c=list(c), turns=S.STRIP.twist_turns)
+        U.leads[b_]["extra"]["twist"] = dict(t=[round(t1 + 1.2, 3), round(t1 + 2.4, 3)], c=list(-c), turns=S.STRIP.twist_turns)
+    for k in SINGLES: pair_off[k] = fan[k]
+    s._shot(t1 + 0.3, J_WORK - (0, 18, 0), radius=45, kind="detail", axis=(1, 0, 0))
+    s.t = t1 + 2.7
+    s.crimp(list(SINGLES) + [a for a, _ in SPLICES], pair_off, splices={a: np.array([0, 0, (S.CABLE.od + 0.1) / 2]) for a, _ in SPLICES},
+            hints=((-1, 0, 0), (0, 0, 1), (0, 0, -1), (1, 0, 0)))
+    s.check_leads("cut, stripped and crimped, at the cable end", offsets=pair_off)
     s.leads_fx()
-    s.flag("Stripped length: 0.50 in is the MINIMUM given by engineering (shown with the dimension); follow the terminal manufacturer's "
-           "strip length where it is longer. Stripping tool not supplied: the insulation is shown pulled off by hand")
+    s.flag("Work instruction: \"cut ends off all wires except ground wire and restrip ends of cut wires\" — the length of the factory ends "
+           f"is not specified ({S.STRIP.cut_len:.0f} mm shown); cutting and stripping with a GENERIC cutter / stripper (not supplied, "
+           "engineering v2.4). Stripped length 0.50 in is the MINIMUM given by engineering")
     s.flag("Pair conductors twisted before they go into one splice (twin entry) — electrically appropriate for a crimp splice; the work "
            "instruction does not give the twist (engineering request) — confirm with the splice manufacturer's instructions")
-
-    s = U.step(phase=3, phaseTitle=P3, title="Crimp ferrules and splices on the motor leads",
-               text="Slide a wire-end ferrule onto the GND lead and onto each white thermal-switch lead and crimp it with the crimping pliers. Slide one splice over each twisted pair (Black + Grey, Red + Blue, Orange + Brown) and crimp it. Pull each crimp gently to check it holds.",
-               speech="Slide a ferrule onto the ground lead and onto each white lead and crimp it. Slide one splice over each twisted pair, black and grey, red and blue, orange and brown, and crimp it. Pull each crimp gently to check it holds.",
-               camera=dict(dir=[-0.9, 0.3, 0.6]))
-    s.leads_reset_time()
-    ring = crimp_ring()
-    work = {}
-    for k, pos in ring.items():
-        if k in SINGLES: work[k] = pos - rest[k][-1]
-    for a_, b_ in SPLICES:
-        work[a_] = ring[a_] - rest[a_][-1]; work[b_] = work[a_] + pair_off[b_]
-    for k in LEAD_COLOUR: s.lead_keys(k, [(s.t, pair_off.get(k, np.zeros(3))), (s.t + 1.0, work[k])])
-    s.t += 1.2
-    s.crimp(list(SINGLES) + [a for a, _ in SPLICES], work, splices={a: np.array([0, 0, (S.CABLE.od + 0.1) / 2]) for a, _ in SPLICES},
-            hints=((-1, 0, 0), (0, 0, 1), (0, 0, -1), (1, 0, 0)))
-    for k in LEAD_COLOUR: s.lead_keys(k, [(s.t, work[k]), (s.t + 0.8, pair_off.get(k, np.zeros(3)))])
-    s.t += 1.0
-    s.check_leads("crimped, at the cable end", offsets={k: pair_off.get(k, np.zeros(3)) for k in LEAD_COLOUR})
-    s.leads_fx()
     s.flag("Ferrule type and size are not specified: a generic 0.34 mm² (22 AWG) sleeve as long as the 0.50 in strip is shown; crimper die nest chosen by size")
     s.flag(f"Splice type and size are not specified (engineering: paired leads joined by splice): a generic uninsulated crimp splice for "
-           f"2 × 22 AWG ({S.SPLICE.length:.1f} mm, Ø{S.SPLICE.od} mm) over the twisted pair is shown, crimped with the same pliers; its crimped "
-           "end is pushed into the terminal like a ferrule — confirm the splice part and whether a jumper lead runs from the splice to the terminal")
+           f"2 × 22 AWG ({S.SPLICE.length:.1f} mm, Ø{S.SPLICE.od} mm) over the twisted pair is shown, crimped with the same pliers — "
+           "confirm the splice part")
 
     s = U.step(phase=3, phaseTitle=P3, title="Wire the impeller connector insert",
-               text="Hold the connector insert below the cable end, wire side up. Press the release of each terminal and push the ends fully in: the Black + Grey splice to terminal 1, Red + Blue to 2, Orange + Brown to 3, the white leads to 5 and 6 and GND to the PE terminal. Terminal 4 stays empty (230/3/60). Release and pull each lead gently to check it is held.",
-               speech="Hold the connector insert below the cable end, wire side up. Push the black and grey splice into terminal one, red and blue into two, orange and brown into three, the white leads into five and six, and ground into P E. Terminal four stays empty. Pull each lead gently to check it is held.",
-               camera=dict(dir=[-0.9, 0.35, 0.55], callout="outside"))
+               text="Hold the insert below the cable end, wire side up. Push each conductor fully into its terminal, then press the terminal's orange button down: Black + Grey → 1, Red + Blue → 2, Orange + Brown → 3, White → 5 and 6. Press button 4 down too (terminal unused). Clamp GND under the PE screw with the screwdriver. Tug each lead to check it holds.",
+               speech="Hold the insert below the cable end, wire side up. Push each conductor fully into its terminal, then press the terminal's orange button down: black and grey to one, red and blue to two, orange and brown to three, the white leads to five and six. Press button four down too, that terminal is unused. Clamp the ground lead under the P E screw with the screwdriver. Tug each lead to check it holds.",
+               camera=dict(dir=[-0.2, 1.0, 0.5], callout="outside", highlight="soft"))
     s.leads_reset_time()
+    INS = [CONNECTOR] + BUTTONS
+    LIFT = np.array([0.0, S.SQUICH.lift, 0.0])           # insert frame +z = model +y (insert axis vertical)
     s.stage([CONNECTOR], offset=T_W, approach=(-60, -70, 0), dur=1.4, label="connector insert to its work position")
-    s.kit([CONNECTOR], (-720.0, -200.0, 120.0))
-    for grp in [(a, b) for a, b in SPLICES] + [(k,) for k in ("White 5", "White 6", "GND")]:
+    t_in = s.t; s.t -= 1.4
+    s.stage(BUTTONS, offset=T_W + LIFT, approach=(-60, -70, 0), dur=1.4, label="actuator buttons (supplied lifted: terminals open)")
+    s.t = t_in
+    s.kit(INS, (-720.0, -200.0, 120.0))
+    # terminal numbers (from the wiring drawing photographs) beside each terminal, top view
+    s._shot(s.t, CX.insert_point((57.3, 28.68, 18.0)) + T_W, radius=40, kind="macro", preferred=(-0.2, 1.0, 0.5))
+    t_n = s.t
+    for i, pin in enumerate(["1", "2", "3", "4", "5", "6", "PE"]):
+        lx, ly = _LOCAL[pin]
+        tag = (86.5, ly) if pin == "PE" else (lx, 8.0 if ly < 28.68 else 49.4)      # beyond the insert edge, outside the buttons
+        a = CX.insert_point((lx, ly, WIRE_FACE_Z + 0.5)); b = CX.insert_point((tag[0], tag[1], WIRE_FACE_Z + S.PINS.rise))
+        nrm = np.array([0.0, 1.0, 0.0]); up = unit(np.array([0.2, 0.0, -0.5]))      # upright in the step's top view
+        f = dict(type="dims", colour=S.DIMS.colour, width=0.35, arrow=0.0, textH=S.PINS.text_h, segments=[[list(map(float, a)), list(map(float, b - (b - a) * 0.18))]],
+                 arrows=[], labels=[dict(pos=list(map(float, b)), text=pin, right=list(map(float, np.cross(up, nrm))), up=list(map(float, up)), normal=list(map(float, nrm)))],
+                 refs=[], t=[round(t_n + S.PINS.stagger * i, 3), round(1e5, 3)], attach=U.ids[CONNECTOR])
+        s.fx.append(f)
+    s.t = t_n + S.PINS.stagger * 7 + 0.6
+    groups = [("1", ("Black", "Grey")), ("2", ("Red", "Blue")), ("3", ("Orange", "Brown")), ("5", ("White 5",)), ("6", ("White 6",))]
+    for pin, grp in groups:
         t = s.t
         for k in grp:
             tgt = _cavity(TERMINATED[k]) + T_W + _pair_offset(k) - rest[k][-1]
             w0 = U.leads[k]["end"][-1][1:4]
-            s.lead_keys(k, [(t, w0), (t + 0.9, tgt + np.array([0, 14.0, 0])), (t + 1.6, tgt)])
-        s._shot(t + 0.2, _cavity(TERMINATED[grp[0]]) + T_W, radius=62, kind="detail", axis=(0, 1, 0))
-        s.t = t + 1.9
+            s.lead_keys(k, [(t, w0), (t + 0.9, tgt + np.array([0, 9.0, 0])), (t + 1.5, tgt)])
+        s._shot(t + 0.2, _cavity(pin) + T_W, radius=40, kind="macro", preferred=(-0.2, 1.0, 0.5))
+        bn = CX.BUTTON_NAMES[pin]
+        s._key(bn, t + 1.6, T_W + LIFT); s._key(bn, t + 1.6 + S.SQUICH.press_dur, T_W)
+        s.t = t + 1.6 + S.SQUICH.press_dur + 0.25
+    bn = CX.BUTTON_NAMES["4"]; s._key(bn, s.t, T_W + LIFT); s._key(bn, s.t + S.SQUICH.press_dur, T_W); s.t += S.SQUICH.press_dur + 0.3
+    t = s.t                                                   # GND into the PE clamp, PE screw tightened
+    tgt = _cavity("PE") + T_W - rest["GND"][-1]
+    s.lead_keys("GND", [(t, U.leads["GND"]["end"][-1][1:4]), (t + 0.9, tgt + np.array([0, 9.0, 0])), (t + 1.5, tgt)])
+    s.t = t + 1.6
+    pe_head = CX.insert_point(CX.PE_SCREW["head"]) + T_W; pe_out = CX.insert_matrix()[:3, :3] @ np.array(CX.PE_SCREW["axis"], float)
+    s.screwdriver([dict(head=pe_head, out=pe_out, r=3.5, label="PE clamp screw")], hints=((0, 1, 0), (1, 0, 0)))
     s.leads_fx()
-    s.hw([CONNECTOR], "in the connector hood at the cable end (motor leads)")
-    s.focus = [CONNECTOR]
-    s.flag("CSHM 06 connector insert (ILME, supplied model, one solid): contact numbering (1-2-3 / 4-5-6 rows), the PE terminal position "
-           "and the SQUICH push-release spring terminals are assumptions accepted by engineering — the model has no markings")
-    s.flag("PENDING: the separate-body connector model (Electrical_Connector_cshm_06) was not supplied — the connector locking animation "
-           "is not shown (the supplied cshm_06.stp is a single solid)")
+    s.hw(INS, "in the connector hood at the cable end (motor leads)")
+    s.focus = INS
+    s.flag("CSHM 06 insert (supplied Electrical_Connector_cshm_06.step): terminal numbering from the photographs on the supplied wiring "
+           "drawing — contacts 1-2-3 in one row, 4-5-6 in the other, 1 and 4 at the PE end (the model itself carries no markings) — confirm")
+    s.flag("SQUICH actuator buttons: supplied lifted (open), pressed down by hand to close each terminal after the conductor is in "
+           f"(ILME instructions); the lift height is not in the model ({S.SQUICH.lift} mm shown); terminal 4 (not used) is closed empty")
     s.flag("Wiring per the 230/3/60 diagram of the supplied drawing (supply variant confirmed by engineering): Black+Grey → 1, Red+Blue → 2, "
-           "Orange+Brown → 3 (spliced pairs), 4 not used, White → 5, White → 6, GND → PE")
+           "Orange+Brown → 3 (spliced pairs), 4 not used, White → 5, White → 6, GND → PE (screw clamp; tightening torque not specified)")
 
     s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood over the insert",
-               text="Slide the connector hood down the cable over the wired insert until the insert sits fully in the hood, leads inside, then tighten the hood's cable gland on the jacket.",
-               speech="Slide the connector hood down the cable over the wired insert until the insert sits fully in the hood, then tighten the cable gland on the jacket.",
-               camera=dict(dir=[-0.85, 0.2, 0.6]))
+               text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the 230/3/60 label and the WARNING label to the hood.",
+               speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the two labels to the hood.",
+               camera=dict(dir=[-0.85, 0.2, 0.6], highlight="soft"))
     s.leads_reset_time()
-    s.stage([HOOD], offset=T_W, approach=HOOD_PARK - T_W, dur=2.2, label="connector hood down over the insert", allow={CONNECTOR})
-    s.leads_fx()
-    s.hw([HOOD], "over the connector insert, on the cable end")
-    s.flag("Insert fixing screws in the hood and the gland's tightening torque are not in the supplied data (approximate hood model)")
+    ALIGN = T_W + np.array([0.0, 45.0, 0.0])
+    t0 = s.t
+    for n in HOOD_ALL:
+        s._track(n); s._key(n, 0, HOOD_PARK); s._key(n, t0, HOOD_PARK)
+        s._key(n, t0 + 1.8, ALIGN); s._key(n, t0 + 2.3, ALIGN); s._key(n, t0 + 3.5, T_W)
+    s._shot(t0, CX.insert_point((57.3, 28.68, 30.0)) + T_W + (0, 40, 0), radius=120, kind="wide", preferred=(-0.85, 0.2, 0.6))
+    s._shot(t0 + 2.0, CX.insert_point((57.3, 28.68, 20.0)) + T_W, radius=85, kind="detail", preferred=(-0.85, 0.2, 0.6))
+    hm = s._group_mesh(HOOD_ALL)
+    s._check("hood over the insert (relative to the insert)", hm, [delta_matrix((0, y, 0), ID_Q, (0, 0, 0), (0, 1, 0), 0) for y in np.linspace(45, 0.5, 16)],
+             allow={"Back Panel"} | set(L_PARTS))
+    s.t = t0 + 3.7
+    s.screwdriver([dict(head=CX.insert_point((x, y, -7.95)) + T_W, out=(0, -1, 0), r=2.75, label=f"insert screw {i + 1}", shot=(i == 0))
+                   for i, (x, y) in enumerate(CX.FIX_SCREWS)], hints=((1, 0, 0), (0, 0, 1)))
+    s.t += 0.3
+    for sid, L in PLUG_LABELS.items():                         # on the flat parts of the hood's broad faces
+        side = L["side"]; C = np.array([CX.HOOD["axis_x"] + side * (23.0 + 0.2), L["y"], CX.HOOD["axis_z"]])
+        s._shot(s.t, C + T_W, radius=95, kind="detail", preferred=(side * 1.0, 0.15, 0.25))
+        s.sticker(sid, f"{sid}.png", C, (side, 0, 0), L["up"], L["w"], L["h"], attach=HOOD, dur=1.6)
+    s.hw(HOOD_ALL, "over the connector insert, on the cable end")
+    s.flag("Insert fixing screws: the insert's four screws (43.1 × 27.0 mm in the supplied model) on the hood's four bosses (44 × 27 mm, "
+           "size \"44.27\") — 0.45 mm off each boss axis in the supplied models; tightening torque and gland torque not specified")
+    s.flag("Connector labels (StickerPlug1 / StickerPlug2 photographs): the WARNING label sits on the supply-side connector half and the "
+           "230/3/60 label runs across both halves; only the hood is in the CAD, so both are applied to its broad faces (engineering v2.4) — "
+           "the 230/3/60 label scaled down evenly to fit the hood")
 
     # ---------------------------------------------------------------- PHASE 4
     s = U.step(phase=4, phaseTitle=P4, title="Install the impeller guard",
@@ -694,32 +763,35 @@ def define(U):
     TBL_B = np.array([0.0, 123.4, 600.0])
     U.bench_begin(bmg, offset=TBL_B, rot=((1, 0, 0), 180.0), pivot=P_bm)
     s = U.step(phase=4, phaseTitle=P4, title="Assemble the inlet bellmouth on its mounting plate",
-               text="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate, flange on the plate. Insert the six machine screws through the flange and the plate, run on the six flange nuts from below and tighten the screws. Check that the bellmouth is centred and seated flat.",
-               speech="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Insert the six machine screws through the flange and the plate, run on the nuts from below and tighten the screws. Check that the bellmouth is centred and seated flat.",
+               text="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate, flange on the plate. Fasten it with the six machine screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
+               speech="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six machine screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
                camera=dict(dir=[0.7, 1.0, 0.6]))
     s.prop(table + bellmouth_supports(SHROUD_Y + TBL[1], TBL_B, P_bm))
     s.place(["Bellmouth Mounting Plate"], path=[(0, 120, 0)], dur=1.6, label="plate laid upside down on the supports")
     s.place(bm, path=[(0, 150, 0)], dur=1.8, final_allow={"Bellmouth Mounting Plate"}, label="bellmouth set into the plate")
-    Rbm = quat_to_mat_(((1, 0, 0), 180.0))
-    for n in bm_nuts:                                       # nuts slid in under the plate (as in the unit: radially)
-        c = np.asarray(U.bench["A0"][n]["centre"]); r = unit([c[0] + 176.6, 0, c[2]])
-        s.place([n], path=[Rbm @ (r * 30 + np.array([0, 0.8, 0])), Rbm @ np.array([0, 0.8, 0])], dur=0.8, final_allow={"Bellmouth Mounting Plate"})
     for n in bm_bolts: s.fastener(n, "bolt", engage=5.0, dur=0.7)
     s.drill(bm_bolts, hints=((1, 0, 0), (0, 0, 1)))
-    s.hw(bm + bm_bolts + bm_nuts, "bellmouth flange to mounting plate (on the worktable)")
-    s.kit(["Bellmouth Mounting Plate"], (0, -470, 0)); s.kit(bm, (0, -600, 0)); s.kit(bm_bolts, (0, -690, 0)); s.kit(bm_nuts, (0, -380, 0))
-    s.flag("Machine screws as instructed by engineering (\"blunt machine screws\" in the work instruction); the CAD models these six fasteners "
-           "with a hex flange head (Hex Flange Bolt (7)…(13)), so they are driven with a socket — confirm the screw part")
+    s.hw(bm + bm_bolts, "bellmouth flange to mounting plate (on the worktable)")
+    s.kit(["Bellmouth Mounting Plate"], (0, -470, 0)); s.kit(bm, (0, -600, 0)); s.kit(bm_bolts, (0, -690, 0))
+    s.flag("Six machine screws, no nuts (engineering v2.4; \"blunt machine screws\" in the work instruction): the CAD's six hex flange nuts "
+           "under the plate are removed from the model (CAD discrepancy) and the screws keep the CAD's hex flange head, driven with the "
+           "drill and a socket; what they thread into (tapped plate or bellmouth flange) is not modelled — confirm the screw part")
     U.bench_end()
 
     s = U.step(phase=4, phaseTitle=P4, title="Install the bellmouth plate assembly",
-               text="Turn the plate assembly bellmouth-up, pass it in through the front filter opening and raise it up under the bellmouth support track, bellmouth into the impeller inlet.",
-               speech="Turn the plate assembly bellmouth up, pass it in through the front filter opening and raise it up under the bellmouth support track, with the bellmouth into the impeller inlet.",
+               text="Lift the plate assembly straight up off the worktable, turn it bellmouth-up, pass it in through the front filter opening and raise it under the bellmouth support track, bellmouth into the impeller inlet.",
+               speech="Lift the plate assembly straight up off the worktable, then turn it bellmouth up, pass it in through the front filter opening, and raise it under the bellmouth support track, with the bellmouth into the impeller inlet.",
                camera=dict(dir=[0.9, -0.55, 0.7], xray=True, underside=True))
     s.prop(table)
-    opts = [([TBL_B, (480, TBL_B[1], TBL_B[2]), (480, dy, 0), (dx, dy, 0), (dx, 0, 0)], ((1, 0, 0), 180.0)) for dy in (-84, -80, -76, -88) for dx in (-4, -7, -10, -14)]
-    path, tilt = choose_place(U, bmg, opts, allow={"Clip Nut (6)", "Clip Nut (7)"}, pivot=P_bm, tilt_rate=1.6)
-    s.place(bmg, path=path, tilt=tilt, tilt_rate=1.6, pivot=P_bm, dur=4.4, label="bellmouth plate assembly into the unit",
+    LIFT_B = 230.0                                          # v2.4: straight up off the table first, then turned over
+    def _bm_opt(dy, dx):
+        pts = [TBL_B, TBL_B + (0, LIFT_B, 0), (480, TBL_B[1] + LIFT_B, TBL_B[2]), (480, dy, 0), (dx, dy, 0), (dx, 0, 0)]
+        P_ = [np.asarray(p, float) for p in pts] + [np.zeros(3)]; seg = [np.linalg.norm(P_[i + 1] - P_[i]) for i in range(len(P_) - 1)]
+        return pts, LIFT_B / sum(seg), sum(seg) / seg[1]
+    _, t_from, rate = _bm_opt(-84, -4)
+    opts = [(_bm_opt(dy, dx)[0], ((1, 0, 0), 180.0)) for dy in (-84, -80, -76, -88) for dx in (-4, -7, -10, -14)]
+    path, tilt = choose_place(U, bmg, opts, allow={"Clip Nut (6)", "Clip Nut (7)"}, pivot=P_bm, tilt_rate=rate, tilt_from=t_from)
+    s.place(bmg, path=path, tilt=tilt, tilt_rate=rate, tilt_from=t_from, pivot=P_bm, dur=5.0, label="bellmouth plate assembly into the unit",
             final_allow={"Bellmouth Support Track", "Clip Nut (6)", "Clip Nut (7)"} | set(wheel))
     s.focus = bmg
 
@@ -757,9 +829,11 @@ def define(U):
         s._shot(s.t, np.array([face_x, yc, 0]) + T0, radius=95, kind="detail", preferred=(1, 0.15, 0.1))
         for n in U.group(g): s._track(n); s._key(n, 0, T0); s._key(n, s.t + 2.6, T0)
         s.dims(sticker_dims(face_x, fb), s.t, s.t + 2.6, attach=part, ref=None)
+        f_dims = s.fx[-1]
         s.sticker(sid, f"{sid}.png", (face_x + 0.25, yc, 0.0), (1, 0, 0), (0, 1, 0), STICKER_W, STICKER_H, attach=part, dur=2.0)
         s.t += 0.6
         s.place(U.group(g), path=path, tilt=tilt, dur=3.0, label=f"{label} module", final_allow=fa)
+        f_dims["t"][1] = round(s.t + 0.6, 3)                 # v2.4: measurements stay until the filter is fully installed
         s.hw([], "")
         if k == 0:
             s.flag("Filter labels: artwork extracted from the PaperStickersLayers photograph as instructed by engineering (perspective-rectified, "
@@ -779,8 +853,8 @@ def define(U):
 
     door_off = np.array([360.0, 0.0, 0.0]); flip = ((0, 1, 0), 180.0)
     s = U.step(phase=5, phaseTitle=P5, title="Apply the door gasket tape and silicone",
-               text="Lay the filter cover face down. Apply the 1 in wide rubber gasket tape to its inner face around the filter opening outline — first both long sides, then both short sides butted firmly against them — peeling the liner as you go, and pierce it at the four bolt holes. Then run a continuous bead of black silicone with the caulking gun along the inner edge of the tape and over its corner joints.",
-               speech="Lay the filter cover face down. Apply the rubber gasket tape around the filter opening, first both long sides, then both short sides butted firmly against them, peeling the liner as you go, and pierce it at the four bolt holes. Then run a bead of black silicone along the inner edge of the tape and over its corners.",
+               text="Lay the filter cover face down. Apply the 1 in rubber gasket tape around the filter opening — long sides first, then the short sides butted against them — and pierce it at the four bolt holes. Then, with the caulking gun, run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corner joints.",
+               speech="Lay the filter cover face down. Apply the one inch rubber gasket tape around the filter opening, long sides first, then the short sides butted against them, and pierce it at the four bolt holes. Then run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corners.",
                camera=dict(dir=[1, 0.6, 0.5]))
     s.stage(door, offset=door_off, tilt=flip, approach=(0, 160, 0), dur=1.6, label="filter cover laid face down")
     Tq = s._group_pose(door, door_off, flip)[:2]
@@ -790,7 +864,8 @@ def define(U):
     inner = door_tape_inner_edge()
     s.bead_path(inner, normal=(-1, 0, 0), dur=5.0, bead_d=S.SEALANT.joint_d, label="black silicone along the tape's inner edge",
                 colour=S.SEALANT.gasket, sealant=S.SEALANT.gasket, product="Caulking gun (supplied model) with black silicone sealant (type not specified)",
-                attach="Access Door", xform=Tq, corner=4.0, shot=(np.mean(inner, axis=0), 230, (-1, 0, 0)))
+                attach="Access Door", xform=Tq, corner=2.0, shot=(np.mean(inner, axis=0), 230, (-1, 0, 0)),
+                away=np.mean(inner, axis=0), rel=("Door Frame",))
     s.kit(door, (880.0, 230.0, 0.0))                     # components view: in front of and above the filter modules (their labels stay visible)
     s.hw(door_rivets, "access door to door frame — already set")
     s.flag("Rubber gasket tape .187 in x 1 in (4.76 x 25.4 mm) per the work instruction (Mistfit 550 230_460.xlsx), applied long sides first, "
@@ -833,29 +908,27 @@ def define(U):
     s.flag("Decal positions are measured on the supplied photograph (perspective-rectified, ~0.6 px/mm, ±2 mm ≈ ±0.08 in): the inch "
            "dimensions shown are those measurements, not drawing values — supply the decal drawing to confirm")
 
-    s = U.step(phase=6, phaseTitle=P6, title="Fit the data tag and the back-panel labels",
-               text="On the back panel, fit the Aeroex data tag over the two screw holes and fasten it with the two pan head machine screws. Place the motor information sticker under the data tag, then the orange WARNING sticker (left) and the yellow CAUTION sticker (right) under it, pressing out any air.",
-               speech="On the back panel, fit the Aeroex data tag over the two screw holes and fasten it with the two screws. Place the motor information sticker under the data tag, then the orange warning sticker on the left and the yellow caution sticker on the right under it.",
+    s = U.step(phase=6, phaseTitle=P6, title="Rivet the data tag and apply the back-panel labels",
+               text="Hold the Aeroex data tag over its two holes on the back panel and rivet it with two closed-end rivets and the rivet gun. Apply the motor information sticker under the data tag, then the orange WARNING sticker (left) and the yellow CAUTION sticker (right) under it, pressing out any air.",
+               speech="Hold the Aeroex data tag over its two holes on the back panel and rivet it with two rivets and the rivet gun. Then apply the motor information sticker under the data tag, the orange warning sticker on the left and the yellow caution sticker on the right under it.",
                camera=dict(dir=[-1, 0.15, 0.05], highlight="soft"))           # v2.3: tag artwork readable while active
     TAG = CX.DATA_TAG["name"]
     s._shot(0.0, (CX.BACK_FACE_X, 180.0, 0.0), radius=120, kind="overview", preferred=(-1, 0.15, 0.05))
     s.place([TAG], path=[(-70, 0, 0)], dur=1.4, final_allow={"Back Panel"}, label="data tag onto the back panel")
     s.fx.append(dict(type="decal", id="data-tag", file="data-tag.png", centre=[CX.BACK_FACE_X - CX.DATA_TAG["thickness"] - 0.05, CX.DATA_TAG["centre"][1], CX.DATA_TAG["centre"][0]],
                      normal=[-1.0, 0.0, 0.0], up=[0.0, 1.0, 0.0], width=CX.DATA_TAG["width"], height=CX.DATA_TAG["height"], attach=U.ids[TAG], kit=True, keys=[[0, 0, 1]]))
-    for n in back_screws: s.fastener(n, "screw", dur=0.8, allow={TAG})
-    s.drill(back_screws, af=6.35, depth=1.5, turns=4, hints=((0, -1, 0), (0, 0, 1)))
-    s.toolTracks[-1]["bit"] = "placeholder-hex"
+    for n in tag_rivets: U.A[n]["contacts"] = sorted(set(U.A[n].get("contacts", [])) | {TAG})
+    s.rivet(tag_rivets)
     for sid, (zc, yc, w, h) in BACK_LABELS.items():
         s.sticker(sid, f"{sid}.png", (CX.BACK_FACE_X - 0.25, yc, zc), (-1, 0, 0), (0, 1, 0), w, h, attach="Back Panel", dur=1.6)
-    s.hw([TAG] + back_screws, "back panel, above the cable entry")
-    s.focus = [TAG] + back_screws
-    s.flag("Data tag, motor information sticker, WARNING and CAUTION stickers: artwork extracted from the BackSticker photographs "
-           "(extract_labels.py; the unit-specific serial number is left blank); sizes and positions measured on those photographs with the back "
-           "panel rivets and the two screws as references (±1.5 mm) — supply the label drawings to confirm")
-    s.flag("Data tag fixing: the CAD's two back panel pan head machine screws (10)/(11) sit exactly at the tag ends in the photographs, so they "
-           "fix the tag (the work instruction says \"rivet data tag to unit\" — confirm screws or rivets); tag thickness 0.8 mm assumed "
-           "(the CAD screw heads seat on the panel, 0.8 mm into the tag)")
-    s.flag(NO_BIT)
+    s.hw([TAG] + tag_rivets, "back panel, above the cable entry")
+    s.focus = [TAG] + tag_rivets
+    s.flag("Data tag, motor information sticker, WARNING and CAUTION stickers: artwork extracted from the NewStickers1 photograph "
+           "(extract_labels.py --v24, sharper than v2.3; the unit-specific serial number is left blank); sizes and positions measured on the "
+           "BackSticker photographs with the back panel rivets as references (±1.5 mm) — supply the label drawings to confirm")
+    s.flag("Data tag riveted (engineering v2.4, work instruction \"rivet data tag to unit\"): two rivets copied from the CAD's back panel "
+           "closed-end rivet; the CAD's back panel pan head machine screws (10)/(11) at the tag holes are removed from the model (CAD "
+           "discrepancy); tag thickness 0.8 mm assumed")
 
     # v2.3 (engineering): the bracket holes are tapped on the worktable, NOT on the main body; then the brackets are fitted
     TBL_Y = SHROUD_Y + TBL[1]                                                # worktable top
@@ -922,21 +995,31 @@ def define(U):
                speech="Bring the wired connector to the lower left of the back panel and coil the spare motor cable in two turns. Tie the turns together with two cable ties, one just below the L-connector and one on the right of the coil, pull them tight and cut the tails.",
                camera=dict(dir=[-1, 0.2, 0.25]))
     s.leads_reset_time()
-    t0 = s.t; D = 3.6
-    s.place([HOOD, CONNECTOR], path=[T_W], dur=D, label="wired connector to the lower left of the back panel", final_allow={"Back Panel"})
+    t0 = s.t; D = 4.2
+    # v2.4: the connector moves exactly with the cable end — same eased parameter as the jacket morph (runtime ease), dense
+    # linear keys for the hood, the insert, its buttons and the leads' base offset
+    CON = HOOD_ALL + [CONNECTOR] + BUTTONS
+    sm = lambda u: 4 * u ** 3 if u < 0.5 else 1 - (-2 * u + 2) ** 3 / 2      # = the runtime's ease() (UnitRig.js)
+    us = np.linspace(0, 1, 25)
+    for n in CON:
+        s._track(n); s._key(n, 0, T_W); s._key(n, t0, T_W)
+        for u in us[1:]: s._key(n, t0 + D * u, T_W * (1 - sm(u)), ease=0)
+    s._check("wired connector to the lower left of the back panel", s._group_mesh(CON),
+             [delta_matrix(T_W * (1 - sm(u)), ID_Q, (0, 0, 0), (0, 1, 0), 0) for u in np.linspace(0, 1, 30)], final_allow={"Back Panel"}, n_final=4)
+    s._install(CON)
     s.cable("motor cable", route, S.STRIP.jacket_od, S.STRIP.jacket_colour, "jacket", "motor cable (outer jacket, nine leads inside)",
             trim=[[0.0, S.STRIP.conductor_len]], morph=dict(points=[list(map(float, p)) for p in loop], t=[round(t0, 3), round(t0 + D, 3)]))
     for k in LEAD_COLOUR:
-        U.leads[k]["extra"]["base"] = [[round(t0, 3), 0.0, 0.0, 0.0], [round(t0 + D, 3), *map(float, -T_W)]]
+        U.leads[k]["extra"]["base"] = [[round(t0 + D * u, 3), *map(float, -T_W * sm(u))] for u in us]
     s.leads_fx()
     s._shot(t0, (CX.BACK_FACE_X - 40, -60.0, 40.0), radius=170, kind="wide", preferred=(-1, 0.2, 0.25))
     s.t = t0 + D + 0.4
-    check_path(s, "coiled on the back panel", loop, S.STRIP.jacket_od / 2 - 0.25, _jacket_allow)
+    check_path(s, "coiled on the back panel", trim_end(loop, S.STRIP.conductor_len), S.STRIP.jacket_od / 2 - 0.25, _jacket_allow)
     for tie, lab in ((TIE1, "cable tie 1: below the L-connector"), (TIE2, "cable tie 2: right of the coil")):
         cs, tg = strands_at(loop, _panel(tie))
         s.ziptie(cs, [S.STRIP.jacket_od / 2] * len(cs), tangent=tg, up=(-1, 0, 0), label=lab, head_dir=(-1, 0, 0),
                  shot=(70, (-1, 0.2, 0.1)))
-    s.hw([HOOD, CONNECTOR], "cable end, lower left of the back panel")
+    s.hw(HOOD_ALL + [CONNECTOR], "cable end, lower left of the back panel")
     s.focus = [HOOD]
     s.flag("Cable coil (two turns), the two cable tie positions and the connector position measured on the CableDisposition photographs "
            "(rectified on the back panel, ±5 mm); tie size not specified — generic 2.5 mm nylon ties")
@@ -978,9 +1061,21 @@ def define(U):
            "(13.6 mm across, measured) to finish dial-upright — tightening torque not specified"); s.flag(NO_BIT)
     s.flag("v2.3 (engineering): gauge installation moved before the electrical verification, right after the cable is secured")
 
+    s = U.step(phase=7, phaseTitle=P7, title="Check the pressure gauge",
+               text="Before the electrical test, check the pressure gauge: it is tight in its hole, the dial is upright and readable through the gauge box, and the needle rests at zero with the unit off.",
+               speech="Before the electrical test, check the pressure gauge. It is tight in its hole, the dial is upright and readable, and the needle rests at zero with the unit off.",
+               camera=dict(dir=[0.95, 0.2, -0.5]))
+    s.meta["check"] = dict(icon="look", text="Gauge tight, dial upright and readable, needle at zero with the unit off.")
+    s._shot(0.0, (-20.0, GY, GZ), radius=150, kind="overview", preferred=(0.95, 0.2, -0.5))
+    s._shot(1.6, (-26.0, GY, GZ), radius=70, kind="detail", preferred=(1.0, 0.15, -0.25))
+    s.wait(4.5)
+    s.focus = [gauge]
+    s.flag("v2.4 (engineering): gauge check before the electrical test — the gauge reading range and its pressure connection are not in the "
+           "supplied data (text only)")
+
     s = U.step(phase=7, phaseTitle=P7, title="Electrical system verification",
-               text="Carry out the approved electrical test procedure. After the safety checks, run the motor briefly and confirm the impeller turns freely in the direction of the arrow (counter-clockwise seen from above) and the air is drawn in through the inlet below the impeller and moves up through the unit. Listen carefully while the impeller runs: it should rotate smoothly without abnormal friction or rubbing noise.",
-               speech="Carry out the approved electrical test procedure. After the safety checks, run the motor briefly and confirm the impeller turns freely in the direction of the arrow, counter-clockwise seen from above, and the air is drawn in below the impeller and moves up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise.",
+               text="Carry out the approved electrical test procedure. Run the motor briefly: the impeller must turn freely in the direction of the arrow (counter-clockwise seen from above), drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should rotate smoothly, without abnormal friction or rubbing noise.",
+               speech="Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise.",
                camera=dict(dir=[0.9, 0.9, 0.7], xray=True))
     s.meta["check"] = dict(icon="listen", text="Listen while the impeller runs: smooth rotation, no abnormal friction or rubbing noise.")
     mp = U.A["Impeller Drive Motor"]["centre"]
@@ -1014,17 +1109,9 @@ def define(U):
     s.hw(["Filter Clamp Knob", "Filter Clamp Knob (1)"], "clamp bolts, hand-tight")
     s.flag("Clamp knob tightening (gasket compression) is not specified — hand-tight shown")
 
-    s = U.step(phase=9, phaseTitle=P9, title="Rivet the gauge box enclosure",
-               text=f"Insert the {len(gauge_rivets)} closed-end rivets (gauge box enclosure to unit body) and set each one with the rivet gun.",
-               speech=f"Insert the {len(gauge_rivets)} closed end rivets and set each one with the rivet gun.",
-               camera=dict(dir=[0.9, 0.2, -0.8]))
-    s.rivet(gauge_rivets)
-    s.hw(gauge_rivets, "gauge box enclosure to unit body")
-    s.flag("These rivets join main-body parts but sit outside the MAIN BODY group in the CAD; they are riveted here as agreed")
-
     s = U.step(phase=9, phaseTitle=P9, title="Final assembly overview",
                text="The Mist-Fit 550 is complete. Check that every component, fastener, tightening mark, gasket and label is in place and the filter cover and clamp are secure.",
-               speech="The Mist Fit 550 is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover and clamp are secure.",
+               speech="The Mist-Fit five fifty is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover and clamp are secure.",
                camera=dict(dir=[1, 0.5, 0.85], wide=True))
     s.wait(4.0)
     s.focus = list(U.A)
@@ -1066,10 +1153,16 @@ def door_tape_strips():
             ((x, -139.0 - 0.3, zs), (x, -258.3 + 0.3, zs)), ((x, -258.3 + 0.3, -zs), (x, -139.0 - 0.3, -zs))]
 
 
+DOOR_FRAME_OUTLINE = (-257.47, -140.0, 161.13)      # Door Frame on the door's back face (CAD bbox): y min, y max, z half-width
+
+
 def door_tape_inner_edge():
-    """Path of the silicone bead along the inner edge of the tape (on the door face, 1.5 mm inside the tape edge)."""
-    w = S.GASKET.tape_w; x = 7.188; e = S.SEALANT.joint_d / 2 + 0.3
-    y1, y0, z0 = -139.0 - e, -258.3 + e, 188.9 - 1.0 - w + 0.0 - e
+    """Path of the silicone bead along the inner edge of the tape. v2.4: the bead runs OUTSIDE the Door Frame outline
+    (clear by its radius + 0.15 mm) — between the frame and the tape, over the tape's inner edge (1 – 1.4 mm gap).
+    The bead's corners are rounded by 2 mm only, so they stay clear of the frame's (square) corners as well."""
+    e = S.SEALANT.joint_d / 2 + 0.15; x = 7.188
+    yb, yt, zf = DOOR_FRAME_OUTLINE
+    y1, y0, z0 = yt + e, yb - e, zf + e
     return [np.array(p) for p in ((x, y1, z0), (x, y1, -z0), (x, y0, -z0), (x, y0, z0))]
 
 

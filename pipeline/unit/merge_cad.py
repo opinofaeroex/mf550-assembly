@@ -24,8 +24,16 @@ v2.3 (engineering refinement), placements and sizes in cad_extras.py:
   * "Data Tag": 0.8 mm plate with two holes under the back panel screws (10)/(11), size from the photos
   * the four L-connector parts are coloured black (face colours, so the converter keeps them)
 
+v2.4 (engineering): the supplied manufacturer models replace the approximations —
+  * Electrical_Connector_cshm_06.step: insert body + six SQUICH actuator buttons (separate parts "Actuator Button n",
+    named after the terminal they close, numbering from the wiring drawing photographs — cad_extras.TERMINALS)
+  * TMAV-06-L25_M20-Gland_Assembly.stp: the connector hood (hood + M20 gland body + nut, one part "Connector Hood"),
+    long side along the back panel; the insert is seated on its four screw bosses (cad_extras.CONNECTOR)
+  * two data tag rivets: copies of the CAD's back panel closed-end rivet geometry in the tag holes
+  * the six bellmouth nuts and the two back panel screws at the data tag holes are removed (cad_extras.EXCLUDED)
+
 Usage:
-  python3 pipeline/unit/merge_cad.py _03.step OLD.step cshm_06.stp OUT.step [connector_cover_approx.step]
+  python3 pipeline/unit/merge_cad.py _03.step OLD.step Electrical_Connector_cshm_06.step OUT.step TMAV-06-L25_M20-Gland_Assembly.stp
 then the usual chain (docs/unit-tutorial.md § 2): convert_step.py OUT.step, analyse_unit.py OUT.step, build.
 """
 from __future__ import annotations
@@ -48,7 +56,7 @@ from OCP.TCollection import TCollection_ExtendedString
 from OCP.TDataStd import TDataStd_Name
 from OCP.TDF import TDF_Label
 from OCP.TDocStd import TDocStd_Document
-from OCP.TopAbs import TopAbs_FACE, TopAbs_SHELL
+from OCP.TopAbs import TopAbs_FACE, TopAbs_SHELL, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.XCAFDoc import XCAFDoc_ColorSurf, XCAFDoc_DocumentTool, XCAFDoc_ShapeTool
@@ -57,8 +65,8 @@ CONNECTOR_NAME = "CSHM 06 Connector Insert"
 # Placement of the insert, the hood and the data tag: cad_extras.py (shared with steps_unit.py)
 import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
-from cad_extras import (CONNECTOR, CONNECTOR_RGB, DATA_TAG, HOOD, L_CONNECTOR_PARTS, L_CONNECTOR_RGB,  # noqa: E402
-                        BACK_FACE_X)
+from cad_extras import (BUTTON_NAMES, BUTTON_RGB, CONNECTOR_RGB, DATA_TAG, HOOD, L_CONNECTOR_PARTS, L_CONNECTOR_RGB,  # noqa: E402
+                        BACK_FACE_X, EXCLUDED, HOOD_PARTS, TAG_RIVET_SOURCE, TAG_RIVETS, TERMINALS, hood_matrix, insert_matrix)
 
 
 def read_doc(path):
@@ -116,59 +124,6 @@ def colour_faces(st, ct, lab, rgb):
     return n
 
 
-def faceted_step_meshes(path):
-    """Triangles of a FACETED_BREP STEP (POLY_LOOP faces) per CLOSED_SHELL: [(name, (n, 3, 3) array)]."""
-    txt = open(path).read()
-    ent = {int(m.group(1)): (m.group(2), m.group(3)) for m in re.finditer(r"#(\d+)=([A-Z_]+)\((.*?)\);\s*\n", txt, re.S)}
-    refs = lambda a: [int(x) for x in re.findall(r"#(\d+)", a)]
-    pt = {k: np.array([float(x) for x in re.search(r"\(([^()]*)\)\s*$", a).group(1).split(",")]) for k, (t, a) in ent.items() if t == "CARTESIAN_POINT"}
-    vp = {k: refs(a)[0] for k, (t, a) in ent.items() if t == "VERTEX_POINT"}
-    out = []
-    for k, (t, a) in ent.items():
-        if t != "CLOSED_SHELL": continue
-        tris = []
-        for f in refs(a):
-            fb = refs(ent[f][1])[0]; pl = refs(ent[fb][1])[0]
-            P = [pt[vp.get(i, i)] for i in refs(ent[pl][1])]
-            tris += [[P[0], P[j], P[j + 1]] for j in range(1, len(P) - 1)]
-        out.append((re.search(r"'([^']*)'", a).group(1), np.array(tris)))
-    return out
-
-
-def hood_vertex_map(p):
-    """Approximate cover frame -> model frame (cad_extras.HOOD): cover z (gland -> open end) runs down from
-    y_top to y_open; body scaled to the photographed envelope, the gland kept round."""
-    H = HOOD; z0, z1 = -9.0, 64.8
-    u = min(1.0, max(0.0, (p[2] - H["gland_to"]) / (H["blend_to"] - H["gland_to"])))
-    sx = H["gland_scale"] * (1 - u) + H["body_scale"][0] * u
-    sz = H["gland_scale"] * (1 - u) + H["body_scale"][1] * u
-    y = H["y_top"] - (p[2] - z0) / (z1 - z0) * (H["y_top"] - H["y_open"])
-    return gp_Pnt(float(H["axis_x"] + p[0] * sx), float(y), float(H["axis_z"] + p[1] * sz))
-
-
-def hood_solid(path):
-    sew = BRepBuilderAPI_Sewing(1e-3); n = 0
-    shells = faceted_step_meshes(path)
-    # the cover body only: the two other shells are 18 x 0.7 mm raised lines on its face (would be separate parts)
-    for name, T in [max(shells, key=lambda s: len(s[1]))]:
-        for tri in T:
-            P = [hood_vertex_map(v) for v in tri]
-            if P[0].Distance(P[1]) < 1e-6 or P[1].Distance(P[2]) < 1e-6 or P[0].Distance(P[2]) < 1e-6: continue
-            poly = BRepBuilderAPI_MakePolygon(P[0], P[1], P[2], True)
-            f = BRepBuilderAPI_MakeFace(poly.Wire(), True)
-            if f.IsDone(): sew.Add(f.Face()); n += 1
-    sew.Perform(); sh = sew.SewedShape()
-    from OCP.BRep import BRep_Builder
-    from OCP.TopoDS import TopoDS_Compound
-    comp = TopoDS_Compound(); bb = BRep_Builder(); bb.MakeCompound(comp)
-    e = TopExp_Explorer(sh, TopAbs_SHELL); k = 0
-    while e.More():
-        ms = BRepBuilderAPI_MakeSolid(TopoDS.Shell(e.Current()) if hasattr(TopoDS, "Shell") else TopoDS.Shell_s(e.Current()))
-        bb.Add(comp, ms.Solid() if ms.IsDone() else e.Current()); k += 1; e.Next()
-    print(f"Connector Hood: {n} facets sewn into {k} shell(s)")
-    return comp
-
-
 def data_tag_solid():
     D = DATA_TAG; t = D["thickness"]; zc, yc = D["centre"]
     box = BRepPrimAPI_MakeBox(gp_Pnt(BACK_FACE_X - t, yc - D["height"] / 2, zc - D["width"] / 2), t, D["height"], D["width"]).Shape()
@@ -178,18 +133,86 @@ def data_tag_solid():
     return box
 
 
-def add_top_part(st, ct, root, shape, name, rgb):
+def add_top_part(st, ct, root, shape, name, rgb, T=None, face_rgb=None):
+    """A shape as a new top-level part (prototype + one instance under the root); face_rgb(face) -> rgb overrides."""
     lab = st.AddShape(shape, False)
     TDataStd_Name.Set_s(lab, TCollection_ExtendedString(name))
     nf = colour_faces(st, ct, lab, rgb)
-    comp = st.AddComponent(root, lab, TopLoc_Location())
+    if face_rgb:
+        e = TopExp_Explorer(shape, TopAbs_FACE)
+        while e.More():
+            c = face_rgb(e.Current())
+            if c is not None:
+                sub = st.AddSubShape(lab, e.Current())
+                if not sub.IsNull(): ct.SetColor(sub, Quantity_Color(*c, Quantity_TOC_RGB), XCAFDoc_ColorSurf)
+            e.Next()
+    comp = st.AddComponent(root, lab, TopLoc_Location(T) if T is not None else TopLoc_Location())
     TDataStd_Name.Set_s(comp, TCollection_ExtendedString(name + ":1"))
     print(f"{name}: added under the root assembly ({nf} faces coloured)")
+    return lab
+
+
+def list_solids(shape):
+    out = []; e = TopExp_Explorer(shape, TopAbs_SOLID)
+    while e.More(): out.append(e.Current()); e.Next()
+    return out
+
+
+def volume(sh):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    p = GProp_GProps(); BRepGProp.VolumeProperties_s(sh, p); return p.Mass()
+
+
+def centre(sh):
+    from OCP.BRepGProp import BRepGProp
+    from OCP.GProp import GProp_GProps
+    p = GProp_GProps(); BRepGProp.VolumeProperties_s(sh, p); c = p.CentreOfMass(); return np.array([c.X(), c.Y(), c.Z()])
+
+
+def trsf_of(M):
+    T = gp_Trsf(); T.SetValues(*map(float, M[0]), *map(float, M[1]), *map(float, M[2])); return T
+
+
+def add_hood(st, ct, root, path):
+    """v2.4: the ILME TMAV 06 L25 hood and its M20 cable gland (supplied assembly: hood, gland body, gland nut) as three
+    parts placed by cad_extras.hood_matrix() — grey hood, black gland."""
+    r = STEPControl_Reader()
+    if r.ReadFile(path) != IFSelect_RetDone: raise SystemExit(f"cannot read {path}")
+    r.TransferRoots(); sols = list_solids(r.OneShape()); assert len(sols) == 3, len(sols)
+    sols.sort(key=lambda sh: centre(sh)[2])                        # hood, gland body, gland nut (up the axis)
+    for sh, nm, rgb in zip(sols, HOOD_PARTS, (HOOD["rgb"], HOOD["gland_rgb"], HOOD["gland_rgb"])):
+        T = trsf_of(hood_matrix()); T.Multiply(sh.Location().Transformation())   # the solid's own assembly placement
+        add_top_part(st, ct, root, sh.Located(TopLoc_Location()), nm, rgb, T)
+
+
+CT = [None]
+TAG_RIVET_RGB = (0.55, 0.56, 0.58)                         # bare aluminium rivet heads (BackSticker photo)
+
+
+def add_tag_rivets(st, root):
+    """v2.4: data tag riveted — two new instances of the CAD's own back panel closed-end rivet prototype, moved
+    from that rivet's hole to the tag holes and out by the tag thickness (head on the tag)."""
+    inst = [(k, ref) for k, _, ref in instances_of(st, TAG_RIVET_SOURCE)]
+    assert len(inst) == 1, TAG_RIVET_SOURCE
+    k, proto = inst[0]
+    L = XCAFDoc_ShapeTool.GetLocation_s(k)
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    b = Bnd_Box(); BRepBndLib.Add_s(XCAFDoc_ShapeTool.GetShape_s(proto).Moved(L), b)
+    lo, hi = b.CornerMin(), b.CornerMax()
+    c = np.array([(lo.X() + hi.X()) / 2, (lo.Y() + hi.Y()) / 2, (lo.Z() + hi.Z()) / 2])
+    assert hi.X() - lo.X() > 2 and abs(lo.X() - (BACK_FACE_X - 2)) < 3, ("rivet axis not along x at the back panel", lo.X(), hi.X())
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+    for nm, (z, y) in zip(TAG_RIVETS, DATA_TAG["holes"]):
+        S = gp_Trsf(); S.SetTranslation(gp_Pnt(0, 0, 0), gp_Pnt(-DATA_TAG["thickness"], y - c[1], z - c[2]))
+        shape = BRepBuilderAPI_Copy(XCAFDoc_ShapeTool.GetShape_s(proto)).Shape()
+        add_top_part(st, CT[0], root, shape, nm, TAG_RIVET_RGB, TopLoc_Location(S).Multiplied(L).Transformation())
+        print(f"{nm}: copy of {TAG_RIVET_SOURCE} at z {z:.1f}, y {y:.1f} (head on the tag)")
 
 
 def main():
-    p03, pold, pconn, out = sys.argv[1:5]
-    pcover = sys.argv[5] if len(sys.argv) > 5 else None
+    p03, pold, pconn, out, phood = sys.argv[1:6]
     doc, st = read_doc(p03)
     doc_old, st_old = read_doc(pold)          # keep the document alive: its shapes are used below
 
@@ -203,30 +226,39 @@ def main():
     st.SetShape(proto, XCAFDoc_ShapeTool.GetShape_s(proto_old))
     print(f"Impeller Guard: {nfaces(XCAFDoc_ShapeTool.GetShape_s(proto))} faces from the previous revision")
 
-    # 2. CSHM 06 connector insert: rigid placement (real geometry and dimensions)
+    # 2. v2.4: CSHM 06 insert (body) + six actuator buttons, seated in the hood (real geometry, rigid placement)
     r = STEPControl_Reader()
     if r.ReadFile(pconn) != IFSelect_RetDone: raise SystemExit(f"cannot read {pconn}")
-    r.TransferRoots(); shape = r.OneShape()
-    R = np.array(CONNECTOR["R"], float); c = np.array(CONNECTOR["centre"]) - R @ np.array(CONNECTOR["centre_local"])
-    assert abs(np.linalg.det(R) - 1) < 1e-9
-    T = gp_Trsf(); T.SetValues(*map(float, R[0]), float(c[0]), *map(float, R[1]), float(c[1]), *map(float, R[2]), float(c[2]))
-    lab = st.AddShape(shape, False)
-    TDataStd_Name.Set_s(lab, TCollection_ExtendedString(CONNECTOR_NAME))
+    r.TransferRoots(); solids = list_solids(r.OneShape())
+    assert len(solids) == 7, f"expected insert body + 6 buttons, got {len(solids)} solids"
+    solids.sort(key=lambda sh: -volume(sh))
     ct = XCAFDoc_DocumentTool.ColorTool_s(doc.Main())
-    colour_faces(st, ct, lab, CONNECTOR_RGB)
     free = Seq(); st.GetFreeShapes(free)
     root = [free.Value(i) for i in range(1, free.Length() + 1) if XCAFDoc_ShapeTool.IsAssembly_s(free.Value(i))][0]
-    comp = st.AddComponent(root, lab, TopLoc_Location(T))
-    TDataStd_Name.Set_s(comp, TCollection_ExtendedString(CONNECTOR_NAME + ":1"))   # instance naming as in the STEP reader
-    print(f"{CONNECTOR_NAME}: placed under the root assembly '{name(root)}'")
+    T = trsf_of(insert_matrix())
+    add_top_part(st, ct, root, solids[0], CONNECTOR_NAME, CONNECTOR_RGB, T)
+    for sh in solids[1:]:
+        cx, cy = centre(sh)[:2]
+        term = min(TERMINALS, key=lambda k: abs(TERMINALS[k][0] - cx) * 10 + abs(TERMINALS[k][1] - cy))
+        assert abs(TERMINALS[term][0] - cx) < 0.5, (term, cx, cy)
+        add_top_part(st, ct, root, sh, BUTTON_NAMES[term], BUTTON_RGB, T)
 
     # 3. v2.3: L-connector black; connector hood (approximate); data tag
     for pn in L_CONNECTOR_PARTS:
         protos = [ref for _, _, ref in instances_of(st, pn)]
         assert protos, f"{pn} not found"
         for ref in protos: print(f"{pn}: {colour_faces(st, ct, ref, L_CONNECTOR_RGB)} faces black")
-    if pcover: add_top_part(st, ct, root, hood_solid(pcover), HOOD["name"], HOOD["rgb"])
+    add_hood(st, ct, root, phood)
     add_top_part(st, ct, root, data_tag_solid(), DATA_TAG["name"], DATA_TAG["rgb"])
+    CT[0] = ct; add_tag_rivets(st, root)
+    # 4. v2.4: CAD parts the real unit does not have (engineering) — removed from the merged model
+    for pn in sorted(EXCLUDED):
+        inst = instances_of(st, pn)
+        assert len(inst) == 1, (pn, len(inst))
+        k, _, proto = inst[0]
+        st.RemoveComponent(k)
+        assert st.RemoveShape(proto, True), f"{pn}: prototype still referenced"
+        print(f"{pn}: removed (cad_extras.EXCLUDED)")
     st.UpdateAssemblies()
 
     w = STEPCAFControl_Writer(); w.SetNameMode(True); w.SetColorMode(True); w.SetLayerMode(False)

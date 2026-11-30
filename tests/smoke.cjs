@@ -1190,13 +1190,35 @@ async function testVoiceAssets(browser) {
         } catch (err) { bad.push(`${key}: ${err.name}`); }
       }));
     }
+    // v2.4: the unit installation tutorial is narrated with the same natural voice (unit-overview, unit-kit, unit-step-NN)
+    const { AssemblyModel } = await import('./js/data/AssemblyModel.js');
+    const { CONFIG } = await import('./js/config.js');
+    const um = new AssemblyModel(await (await fetch(CONFIG.tutorials.unit.assemblyUrl, { cache: 'no-store' })).json());
+    um.meta.displayName = CONFIG.productName;
+    const uMissing = [], uDiff = [], uNames = []; let uPositions = 0;
+    for (let pos = -2; pos < um.stepCount; pos++) {
+      uPositions++;
+      const { key } = narrationKeys(um, pos); const e = man.entries[key];
+      if (!e) { uMissing.push(key); continue; }
+      if (e.text !== narrationText(um, pos)) uDiff.push(key);
+      uNames.push(e.file);
+      jobs.push(fetch(`assets/narration/${e.file}`).then(async (res) => {
+        const buf = await res.arrayBuffer(); bytes += buf.byteLength;
+        if (!res.ok || buf.byteLength !== e.bytes) { bad.push(`${key}: HTTP ${res.status}`); return; }
+        try { const ab = await ctx.decodeAudioData(buf); if (Math.abs(ab.duration - e.duration) > 0.15) durDiff.push(key); } catch (err) { bad.push(`${key}: ${err.name}`); }
+      }));
+    }
     await Promise.all(jobs);
     return { positions, count: man.count, voice: man.voice, format: man.format, missing, textDiff, bad, durDiff, bytes,
+      uPositions, uMissing, uDiff, uSteps: um.stepCount,
+      uDescriptive: uNames.every((f) => /^en-US-heart\/unit-(overview|kit|step-\d\d-[a-z0-9-]+)\.mp3$/.test(f)),
       descriptive: names.every((f) => /^en-US-heart\/(overview|parts-kit|complete|step-\d\d-[a-z0-9-]+)\.mp3$/.test(f)),
-      unique: new Set(names).size === names.length, sample: names[10] };
+      unique: new Set([...names, ...uNames]).size === names.length + uNames.length, sample: names[10] };
   });
-  check(r.positions === 72 && r.count === 72 && r.missing.length === 0 && r.textDiff.length === 0,
-    `${r.count} recordings for ${r.positions} positions (overview, parts kit, 69 steps, completion), each of exactly the spoken script ${[...r.missing, ...r.textDiff].join(' ')}`);
+  check(r.positions === 72 && r.count === 72 + r.uPositions && r.missing.length === 0 && r.textDiff.length === 0,
+    `${r.count} recordings: ${r.positions} parts-tutorial positions (overview, parts kit, 69 steps, completion), each of exactly the spoken script ${[...r.missing, ...r.textDiff].join(' ')}`);
+  check(r.uPositions === r.uSteps + 2 && r.uMissing.length === 0 && r.uDiff.length === 0 && r.uDescriptive,
+    `v2.4: unit tutorial narrated with the natural voice — ${r.uPositions} recordings (overview, components, ${r.uSteps} steps), each of exactly the text the app speaks ${[...r.uMissing, ...r.uDiff].join(' ')}`);
   check(r.bad.length === 0 && r.durDiff.length === 0,
     `every MP3 downloads (audio/mpeg) and decodes in the browser with its listed duration (${(r.bytes / 1e6).toFixed(2)} MB) ${[...r.bad, ...r.durDiff].slice(0, 3).join('; ')}`);
   check(r.descriptive && r.unique && r.voice.model === 'Kokoro-82M v1.0' && r.voice.voice === 'af_heart' && r.format.loudnessLUFS === -17 && r.format.codec === 'mp3',
@@ -1435,7 +1457,7 @@ async function testPerformance(browser) {
 
 
 async function testUnit(browser) {
-  console.log('\n[14] unit installation tutorial (v2.0, refined in v2.1, main-unit process update v2.2, refinement v2.3)');
+  console.log('\n[14] unit installation tutorial (v2.0, refined in v2.1, main-unit process update v2.2, refinement v2.3, workflow v2.4)');
   const { page, errors } = await openApp(browser, speechMock(), { width: 1400, height: 860 }, { tutorial: 'unit' });
   await waitFor(page, () => document.getElementById('loader').style.display === 'none', null, 60000);
   const d = await page.evaluate(() => {
@@ -1485,7 +1507,7 @@ async function testUnit(browser) {
   });
   check(d.N >= 23 && d.tab === 'steps' && d.line === 'Unit installation' && errors.length === 0,
     `unit tutorial loads: ${d.N} steps, side panel opens on Steps, tutorial switch "${d.line}"`);
-  check(d.once && d.exactlyOnce && d.nParts === 225, `every one of the ${d.nParts} CAD components (MF-550-210-B_GROUPED_ASSEMBLY_03 + connector insert, v2.3 connector hood and data tag) is installed in exactly one step`);
+  check(d.once && d.exactlyOnce && d.nParts === 227, `every one of the ${d.nParts} CAD components (MF-550-210-B_GROUPED_ASSEMBLY_03 + v2.4 connector insert with 6 buttons, hood + gland, data tag + 2 rivets) is installed in exactly one step`);
   check(d.worstT < 1e-6 && d.worstQ < 1e-6 && d.worstA < 1e-5 && d.handoff < 1e-6,
     `every part ends exactly at its CAD position (max residual ${d.worstT.toExponential(1)} m); hand-started fasteners continue in the next step from where they were left`);
   check(d.mod.every((x) => x.oneStep && x.alone), `filter modules independent: ${d.mod.map((x) => `${x.g.replace('_MechanicalFilter', '')} (${x.n} parts) → "${x.title}"`).join('; ')}`);
@@ -1615,15 +1637,14 @@ async function testUnit(browser) {
     `10 pre-installed closed-end rivets shown at their CAD positions from step 1, never animated, no rivet-gun operation on them; rivet gun still used in ${v21.rivetSteps} step(s)`);
   const p3want = ['Set the motorized impeller on the worktable', 'Install the motorized impeller in the motor mounting bracket', 'Tighten the motor mounting bolts',
     'Mark the motor mounting bolts', 'Apply the rotation arrow sticker', 'Tie the motor cable to the bracket tab', 'Install the motor assembly in the unit',
-    'Route the motor cable through the L-connector', 'Fasten the motor mounting bracket', 'Fit the connector hood on the cable and strip the outer jacket',
-    'Strip the motor leads and twist the winding pairs', 'Crimp ferrules and splices on the motor leads', 'Wire the impeller connector insert',
-    'Fit the connector hood over the insert'];
+    'Route the motor cable through the L-connector', 'Fasten the motor mounting bracket', 'Fit the connector hood and cut back the outer jacket',
+    'Prepare and crimp the motor leads', 'Wire the impeller connector insert', 'Fit the connector hood over the insert'];
   check(JSON.stringify(v21.p3) === JSON.stringify(p3want), `Phase 3 order: ${v21.p3.join(' → ')}`);
   check(v21.rotCh === 0 && v21.bodyTurn < 1e-5 && v21.arrows >= 20 && !v21.arrowVis[0] && v21.arrowVis[1] && !v21.arrowVis[2] && v21.arrowColour === 'ff7a1a',
     `drill body and socket never rotate; ${v21.arrows} orange (#${v21.arrowColour}) rotation arrows, each shown only while its fastener is tightened`);
   check(v21.toolPathsClear >= v21.toolPaths.length - 1 && v21.unclearTools.every((w) => /tapdrill/.test(w)) && v21.tapFlagged && v21.clipClear === v21.clipChecks.length,
     `collision-free: ${v21.toolPathsClear}/${v21.toolPaths.length} tool paths and ${v21.clipClear}/${v21.clipChecks.length} clip-nut slides (sheet not tolerated)${v21.unclear.length ? '; still flagged (CAD): ' + v21.unclear.join(', ') : ''}`);
-  check(v21.shotSteps === v21.N && v21.uniqueShotSets === v21.N && v21.rMin >= 0.06 && v21.inside === 0 && v21.occluded / v21.shots < 0.02,
+  check(v21.shotSteps === v21.N && v21.uniqueShotSets === v21.N && v21.rMin >= 0.034 && v21.inside === 0 && v21.occluded / v21.shots < 0.02,
     `camera: all ${v21.N} steps have their own shot plan (${v21.shots} shots, ${v21.uniqueShotSets} distinct plans), zoom ${(v21.rMin * 1000).toFixed(0)}–${(v21.rMax * 1000).toFixed(0)} mm framing radius, no camera inside geometry, ${v21.occluded} shot(s) with a partial occluder`);
 
   // runtime camera: follows the shots in auto mode, user orbit is never overridden, refocus resumes, loop restarts at shot 0
@@ -1695,8 +1716,10 @@ async function testUnit(browser) {
     const THREE = await import('three');
     const fxOf = (k, type) => m.steps[k].tracks.fx.filter((f) => f.type === type);
     // CAD: L-connector (NPTA12) replaces the cable strain relief; connector insert, hood and data tag integrated
-    out.lconn = ['NPTA12_L_body_with_seal', 'NPTA12_sealing_nut', 'NPTA12_locknut', 'NPTA12_o_ring', 'CSHM 06 Connector Insert', 'Connector Hood', 'Data Tag'].every((n) => byName.has(n));
-    out.oldGone = !byName.has('1_Cable Strain Relief') && !byName.has('2_Strain Relief Nut');
+    out.lconn = ['NPTA12_L_body_with_seal', 'NPTA12_sealing_nut', 'NPTA12_locknut', 'NPTA12_o_ring', 'CSHM 06 Connector Insert', 'Connector Hood', 'Data Tag',
+      'M20 Cable Gland Body', 'M20 Cable Gland Nut', 'Data Tag Rivet', 'Data Tag Rivet (1)', ...[1, 2, 3, 4, 5, 6].map((k) => `Actuator Button ${k}`)].every((n) => byName.has(n));
+    out.oldGone = !byName.has('1_Cable Strain Relief') && !byName.has('2_Strain Relief Nut')
+      && ![...byName.keys()].some((n) => /^Hex Flange Nut/.test(n)) && !byName.has('Pan Head Machine Screw (10)') && !byName.has('Pan Head Machine Screw (11)');
     out.titles = m.steps.map((s) => s.title);
     out.riv = m.partIds.filter((i) => /^Closed-End Rivet/.test(m.node(i).name));
     out.rivetGunRivets = m.steps.reduce((c, s) => c + s.tracks.fx.filter((f) => f.type === 'mandrels').reduce((cc, f) => cc + f.items.length, 0), 0);
@@ -1734,14 +1757,21 @@ async function testUnit(browser) {
     const jk = fxOf(kr, 'cable');
     out.jacket = jk.length === 1 && jk[0].group === 'jacket' && Math.abs(jk[0].diameter - 0.008) < 1e-6 && jk[0].colour === '#1a1b1e' && jk[0].growFrom > 0 && jk[0].grow[1] > jk[0].grow[0];
     out.order = kr < kf && kr === kl + 1;
-    const kh = T('Fit the connector hood on the cable and strip the outer jacket'), ks = T('Strip the motor leads and twist the winding pairs');
-    const kc = T('Crimp ferrules and splices on the motor leads'), kw = T('Wire the impeller connector insert'), khf = T('Fit the connector hood over the insert');
+    const kh = T('Fit the connector hood and cut back the outer jacket'), ks = T('Prepare and crimp the motor leads');
+    const kc = ks, kw = T('Wire the impeller connector insert'), khf = T('Fit the connector hood over the insert');
     const jh = fxOf(kh, 'cable').find((f) => f.group === 'jacket');
-    out.strip = !!jh && jh.trim && jh.trim[jh.trim.length - 1][1] > 0.05 && fxOf(kh, 'cable').filter((f) => f.group === 'leads').every((f) => f.show > 0) && fxOf(kh, 'cable').filter((f) => f.group === 'leads').length === 9;
+    const d15 = fxOf(kh, 'dims');
+    out.strip = !!jh && jh.trim && Math.abs(jh.trim[jh.trim.length - 1][1] - 0.0381) < 1e-6 && fxOf(kh, 'cable').filter((f) => f.group === 'leads').every((f) => f.show > 0)
+      && fxOf(kh, 'cable').filter((f) => f.group === 'leads').length === 9 && d15.length === 1 && d15[0].labels[0].text === '1.5 in'
+      && Math.abs(new THREE.Vector3().fromArray(d15[0].segments.at(-1)[0]).distanceTo(new THREE.Vector3().fromArray(d15[0].segments.at(-1)[1])) - 0.0381) < 1e-4;
     const ls = fxOf(ks, 'cable').filter((f) => f.group === 'leads');
     out.cores = ls.filter((f) => f.core && Math.abs(f.core.length - 0.0127) < 1e-6).length === 9 && ls.filter((f) => f.twist).length === 6
-      && ls.filter((f) => f.core).every((f) => f.core.show > 0);
-    const d50 = fxOf(ks, 'dims'); out.halfInch = d50.length === 1 && d50[0].labels.some((l) => /0\.50 in/.test(l.text));
+      && ls.filter((f) => f.id !== 'GND').every((f) => f.core.show > 0 && f.cut && f.cut.t > 0 && f.cut.t < f.core.show && Math.abs(f.cut.length - 0.005) < 1e-6)
+      && ls.find((f) => f.id === 'GND').core.show < 0 && !ls.find((f) => f.id === 'GND').cut;
+    out.stripper = m.steps[ks].tracks.tools.some((t) => t.tool === 'stripper' && t.sub && t.sub.jaw) && m.steps[ks].checks.filter((c) => /^stripper \(cutstrip\)/.test(c.what)).length === 8
+      && /cut the factory end/.test(m.steps[ks].text) && /1\/2 in/.test(m.steps[ks].text) && !!rig.tools.stripper;
+    out.crimpAfterStrip = Math.min(...m.steps[ks].tracks.tools.filter((t) => t.tool === 'crimper').map((t) => t.keys[0][0])) > Math.max(...m.steps[ks].tracks.tools.filter((t) => t.tool === 'stripper').map((t) => t.keys.at(-1)[0]));
+    const d50 = fxOf(ks, 'dims'); out.halfInch = d50.length === 1 && d50[0].labels.some((l) => /1\/2 in min/.test(l.text));
     // the slug hides the conductor until it is stripped; the core shows afterwards
     seq.goTo(ks); seq.speed = 0;
     const c5 = () => rig.fx.get(ks).find((o) => o.userData.fx.type === 'cable' && o.userData.fx.id === 'White 5');
@@ -1761,20 +1791,43 @@ async function testUnit(browser) {
     out.crimps = m.steps[kc].checks.filter((c) => /^crimper on /.test(c.what)).length;
     out.cableChecks = [kr, kc, T('Coil the motor cable and secure it with two cable ties')].every((k) => m.steps[k].checks.filter((c) => /motor (cable|leads)|^crimper/.test(c.what)).every((c) => c.clear));
     out.wiringFlag = m.steps[kw].flags.some((f) => /230\/3\/60/.test(f) && /Black\+Grey → 1/.test(f) && /Orange\+Brown → 3/.test(f));
-    out.lockFlag = m.steps[kw].flags.some((f) => /PENDING/.test(f) && /lock/.test(f));
-    out.wiringText = /terminal 1/.test(m.steps[kw].text) && /Terminal 4 stays empty/.test(m.steps[kw].text);
+    out.wiringText = /→ 1/.test(m.steps[kw].text) && /button 4/.test(m.steps[kw].text) && /PE screw/.test(m.steps[kw].text);
     out.callout = m.steps[kw].camera.callout === 'outside';
-    out.hood = m.node(id('Connector Hood')).step === kh && m.steps[khf].tracks.parts.some((tr) => tr.node === id('Connector Hood'));
+    // v2.4: actuator buttons supplied lifted, pressed down after each conductor; terminal numbers; PE screw; top view
+    const ins = m.steps[kw].tracks.parts.find((tr) => tr.node === id('CSHM 06 Connector Insert'));
+    const insEnd = ins.keys.at(-1).slice(1, 4);
+    out.buttons = [1, 2, 3, 4, 5, 6].every((k) => {
+      const tr = m.steps[kw].tracks.parts.find((x) => x.node === id(`Actuator Button ${k}`)); if (!tr || m.node(id(`Actuator Button ${k}`)).step !== kw) return false;
+      const lifted = tr.keys.some((q) => Math.abs(q[2] - insEnd[1] - 0.0025) < 1e-6 && Math.abs(q[1] - insEnd[0]) < 1e-6);
+      const e = tr.keys.at(-1); return lifted && Math.hypot(e[1] - insEnd[0], e[2] - insEnd[1], e[3] - insEnd[2]) < 1e-6;
+    });
+    const pins = fxOf(kw, 'dims').filter((f) => f.attach === id('CSHM 06 Connector Insert'));
+    out.pins = pins.map((f) => f.labels[0].text).sort().join(',') === '1,2,3,4,5,6,PE';
+    const cd = m.steps[kw].camera.dir; out.topView = cd[1] / Math.hypot(...cd) > 0.8;
+    out.peScrew = m.steps[kw].tracks.tools.some((t) => t.tool === 'screwdriver' && t.sub && t.sub.driver) && m.steps[kw].checks.some((c) => /screwdriver on PE/.test(c.what) && c.clear);
+    out.hood = ['Connector Hood', 'M20 Cable Gland Body', 'M20 Cable Gland Nut'].every((n) => m.node(id(n)).step === kh && m.steps[khf].tracks.parts.some((tr) => tr.node === id(n)));
+    out.insertScrews = m.steps[khf].checks.filter((c) => /screwdriver on insert screw/.test(c.what) && c.clear).length === 4
+      && fxOf(khf, 'spinArrow').length === 4 && m.steps[khf].checks.some((c) => /hood over the insert/.test(c.what) && c.clear);
+    out.plugLabels = ['plug-warning', 'plug-prewired'].every((d) => fxOf(khf, 'decal').some((f) => f.id === d && f.attach === id('Connector Hood')));
     // coil on the back panel with two cable ties; the connector goes to its photographed position
     const kco = T('Coil the motor cable and secure it with two cable ties');
     const ce = m.steps[kco].tracks.parts.find((tr) => tr.node === id('CSHM 06 Connector Insert'));
     const jco = fxOf(kco, 'cable').find((f) => f.group === 'jacket');
     out.coil = ce && Math.hypot(...ce.keys[0].slice(1, 4)) > 0.1 && Math.hypot(...ce.keys[ce.keys.length - 1].slice(1, 4)) < 1e-9 && !!jco.morph
       && fxOf(kco, 'ziptie').length === 2 && fxOf(kco, 'cable').filter((f) => f.group === 'leads').every((f) => f.base && Math.hypot(...f.base[f.base.length - 1].slice(1, 4)) > 0.1);
+    // v2.4: the connector follows the cable end — its offset is the jacket morph's own eased parameter at every key
+    const eas = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
+    const [m0, m1] = jco.morph.t, W0 = ce.keys.find((k) => k[0] >= m0 - 1e-6).slice(1, 4);
+    out.coilSync = ce.keys.filter((k) => k[0] >= m0 - 1e-6 && k[0] <= m1 + 1e-6).length >= 20 && ce.keys.filter((k) => k[0] >= m0 - 1e-6 && k[0] <= m1 + 1e-6)
+      .every((k) => { const u = eas((k[0] - m0) / (m1 - m0)); return Math.hypot(k[1] - W0[0] * (1 - u), k[2] - W0[1] * (1 - u), k[3] - W0[2] * (1 - u)) < 2e-6; })
+      && m.steps[kco].checks.every((c) => !/motor cable/.test(c.what) || c.clear);
     // stickers on both stage filters, attached (exploded + assembled); soft highlight keeps them readable
     const st = m.steps.flatMap((s) => s.tracks.fx.filter((f) => f.type === 'decal' && /sticker/.test(f.id)));
     out.stickers = st.map((f) => [f.id, m.node(f.attach).name, !!f.kit]);
     out.soft = ['Install Stage Filter 1', 'Install Stage Filter 2'].every((t) => m.steps[T(t)].camera.highlight === 'soft');
+    out.filterDims = ['Install Stage Filter 1', 'Install Stage Filter 2'].every((t) => {        // v2.4: until the filter is fully in
+      const k = T(t), d = fxOf(k, 'dims')[0]; const end = Math.max(...m.steps[k].tracks.parts.map((tr) => tr.keys.at(-1)[0]));
+      return d && d.t[1] >= end; });
     seq.goTo(T('Install Stage Filter 1')); seq.speed = 0; rig.apply(T('Install Stage Filter 1'), 7);
     const fmesh = []; app.loaded.objects.get(id('Filter Frame Half (1)')).traverse((o) => { if (o.isMesh && !o.userData.isXray) fmesh.push(o); });
     out.softState = fmesh.length > 0 && fmesh.every((o) => o.material.emissiveIntensity < 0.1 && !(o.children.find((c) => c.userData.isXray) || {}).visible);
@@ -1800,6 +1853,10 @@ async function testUnit(browser) {
     const tapes = fxOf(kg, 'gasket'), beads = fxOf(kg, 'bead');
     out.tape = tapes.length === 4 && tapes.every((f) => f.closed === false && Math.abs(f.width - 0.0254) < 1e-6 && Math.abs(f.section - 0.00476) < 1e-6 && f.attach === id('Access Door'))
       && beads.length === 1 && beads[0].colour === '#19191b' && beads[0].grow[0] > Math.max(...tapes.map((f) => f.grow[1])) && beads[0].attach === id('Access Door');
+    // v2.4: the bead (and the nozzle) stay outside the Door Frame outline on the door face
+    const fr = m.node(id('Door Frame')), r_ = beads[0].diameter / 2;
+    out.beadOutside = beads[0].points.every((p) => Math.hypot(Math.max(fr.bboxMin[1] - p[1], 0, p[1] - fr.bboxMax[1]), Math.max(Math.abs(p[2]) - fr.bboxMax[2], 0)) >= r_)
+      && m.steps[kg].checks.some((c) => /caulking dispenser vs Door Frame/.test(c.what) && c.clear);
     seq.goTo(kd); seq.speed = 0; rig.apply(kd, 0.01); app.viewer.scene.updateMatrixWorld();
     const gm = rig.fx.get(kg).find((o) => o.userData.fx.type === 'gasket');
     const gb = new THREE.Box3().setFromObject(gm), db = new THREE.Box3().setFromObject(app.loaded.objects.get(id('Access Door')));
@@ -1826,8 +1883,10 @@ async function testUnit(browser) {
     const kv = T('Electrical system verification'), ktg = T('Tap the gauge mounting hole'), kg2 = T('Install the pressure gauge and its box cover');
     const wg = m.steps[kg2].tracks.tools.find((t) => t.tool === 'wrench');
     const cov = m.steps[kg2].tracks.parts.find((tr) => tr.node === id('Gauge Box Cover'));
+    const kgc = T('Check the pressure gauge');
     out.gauge = !!wg && m.node(id('Gauge Box Cover')).step === kg2 && cov.keys[1][0] >= wg.keys[wg.keys.length - 1][0] - 1e-6
-      && ktg === kg2 - 1 && kg2 === kv - 1 && kco < ktg && m.steps[ktg].tracks.tools.some((t) => t.tool === 'tapdrill') && out.titles.filter((t) => t === 'Install the pressure gauge and its box cover').length === 1;
+      && ktg === kg2 - 1 && kgc === kg2 + 1 && kv === kgc + 1 && kco < ktg && m.steps[ktg].tracks.tools.some((t) => t.tool === 'tapdrill') && out.titles.filter((t) => t === 'Install the pressure gauge and its box cover').length === 1
+      && m.steps[kgc].check && m.steps[kgc].check.icon === 'look' && /needle/.test(m.steps[kgc].text);
     // verification: rotation arrow + air path + listening check
     const fv = m.steps[kv].tracks.fx;
     const sa = fv.find((f) => f.type === 'spinArrow'), af = fv.find((f) => f.type === 'airflow');
@@ -1845,39 +1904,102 @@ async function testUnit(browser) {
     const kba = T('Assemble the inlet bellmouth on its mounting plate'), kbi = T('Install the bellmouth plate assembly');
     const bmt = m.steps[kba].tracks.parts.find((tr) => tr.node === id('Impeller Inlet Bellmouth'));
     out.bellmouth = m.node(id('Impeller Inlet Bellmouth')).step === kba && Math.abs(Math.abs(bmt.keys[bmt.keys.length - 1][4]) - 1) < 1e-3 && kbi === kba + 1
-      && /machine screws/.test(m.steps[kba].text) && !/bolt/i.test(m.steps[kba].title + m.steps[kba].text) && m.steps[kbi].checks.every((c) => c.clear)
-      && ['Hex Flange Bolt (7)', 'Hex Flange Bolt (8)'].every((n) => m.node(id(n)).label === 'Machine Screw');
+      && /machine screws/.test(m.steps[kba].text) && !/bolt|nut/i.test(m.steps[kba].title + m.steps[kba].text) && m.steps[kbi].checks.every((c) => c.clear)
+      && ['Hex Flange Bolt (7)', 'Hex Flange Bolt (8)'].every((n) => m.node(id(n)).label === 'Machine Screw')
+      && m.steps[kba].tracks.tools.some((t) => t.tool === 'drill') && fxOf(kba, 'spinArrow').length === 6 && !m.steps[kba].nodes.some((i) => /Nut/.test(m.node(i).name));
+    // v2.4: the plate assembly is lifted straight up off the table before it is turned over
+    const pl = m.steps[kbi].tracks.parts.find((tr) => tr.node === id('Bellmouth Mounting Plate'));
+    const k0 = pl.keys.find((k) => k[0] >= m.steps[kbi].tracks.parts[0].keys[1][0] - 1e-6) || pl.keys[1];
+    const liftEnd = pl.keys.find((k) => k[2] - k0[2] > 0.2);
+    out.liftFirst = !!liftEnd && Math.abs(Math.abs(liftEnd[4] * k0[4] + liftEnd[5] * k0[5] + liftEnd[6] * k0[6] + liftEnd[7] * k0[7]) - 1) < 1e-4
+      && Math.hypot(liftEnd[1] - k0[1], liftEnd[3] - k0[3]) < 1e-6;
     // back panel: data tag (with its two screws) and three labels
-    const kdt = T('Fit the data tag and the back-panel labels');
-    out.backLabels = m.node(id('Data Tag')).step === kdt && ['Pan Head Machine Screw (10)', 'Pan Head Machine Screw (11)'].every((n) => m.node(id(n)).step === kdt)
+    const kdt = T('Rivet the data tag and apply the back-panel labels');
+    out.backLabels = m.node(id('Data Tag')).step === kdt && ['Data Tag Rivet', 'Data Tag Rivet (1)'].every((n) => m.node(id(n)).step === kdt)
+      && m.steps[kdt].tracks.tools.some((t) => t.tool === 'rivetgun') && !m.steps[kdt].tracks.tools.some((t) => t.tool === 'drill')
       && ['data-tag', 'motor-info', 'warning-disconnect', 'caution-disconnect'].every((d) => m.steps[kdt].tracks.fx.some((f) => f.type === 'decal' && f.id === d));
+    out.noGaugeRivetStep = !out.titles.includes('Rivet the gauge box enclosure') && m.partIds.filter((i) => /^Closed-End Rivet/.test(m.node(i).name)).every((i) => m.node(i).step === 0 || m.node(i).step === m.node(id('Access Door')).step);
     // presentation worktable never shows in the finished machine
     seq.goTo(m.stepCount - 1, { animate: false }); rig.setPosition(m.stepCount); 
     out.noTableAtEnd = [...rig.fx.values()].flat().filter((o) => o.userData.fx.type === 'prop').every((o) => !o.visible);
     return out;
   });
-  check(v22.lconn && v22.oldGone, 'CAD: L-connector (NPTA12 body, O-ring, sealing nut, locknut) replaces the cable strain relief; CSHM 06 insert, connector hood (approximate) and data tag integrated as parts');
-  check(v22.rivStep1 === v22.riv.length - 6 - v22.rivetGunRivets && v22.rivDoor === 6 && v22.rivetGunRivets === 4 && v22.clipsPre,
-    `main-body rivets shown from step 1 (${v22.rivStep1}), 6 door rivets with the door, rivet gun on the 4 gauge-box rivets; Clip Nut / Clip Nut (1) pre-installed (shown from step 1, never animated)`);
+  check(v22.lconn && v22.oldGone, 'CAD: L-connector replaces the cable strain relief; v2.4: CSHM 06 insert with six separate actuator buttons, TMAV 06 L25 hood + M20 gland (3 parts), data tag + 2 rivets; the 6 bellmouth nuts and back panel screws (10)/(11) removed');
+  check(v22.rivStep1 === v22.riv.length - 6 && v22.rivDoor === 6 && v22.rivetGunRivets === 2 && v22.clipsPre && v22.noGaugeRivetStep,
+    `main-body rivets (gauge box included) shown from step 1 (${v22.rivStep1}), 6 door rivets with the door, rivet gun on the 2 data-tag rivets; gauge-box rivet step removed; Clip Nut / Clip Nut (1) pre-installed`);
   check(v22.lconnector && v22.ratchet, 'L-connector black; HT200 (grey) wound on its thread with the caulking gun off the unit (bead attached to the body), no separate O-ring operation; locknut tightened with the ratchet');
   check(JSON.stringify(v22.bench) === JSON.stringify([0, 0.04, 0.6]) && v22.wheelWithMotor && v22.bracketStep && v22.table && v22.lowered,
     'motorized impeller (motor + wheel, as supplied) on a worktable beside the unit; Motor Mounting Bracket-1 fitted onto it there; the assembly is lifted into the unit');
   check(v22.torque && v22.marks && v22.arrow && v22.tabTie, 'motor bolts tightened one by one with the torque wrench (approved torque, no invented value), red marks, yellow rotation-arrow sticker (26 × 77 mm) and the cable tie on the bracket tab');
   check(v22.clipText, 'clip nut steps end with the seating / alignment / holding check');
   check(v22.jacket && v22.order, 'motor cable: black outer jacket (Ø8 mm) fed from the bracket tab through the L-connector — routed BEFORE the bracket is fastened');
-  check(v22.strip && v22.cores && v22.halfInch && v22.stripOrder, 'cable end: hood threaded on, jacket stripped (9 leads appear), insulation stripped after (conductor shown only once its slug is pulled), 0.50 in minimum shown, pairs twisted');
+  check(v22.strip && v22.cores && v22.halfInch && v22.stripOrder && v22.stripper && v22.crimpAfterStrip,
+    'cable end: hood threaded on, jacket cut back 1.5 in (dimension), factory ends cut off (not GND) and leads stripped with the generic cutter / stripper, 1/2 in minimum shown, pairs twisted, then crimped — one step');
   check(v22.ferrules.join() === 'GND,White 5,White 6' && v22.splices.join() === 'Black,Orange,Red' && v22.spliceBig && v22.crimped && v22.crimps === 6
     && v22.pairGap.every((d) => Math.abs(d - 0.0017) < 0.0002) && v22.crimper.length === 1 && v22.crimper[0] === 'handle+jaw' && v22.wiringFlag && v22.wiringText && v22.cableChecks,
     '230/3/60: ferrules on GND / White / White, one splice per twisted pair — 6 crimps; all nine ends in the insert (1, 2, 3, 5, 6, PE; 4 empty); cable collision-checked');
-  check(v22.callout && v22.lockFlag && v22.hood, 'insert step label placed beside the model; connector lock flagged pending (separate-body model not supplied); hood fitted over the insert');
-  check(v22.coil, 'cable coiled on the back panel (two turns) with two cable ties; the connector moves to its photographed position, leads and jacket with it');
+  check(v22.callout && v22.buttons && v22.pins && v22.topView && v22.peScrew, 'insert: top view, terminal numbers 1–6 + PE at their terminals, each orange actuator button pressed down after its conductor (supplied lifted), PE screw tightened with the screwdriver; label beside the model');
+  check(v22.hood && v22.insertScrews && v22.plugLabels, 'hood (TMAV 06 L25 + M20 gland) slid down over the insert, four insert screws tightened with the screwdriver (arrows), WARNING and 230/3/60 labels on the hood');
+  check(v22.coil && v22.coilSync, 'cable coiled on the back panel (two turns) with two cable ties; the connector moves with the cable end (same eased motion as the jacket), leads and jacket with it, collision-checked');
   check(v22.stickers.length === 2 && v22.stickers.every((x) => x[2]) && v22.stickerKit && v22.soft && v22.softState,
     `filter labels on both stage filters (${v22.stickers.map((x) => `${x[0]} → ${x[1]}`).join(', ')}), attached; soft highlight (no x-ray overlay) keeps them readable`);
+  check(v22.filterDims, 'stage filter label measurements stay visible until each filter is fully installed');
   check(v22.doorKit && v22.gaugeCoverKit && v22.clips.join() === 'Clip Nut (12),Clip Nut (5)', 'components view: door clear of the filters, gauge box cover exploded; door clip-nut step installs Clip Nut (12) / (5) only');
-  check(v22.tape && v22.gasketFollows && v22.washerLabel, 'door: rubber gasket tape (4 strips, 1 in × .187 in) first, then the black silicone bead along its inner edge, both on the door and following it; Bonded Sealed Washer naming');
+  check(v22.tape && v22.gasketFollows && v22.washerLabel && v22.beadOutside, 'door: rubber gasket tape (4 strips, 1 in × .187 in) first, then the black silicone bead along its inner edge — outside the Door Frame, nozzle clear of it — both following the door; Bonded Sealed Washer naming');
   check(v22.dims && v22.tap && v22.hold, 'decal positions in inches; bracket holes tapped on the worktable before the brackets go on the body; clamp bolt held by the wrench while the drill drives its nut');
-  check(v22.gauge && v22.airflow && v22.listen && !v22.hepa && v22.fbf, 'gauge hole tapped, gauge + box cover installed before the electrical verification; air path + rotation arrow; listening check (icon) for friction noise; Fibre Bed Filter');
-  check(v22.bellmouth && v22.backLabels && v22.noTableAtEnd, 'bellmouth fitted to its plate on the worktable (turned over, machine screws), then the plate assembly goes in; data tag + motor info / warning / caution labels on the back; worktable never in the finished machine');
+  check(v22.gauge && v22.airflow && v22.listen && !v22.hepa && v22.fbf, 'gauge hole tapped, gauge + box cover installed, gauge check (look icon) BEFORE the electrical verification; air path + rotation arrow; listening check (icon); Fibre Bed Filter');
+  check(v22.bellmouth && v22.liftFirst && v22.backLabels && v22.noTableAtEnd, 'bellmouth on its plate with six machine screws (drill + arrows, no nuts); plate assembly lifted straight up off the table before it is turned over; data tag riveted + labels; worktable never in the finished machine');
+
+  // v2.4 workflow rules: lateral L-connector view, outward marks, pin numbers at the drawing's terminals, notation, automatic restart
+  const v24 = await page.evaluate(async () => {
+    const m = app.model, rig = app.rig, seq = app.seq; const T = (t) => m.steps.findIndex((s) => s.title === t);
+    const byName = new Map(m.partIds.map((id) => [m.node(id).name, id])); const id = (n) => byName.get(n);
+    const out = {};
+    const c3 = m.steps[T('Seal and fit the L-connector')].camera;
+    out.lateral = c3.shots.length >= 4 && c3.shots.every((sh) => { const d = sh.slice(4, 7), n = Math.hypot(...d); return Math.abs(d[2]) / n > 0.8 && Math.abs(d[1]) / n < 0.45; });
+    const k8 = T('Mark the motor mounting bolts'), ln = m.steps[k8].tracks.fx.filter((f) => f.type === 'line');
+    const cx = ln.reduce((a, f) => a + f.points[0][0], 0) / ln.length, cz = ln.reduce((a, f) => a + f.points[0][2], 0) / ln.length;
+    out.marksOut = ln.length === 4 && ln.every((f) => {
+      const a = f.points[0], b = f.points.at(-1), d = [b[0] - a[0], b[2] - a[2]], r = [a[0] - cx, a[2] - cz];
+      return (d[0] * r[0] + d[1] * r[1]) / Math.hypot(...d) / Math.hypot(...r) > 0.95; });
+    // terminal table read from the insert drawing (insert frame, mm): x along the row, y across
+    const TERM = { 1: [64.0, 23.93], 2: [57.3, 23.93], 3: [50.6, 23.93], 4: [64.0, 33.43], 5: [57.3, 33.43], 6: [50.6, 33.43], PE: [70.8, 28.68] };
+    const kw = T('Wire the impeller connector insert');
+    const pins = m.steps[kw].tracks.fx.filter((f) => f.type === 'dims' && f.attach === id('CSHM 06 Connector Insert'));
+    const off = pins.map((f) => { const a = f.segments[0][0], t = TERM[f.labels[0].text]; return [a[0] - t[1] / 1000, a[2] - t[0] / 1000]; });
+    out.pinPos = pins.length === 7 && off.every((o) => Math.hypot(o[0] - off[0][0], o[1] - off[0][1]) < 2e-5);
+    out.pinsVisible = pins.every((f) => f.t[0] < 4.5 && f.t[1] >= m.steps[kw].duration - 1e-6);
+    // operator texts: inch fractions (1.5 in for the jacket), no inch marks, no decimal inches otherwise
+    const txt = m.steps.map((s) => `${s.text} ${s.speech || ''}`).join(' ');
+    out.notation = !/\d\s*"|\d''/.test(txt) && (txt.match(/\b\d*\.\d+\s?in\b/g) || []).every((x) => x === '1.5 in') && /1\/2 in/.test(txt) && /3\/8 in/.test(txt);
+    out.titlesShort = m.steps.every((s) => s.title.length <= 60);
+    // automatic restart: after the final step (and its hold) the tutorial returns to its start; not while the voice speaks
+    const snap = () => [...app.loaded.objects.values()].map((o) => [o.visible, ...o.position.toArray().map((v) => +v.toFixed(6))].join());
+    seq.goTo(seq.first, { animate: false }); const s0 = snap();
+    const ok0 = seq.canRestart, sp0 = seq.speed; seq.speed = 1; let fired = 0; const onR = () => fired++; seq.addEventListener('autorestart', onR);
+    seq.canRestart = () => false; seq.goTo(seq.last); seq.update(seq.duration + seq.hold + 0.1); seq.update(5);
+    out.waitsForVoice = seq.pos === seq.last && fired === 0 && !seq.looping && seq.t > seq.duration + seq.hold + 5;
+    seq.canRestart = () => true; seq.update(0.05);
+    const s1 = snap(); out.restart = seq.pos === seq.first && fired === 1 && JSON.stringify(s1) === JSON.stringify(s0);
+    out.dbg = [seq.pos, fired, s1.filter((x, i) => x !== s0[i]).slice(0, 3)];
+    seq.canRestart = ok0; seq.speed = sp0; seq.removeEventListener('autorestart', onR);
+    out.autoCfg = seq.autoRestart === true;
+    return out;
+  });
+  check(v24.lateral, 'step 3: L-connector sealing seen from the side (lateral camera on every shot)');
+  check(v24.marksOut, 'step 8: all four tightening marks run outward from the bolt pattern (same orientation rule)');
+  check(v24.pinPos && v24.pinsVisible, 'insert: pin numbers 1–6 + PE anchored at the drawing terminal positions, shown for the whole wiring step');
+  check(v24.notation && v24.titlesShort, 'operator texts: inch fractions (1/2 in, 3/8 in), 1.5 in jacket cutback, no inch marks or other decimal inches; short titles');
+  if (!(v24.waitsForVoice && v24.restart)) console.log(JSON.stringify(v24.dbg), v24.waitsForVoice);
+  check(v24.autoCfg && v24.waitsForVoice && v24.restart, 'automatic restart: after the final step + hold the tutorial returns to its start (scene identical to a fresh start), but not while the narration is speaking');
+  // v2.4: natural recorded voice in the unit tutorial
+  await page.evaluate(() => app.seq.goTo(app.seq.first));
+  if (await page.evaluate(() => app.narrator.status === 'muted')) await page.click('#nar-mute');
+  await page.evaluate(() => app.seq.goTo(15));
+  const uv = await waitFor(page, () => app.narrator.status === 'speaking' && app.narrator.recorded.current === 'unit-step-16'
+    && app.narrator.recorded.manifest.entries['unit-step-16'].text === app.narrator.text, null, 15000);
+  const eng = await page.evaluate(() => app.narrator.engine);
+  check(uv, `natural voice in the unit tutorial: step 16 plays its Kokoro recording (unit-step-16, exactly the text the app shows), engine ${eng}`);
   check(errors.length === 0, `no page errors ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
   await page.close();
 }

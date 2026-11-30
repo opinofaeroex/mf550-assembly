@@ -61,6 +61,9 @@ const $ = (id) => document.getElementById(id);
 const CHECK_ICONS = {
   listen: '<svg class="check-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
     + '<path d="M4 9.5h3.2L12 5.5v13l-4.8-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6"/><path d="M18.2 6.3a8 8 0 0 1 0 11.4"/></svg>',
+  // v2.4: visual check (gauge)
+  look: '<svg class="check-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'
+    + '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 };
 
 class App {
@@ -118,7 +121,8 @@ class App {
       viewer.fixedLift = 0;
       this.rig = new UnitRig({ viewer, model, loaded, base: this.tut.modelDir });
       try { await this.rig.ready; } catch (err) { console.warn('[unit] tool models not loaded:', err); }
-      this.seq = new UnitSequencer(model, this.rig, { loop: CONFIG.animation.loop });
+      this.seq = new UnitSequencer(model, this.rig, { loop: CONFIG.animation.loop, autoRestart: CONFIG.animation.autoRestart !== false,
+        canRestart: () => !this.narrator || !['speaking', 'loading', 'paused'].includes(this.narrator.status) });   // v2.4
     } else {
       if (S.analyticLift) {
         this.explode.prepareBounds(viewer.modelRoot, [...loaded.meshesByPart.values()].flat());

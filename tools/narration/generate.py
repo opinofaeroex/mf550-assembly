@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 Record the natural-voice narration of every navigation position (overview, parts kit,
-69 steps, completion) as small MP3 files + a manifest, for static hosting (GitHub Pages).
+69 steps, completion — and, v2.4, the unit installation tutorial: unit-overview, unit-kit,
+unit-step-NN) as small MP3 files + a manifest, for static hosting (GitHub Pages).
 
 Voice engine: Kokoro-82M v1.0 (open-weight neural TTS, Apache-2.0), run locally with
 onnxruntime - no account, no API key, no network service at runtime.
@@ -168,7 +169,8 @@ def main():
         audio = normalize(audio, sr, meter)
 
         out = OUT_DIR / rel
-        title = 'Mist-Fit 550 - ' + ('Step ' + key[5:].lstrip('0') if key.startswith('step-') else key.replace('-', ' ').title())
+        if key.startswith('unit-step-'): title = 'Mist-Fit 550 unit installation - Step ' + key[10:].lstrip('0')
+        else: title = 'Mist-Fit 550 - ' + ('Step ' + key[5:].lstrip('0') if key.startswith('step-') else key.replace('-', ' ').title())
         with tempfile.NamedTemporaryFile(suffix='.f32') as raw:
             raw.write(audio.tobytes()); raw.flush()
             subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(sr), '-ac', '1', '-i', raw.name,

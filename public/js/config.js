@@ -4,7 +4,7 @@
 export const CONFIG = {
   /** Product name shown in the interface (the CAD/internal identifier stays MF-550-210-B). */
   productName: 'Mist-Fit 550',
-  version: '2.3.0',
+  version: '2.4.0',
 
   assemblyUrl: 'assets/model/assembly.json',
   modelDir: 'assets/model/',
@@ -51,6 +51,7 @@ export const CONFIG = {
   /** Continuous animation of the current step (v1.2). Never changes the step. */
   animation: {
     loop: true,
+    autoRestart: true,              // v2.4 (unit tutorial): after the final step has played, start again from the overview
     timing: { loopHold: 1.2, loopReset: 0.6, loopGap: 0.3 },   // seconds, × animation speed
   },
 

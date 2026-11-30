@@ -301,7 +301,8 @@ class Step:
         return trimesh.util.concatenate([self.u.world.mesh[n] for n in names])
 
     # ---------------------------------------------------------------- generic rigid placement
-    def place(self, names, path, tilt=None, dur=None, label=None, allow=(), final_allow=(), ease_last=True, pivot=None, tilt_rate=None):
+    def place(self, names, path, tilt=None, dur=None, label=None, allow=(), final_allow=(), ease_last=True, pivot=None, tilt_rate=None,
+              tilt_from=0.0):
         """Rigid group from path[0] (offset from CAD, mm) through path[...] to the CAD position.
         tilt=(axis, deg): extra rotation about the group centre at the start, removed along the path."""
         names = list(names)
@@ -319,7 +320,7 @@ class Step:
             while k < len(seg) - 1 and d > seg[k]: d -= seg[k]; k += 1
             f = 0 if seg[k] == 0 else min(1, d / seg[k])
             o = pts[k] + (pts[k + 1] - pts[k]) * f
-            q = slerp(qs, ID_Q, min(1, s * (tilt_rate or S.PLACE.tilt_removal_rate))) if tilt else ID_Q
+            q = slerp(qs, ID_Q, min(1, max(0.0, s - tilt_from) * (tilt_rate or S.PLACE.tilt_removal_rate))) if tilt else ID_Q   # v2.4: tilt_from
             T = o + P - quat_to_mat(q) @ P
             return T, q
 
@@ -933,7 +934,7 @@ class Step:
                               shot=(C, radius + S.CAULKING.shot_margin, n))
 
     def bead_path(self, points, normal, dur, bead_d, label, colour, product, sealant=None, attach=None, xform=None, closed=True,
-                  corner=6.0, shot=None):
+                  corner=6.0, shot=None, away=None, rel=()):
         """v2.2: bead along a polyline on a face (rounded corners). points / normal in the CAD frame of `attach`
         (the bead fx moves with that part); xform = (T, q) = the part's current delta (staged pose) for the tool path."""
         sm = rounded_polyline(points, corner, closed)
@@ -943,9 +944,12 @@ class Step:
         tangs = [unit(res[min(i + 1, k)] - res[max(i - 1, 0)]) for i in range(k + 1)]
         n = unit(normal)
         return self._bead_run(res, [n] * (k + 1), tangs, dur, bead_d, label, colour, product, sealant, attach=attach, xform=xform,
-                              shot=shot)
+                              shot=shot, away=away, rel=rel)
 
-    def _bead_run(self, surf, normals, tangs, dur, bead_d, label, colour, product, sealant, attach=None, xform=None, shot=None):
+    def _bead_run(self, surf, normals, tangs, dur, bead_d, label, colour, product, sealant, attach=None, xform=None, shot=None,
+                  away=None, rel=()):
+        """v2.4: away = point (part frame) the nozzle leans away from (e.g. the middle of a frame the bead runs beside);
+        rel = parts moving with `attach` (staged): the dispenser is also checked against them in the part frame."""
         k = len(surf) - 1
         R = quat_to_mat(xform[1]) if xform else np.eye(3); T = np.asarray(xform[0], float) if xform else np.zeros(3)
         W = lambda p: R @ np.asarray(p, float) + T                     # CAD frame of the part -> world (tool path)
@@ -953,6 +957,12 @@ class Step:
         tr = dict(tool="caulking", keys=[])
         if sealant: tr["sealant"] = sealant
         t0 = self.t
+        if away is not None:                                           # lean the nozzle out, away from `away`
+            lat = []
+            for p, n, tg in zip(surf, normals, tangs):                    # in-plane, square to the path, outwards
+                l_ = unit(np.cross(tg, n))
+                lat.append(l_ if l_ @ (np.asarray(p, float) - np.asarray(away, float)) >= 0 else -l_)
+            normals = [unit(n + l * S.CAULKING.lean_away) for n, l in zip(normals, lat)]
         nw = [R @ n for n in normals]; tw = [R @ tg for tg in tangs]; pw = [W(p) for p in pts]
         ax0 = unit(nw[0] * 1.0 - tw[0] * S.CAULKING.nozzle_tilt)
         q0 = frame_quat(ax0, nw[0])
@@ -972,6 +982,19 @@ class Step:
                 Mx = np.eye(4); Mx[:3, :3] = quat_to_mat(q); Mx[:3, 3] = pw[i] + nw[i] * 1.0
                 for nn, d in self.u.world.hits(self.u.tmesh["caulking"], Mx, tol=S.COLLISION.caulking_tol).items(): worst[nn] = max(worst.get(nn, 0), d)
         self.checks.append(dict(what=f"caulking dispenser path ({label})", samples=k // S.CAULKING.check_every + 1, clear=not worst, collisions={a: round(b, 2) for a, b in worst.items()}))
+        if rel:                                                        # v2.4: against the parts carried with the work piece
+            cm = trimesh.collision.CollisionManager()
+            for nn in rel: cm.add_object(nn, self.u.world.mesh[nn])
+            wr = {}
+            for i in range(0, k + 1):
+                ax_c = unit(normals[i] - tangs[i] * S.CAULKING.nozzle_tilt); Mx = np.eye(4)
+                Mx[:3, :3] = quat_to_mat(frame_quat(ax_c, normals[i])); Mx[:3, 3] = pts[i] + normals[i] * 1.0
+                hit, names, data = cm.in_collision_single(self.u.tmesh["caulking"], transform=Mx, return_names=True, return_data=True)
+                if hit:
+                    d = max(c.depth for c in data)
+                    if d > S.COLLISION.caulking_tol:
+                        for nn in names: wr[nn] = max(wr.get(nn, 0), round(float(d), 2))
+            self.checks.append(dict(what=f"caulking dispenser vs {', '.join(rel)} ({label})", samples=k + 1, clear=not wr, collisions=wr))
         self._sub(tr, "knob", t0 + S.CAULKING.approach_dur, 0, 0); self._sub(tr, "knob", t0 + S.CAULKING.start_at + dur, 2 * math.pi * S.CAULKING.knob_turns, 0)
         self._sub(tr, "plate", t0 + S.CAULKING.approach_dur, 0, 0); self._sub(tr, "plate", t0 + S.CAULKING.start_at + dur, S.CAULKING.plate_travel, 0)
         self._tool_key(tr, t0 + S.CAULKING.retract_at + dur, pw[-1] + ax * S.CAULKING.approach, q)
@@ -1016,7 +1039,7 @@ class Step:
         self.t = t0 + dur
         return self
 
-    def dims(self, items, t0, t1, attach=None, ref=None):
+    def dims(self, items, t0, t1, attach=None, ref=None, text_h=None):
         """Orange dimension call-outs (inches) shown from t0 to t1 (fx 'dims'). items: dict(a, b, line (point on the
         dimension line), normal, text, up) in mm; extension lines from a and b to the dimension line, arrowheads,
         the label at its middle; ref = reference point (datum) marked with a ring."""
@@ -1033,9 +1056,11 @@ class Step:
             arrows += [[pa, d * -1.0], [pb, d]]
             up = unit(it.get("up", np.cross(n, d)))
             side = -1.0 if it.get("below") else 1.0
-            labels.append(dict(pos=list(map(float, (pa + pb) / 2 + up * side * (S.DIMS.text_h * 0.85) + n * 0.4)), text=it["text"],
+            th = text_h or S.DIMS.text_h
+            labels.append(dict(pos=list(map(float, (pa + pb) / 2 + up * side * (th * 0.85) + n * 0.4)), text=it["text"],
                                right=list(map(float, unit(np.cross(up, n)))), up=list(map(float, up)), normal=list(map(float, n))))
-        f = dict(type="dims", colour=S.DIMS.colour, width=S.DIMS.line_w, arrow=S.DIMS.arrow, textH=S.DIMS.text_h,
+        f = dict(type="dims", colour=S.DIMS.colour, width=S.DIMS.line_w * (1 if text_h is None else 0.45), arrow=S.DIMS.arrow * (1 if text_h is None else 0.4),
+                 textH=text_h or S.DIMS.text_h,
                  segments=[[list(map(float, p)) for p in sg] for sg in segs], arrows=[[list(map(float, p)), list(map(float, v))] for p, v in arrows],
                  labels=labels, refs=[list(map(float, ref))] if ref is not None else [], t=[round(t0, 3), round(t1, 3)])
         if attach: f["attach"] = self.u.ids[attach]
@@ -1111,6 +1136,7 @@ class Step:
             X = L.get("extra", {})
             if "core" in X: X["core"] = dict(X["core"], show=-1.0)
             if "twist" in X: X["twist"] = dict(X["twist"], t=[-1.0, -1.0])
+            if "cut" in X: X["cut"] = dict(X["cut"], t=-1.0)               # v2.4: factory end already cut off
             X.pop("show", None)
             if "base" in X: X["base"] = [[0.0, *X["base"][-1][1:4]]]
             if L["ferrule"]: L["ferrule"] = dict(L["ferrule"], show=-1.0, crimp=-1.0 if L["ferrule"]["crimp"] is not None else None)
@@ -1178,6 +1204,116 @@ class Step:
         self._check_tool_path(tr, mesh, set())
         self.toolTracks.append(tr)
         self._use_tool("crimper", "Ratchet crimping pliers (supplied model) — wire-end ferrules" + (" and splices" if splices else ""))
+        return self
+
+    # ---------------------------------------------------------------- v2.4 lead ends: generic cutter / stripper
+    def _lead_tool_q(self, mesh, p, d, hints, allow=()):
+        """Tool orientation with the lead along tool Z and the handles (+Y) perpendicular to it, clear of the parts."""
+        best = None
+        for h in hints:
+            for r in range(12):
+                Y = quat_to_mat(quat_axis_angle(d, r * math.pi / 6)) @ unit(h); Y = Y - d * (Y @ d)
+                if np.linalg.norm(Y) < 1e-3: continue
+                Y = unit(Y); q = frame_quat(Y, np.cross(Y, d))
+                hit = self._pose_hits(mesh, p, q, set(allow)); worst = sum(hit.values())
+                if not hit:
+                    for f in (0.4, 1.0):
+                        hh = self._pose_hits(mesh, p + Y * S.STRIPPER.approach * f, q, set(allow))
+                        if hh: worst = 0.01 + sum(hh.values()) * 0.1; break
+                if best is None or worst < best[0]: best = (worst, q, Y, hit)
+                if worst == 0: break
+            if best[0] == 0: break
+        return best
+
+    def strip(self, ops, work, hints=((-1, 0, 0), (0, 0, 1), (0, 0, -1), (1, 0, 0)), allow=()):
+        """v2.4 generic cutter / stripper (not supplied) on lead ends held at their work offsets (work: lid -> mm).
+        ops: [(lid, "cut" | "strip")]. cut: the jaws close just past the insulation slug and the factory end drops
+        off (cable extra `cut`); strip: the 22 AWG notch closes round the insulation at the strip length and the
+        closed jaws pull the slug off along the lead (cable extra `core`, slide synchronised with the pull)."""
+        tool = "stripper"; mesh = self.u.tmesh[tool]; tr = dict(tool=tool, keys=[])
+        op_open = -math.radians(S.STRIPPER.open_deg)
+        prev = None
+        for lid, kind in ops:
+            L = self.u.leads[lid]; off = np.asarray(work[lid], float)
+            end, d = self._lead_end(lid, off)
+            p = end + d * (S.STRIP.strip_len if kind in ("cut", "cutstrip") else 0.0)
+            worst, q, Y, hit = self._lead_tool_q(mesh, p, d, hints, allow)
+            self.checks.append(dict(what=f"stripper ({kind}) on {lid}", samples=1, clear=worst == 0, collisions={a: round(b, 2) for a, b in hit.items()}))
+            t0 = self.t
+            if prev is None: self._tool_key(tr, t0, p + Y * S.STRIPPER.approach, q)
+            else:
+                self._tool_key(tr, t0, prev[0] + prev[1] * S.STRIPPER.approach, prev[2])
+                self._tool_key(tr, t0 + 0.3, p + Y * S.STRIPPER.approach, q); t0 += 0.3
+            self._sub(tr, "jaw", t0, op_open, 0)
+            self._shot(t0 - 0.15, end + d * S.STRIP.strip_len * 0.5, radius=S.STRIPPER.shot_radius, axis=d, kind="macro", tool=(mesh, p, q))
+            te = t0 + S.STRIPPER.approach_dur
+            self._tool_key(tr, te, p, q)
+            tc = te + S.STRIPPER.close_dur
+            self._sub(tr, "jaw", te, op_open, 1); self._sub(tr, "jaw", tc, 0.0, 1)
+            X = L.setdefault("extra", {})
+            if kind in ("cut", "cutstrip"):
+                X["cut"] = dict(t=round(tc, 3), length=S.STRIP.cut_len, offset=S.STRIP.strip_len if "core" in X else 0.0)
+                tp = tc + 0.15; self._tool_key(tr, tp, p, q)
+            if kind == "cutstrip":                         # open, slide back along the lead to the strip length, close
+                self._sub(tr, "jaw", tp, 0.0, 1); self._sub(tr, "jaw", tp + S.STRIPPER.open_dur, op_open, 1)
+                p = end; ts = tp + S.STRIPPER.open_dur + 0.25
+                self._tool_key(tr, tp + S.STRIPPER.open_dur, end + d * S.STRIP.strip_len, q); self._tool_key(tr, ts, p, q)
+                tc = ts + S.STRIPPER.close_dur
+                self._sub(tr, "jaw", ts, op_open, 1); self._sub(tr, "jaw", tc, 0.0, 1)
+            if kind in ("strip", "cutstrip"):
+                X["core"] = dict(X.get("core", {}), show=round(tc, 3), length=S.STRIP.strip_len, d=S.STRIP.core_d, colour=S.STRIP.core_colour,
+                                 slide=S.STRIP.slug_slide)
+                tp = tc + S.STRIP.slug_slide; self._tool_key(tr, tc, p, q); self._tool_key(tr, tp, p + d * S.STRIPPER.pull, q)
+                p = p + d * S.STRIPPER.pull
+            self._sub(tr, "jaw", tp, 0.0, 1); self._sub(tr, "jaw", tp + S.STRIPPER.open_dur, op_open, 1)
+            to = tp + S.STRIPPER.open_dur
+            self._tool_key(tr, to, p, q)
+            self._tool_key(tr, to + S.STRIPPER.retract_dur, p + Y * S.STRIPPER.approach, q)
+            self.t = to + S.STRIPPER.retract_dur
+            prev = (p, Y, q)
+        self._check_tool_path(tr, mesh, set(allow))
+        self.toolTracks.append(tr)
+        self._use_tool(tool, "Wire cutter / stripper — GENERIC model (not supplied)")
+        return self
+
+    # ---------------------------------------------------------------- v2.4 Phillips screwdriver (supplied)
+    def screwdriver(self, targets, turns=S.DRIVER.turns, hints=((0, 1, 0), (1, 0, 0), (0, 0, 1)), allow=(), label="Phillips screwdriver (supplied model)"):
+        """Screwdriver on each target dict(head=point on the head recess, out=unit axis out of the screw, r=head radius):
+        comes in along the axis, engages, turns clockwise seen from its handle (orange arrow), backs out."""
+        tool = "screwdriver"; mesh = self.u.tmesh[tool]; tr = dict(tool=tool, keys=[])
+        prev = None; ang = 0.0
+        for tg in targets:
+            P = np.asarray(tg["head"], float); Y = unit(tg["out"])
+            best = None
+            for h in hints:
+                X = np.asarray(h, float) - Y * (np.asarray(h, float) @ Y)
+                if np.linalg.norm(X) < 1e-3: continue
+                q = frame_quat(Y, unit(X)); hit = self._pose_hits(mesh, P, q, set(allow))
+                if best is None or sum(hit.values()) < best[0]: best = (sum(hit.values()), q, hit)
+                if not hit: break
+            _, q, hit = best
+            self.checks.append(dict(what=f"screwdriver on {tg.get('label', 'screw')}", samples=1, clear=not hit, collisions={a: round(b, 2) for a, b in hit.items()}))
+            t0 = self.t
+            if prev is None: self._tool_key(tr, t0, P + Y * S.DRIVER.approach, q)
+            else:
+                self._tool_key(tr, t0, prev[0] + prev[1] * S.DRIVER.approach, prev[2])
+                self._tool_key(tr, t0 + 0.4, P + Y * S.DRIVER.approach, q); t0 += 0.4
+            self._sub(tr, "driver", t0, ang, 0)
+            te = t0 + S.DRIVER.approach_dur
+            self._tool_key(tr, te, P, q)
+            if prev is None or tg.get("shot", True):
+                self._shot(te - 0.25, P, radius=S.DRIVER.shot_radius, axis=Y, kind="tool", tool=(mesh, P, q))
+            t1 = te + S.DRIVER.s_per_turn * turns
+            self._tool_key(tr, t1, P, q)
+            self._sub(tr, "driver", te, ang, 0); ang -= 2 * math.pi * turns; self._sub(tr, "driver", t1, ang, 0)
+            self.fx.append(dict(type="spinArrow", centre=list(map(float, P + Y * 6.0)), axis=list(map(float, Y)), sense=S.SPIN_ARROW.sense,
+                                radius=float(tg.get("r", 3.0) + S.SPIN_ARROW.margin), t=[round(te, 3), round(t1, 3)], turns=turns))
+            self._tool_key(tr, t1 + S.DRIVER.retract_dur, P + Y * S.DRIVER.approach, q)
+            self.t = t1 + S.DRIVER.retract_dur
+            prev = (P, Y, q)
+        self._check_tool_path(tr, mesh, set(allow))
+        self.toolTracks.append(tr)
+        self._use_tool(tool, label)
         return self
 
     # ---------------------------------------------------------------- v2.2 thread tapping
@@ -1297,7 +1433,7 @@ class Step:
         tr = dict(tool="marker", keys=[]); first = True
         for name in names:
             p = self.u.A[name]; a = unit(p["axis"]); H = np.asarray(p["head"])
-            u_ = np.asarray(dir_hint, float); u_ = unit(u_ - a * (u_ @ a))
+            u_ = np.asarray(dir_hint(name) if callable(dir_hint) else dir_hint, float); u_ = unit(u_ - a * (u_ @ a))   # v2.4: per fastener
             r = max(c["d"] for c in p["cylinders"]) / 2 if p.get("cylinders") else 5
             r = max(r, (p["across_flats"][0] / 2 * 1.15) if p.get("across_flats") else r)
             hh = head_height(p)
@@ -1451,7 +1587,10 @@ class Step:
         c = Counter(base_name(n) for n in names)
         for b, q in c.items():
             ex = next(n for n in names if base_name(n) == b)
-            self.hardware.append(dict(name=self.u.labels.get(ex, b), qty=q, where=where, **spec_of(ex, self.u.A[ex])))
+            sp = spec_of(ex, self.u.A[ex]); nm_ = self.u.labels.get(ex, b)
+            if nm_ == "Machine Screw" and sp.get("type") == "Hex flange bolt":
+                sp["type"] = "Hex flange head machine screw"        # v2.4: screws into the plate, no nut
+            self.hardware.append(dict(name=nm_, qty=q, where=where, **sp))
         return self
 
     def _use_tool(self, tid, label):
@@ -1595,6 +1734,7 @@ class Step:
                 if "morph" in f: g["morph"] = dict(f["morph"], points=[m3(p) for p in f["morph"]["points"]])
                 if "core" in f: g["core"] = dict(f["core"], length=f["core"]["length"] * M, d=f["core"]["d"] * M)
                 if "twist" in f: g["twist"] = dict(f["twist"], c=m3(f["twist"]["c"]))
+                if "cut" in f: g["cut"] = dict(f["cut"], length=f["cut"]["length"] * M, offset=f["cut"]["offset"] * M)   # v2.4
                 if "ferrule" in f:
                     g["ferrule"] = dict(f["ferrule"], length=f["ferrule"]["length"] * M, od=f["ferrule"]["od"] * M, odCrimped=f["ferrule"]["odCrimped"] * M)
                     if "offset" in f["ferrule"]: g["ferrule"]["offset"] = m3(f["ferrule"]["offset"])
@@ -1781,6 +1921,12 @@ def main():
                        stepCount=len(steps), units="metres", productDisplay="Mist-Fit 550")
     json.dump(asm, open(out, "w"), separators=(",", ":"))
     report(U, ROOT / "docs/unit-engineering-report.md")
+    # v2.4: natural-voice recordings of the unit steps must match their spoken text (tools/narration/generate.py)
+    man = ROOT / "public/assets/narration/manifest.json"
+    if man.exists():
+        E = json.load(open(man))["entries"]
+        stale = [i + 1 for i, st in enumerate(steps) if E.get(f"unit-step-{i + 1:02d}", {}).get("text") != f"Step {i + 1}. {st['speech']}"]
+        if stale: print(f"NOTE: natural-voice recordings missing or out of date for unit steps {stale} — run: npm run narration")
     bad = sum(1 for s in U.steps for c in s.checks if not c["clear"])
     print(f"{len(steps)} steps, {sum(len(s.checks) for s in U.steps)} checks ({bad} not clear), "
           f"{sum(len(s['tracks']['parts']) for s in steps)} part tracks -> {out} ({out.stat().st_size / 1024:.0f} kB)")

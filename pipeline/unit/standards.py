@@ -171,6 +171,7 @@ class CAULKING:
     knob_turns = 3
     plate_travel = 6.0            # mm plunger travel
     shot_margin = 45
+    lean_away = 0.6               # v2.4: nozzle leant out (tan) away from a frame it runs beside (bead_path(away=…))
 
 
 class MARK:
@@ -187,7 +188,8 @@ class MARK:
 
 class CAMERA:
     """Build-time camera shots (Step._shot / _view_dir) — followed at run time by UnitCamera.js."""
-    min_radius = {"detail": 62.0, "tool": 120.0, "wide": 120.0, "overview": 95.0, "result": 95.0}
+    min_radius = {"detail": 62.0, "tool": 120.0, "wide": 120.0, "overview": 95.0, "result": 95.0,
+                  "macro": 34.0}                # v2.4: lead ends (cut / strip / terminal numbers)
     min_radius_other = 60.0
     elevations = (-55, -30, -10, 10, 30, 50, 70)   # candidate directions (degrees) …
     azimuth_step = 30                              # … plus the step's preferred direction
@@ -270,28 +272,70 @@ class ZIPTIE:
 
 
 class STRIP:
-    """v2.3 cable preparation: outer jacket and conductor insulation stripped (tool not supplied: by hand)."""
+    """v2.3 cable preparation: outer jacket and conductor insulation stripped. v2.4: the jacket is cut back 1.5 in
+    (engineering), the factory ends of the eight leads other than GND are cut off and the leads restripped
+    (work instruction) with the generic cutter / stripper (STRIPPER)."""
     jacket_od = 8.0               # mm motor cable outer jacket: contains the 9 x Ø1.6 leads (3 x 3) with a 1 mm wall
     jacket_colour = "#1a1b1e"
-    conductor_len = 60.0          # mm of the nine leads exposed beyond the jacket (fits the hood: gland to insert)
+    conductor_len = 38.1          # v2.4: mm of the nine leads exposed beyond the jacket = the 1.5 in jacket cutback (engineering)
+    cut_len = 5.0                 # v2.4: mm factory end cut off each lead except GND (length not specified: illustrative)
     strip_len = 12.7              # mm = 0.50 in, the stated MINIMUM exposed conductor (engineering)
     core_d = 0.65                 # mm 22 AWG conductor
     core_colour = "#c47a46"       # copper
-    slug_slide = 0.7              # s insulation slug pulled off
+    slug_slide = 0.5              # s insulation slug pulled off
     twist_turns = 2.5
+
+
+class STRIPPER:
+    """v2.4 generic wire cutter / stripper (NOT supplied, built by build_hand_tools.py, labelled): cuts the factory end
+    off a lead, or closes its 22 AWG notch round the insulation and pulls the slug off."""
+    open_deg = 14.0               # lower lever opening about the pivot (tools.json openDeg)
+    approach = 60.0               # mm out along the tool's +Y (handles) before engaging the lead
+    approach_dur = 0.3
+    close_dur = 0.2
+    pull = 15.0                   # mm the closed jaws pull the insulation slug along the lead (= runtime slug slide)
+    open_dur = 0.15
+    retract_dur = 0.25
+    shot_radius = 40
+
+
+class DRIVER:
+    """v2.4 Phillips screwdriver (supplied Vykrutka.STEP): PE clamp screw and the insert's fixing screws."""
+    approach = 45.0               # mm out along the screw axis before engaging
+    approach_dur = 0.45
+    s_per_turn = 0.35             # hand turning (visual)
+    turns = 3                     # turns shown per screw (tightening; final torque not specified)
+    retract_dur = 0.4
+    shot_radius = 70
+
+
+class SQUICH:
+    """v2.4 ILME SQUICH actuator buttons: supplied lifted ("open terminal"), pressed down by hand to close the terminal
+    once the conductor is in (manufacturer instructions); lift height not in the supplied model (illustrative)."""
+    lift = 2.5                    # mm above the closed (CAD) position
+    press_dur = 0.35
+    colour = "#f0661a"
+
+
+class PINS:
+    """v2.4 terminal numbers on the insert (fx 'dims' labels): orange numbers beside each terminal (top view)."""
+    text_h = 4.2                  # mm
+    rise = 9.0                    # mm above the wire face
+    out = 7.5                     # mm outwards of the actuator buttons (beside the row)
+    stagger = 0.22                # s between numbers appearing
 
 
 class CRIMP:
     open_jaw_deg = 7.0            # lower jaw opening about the main pivot
     open_handle_deg = 14.0        # lower handle opening about its pin
     approach = 70.0               # mm out along the tool's +Y (handles) before engaging the ferrule
-    approach_dur = 0.55
-    slide_on = 0.45               # s: ferrule slid onto the stripped end by hand
-    close_at = 0.25               # s after engagement
-    close_dur = 0.55              # handles squeezed to the ratchet release
-    hold = 0.2
-    open_dur = 0.35
-    retract_dur = 0.45
+    approach_dur = 0.4
+    slide_on = 0.4                # s: ferrule slid onto the stripped end by hand
+    close_at = 0.15               # s after engagement
+    close_dur = 0.45              # handles squeezed to the ratchet release
+    hold = 0.15
+    open_dur = 0.3
+    retract_dur = 0.35
     shot_radius = 55
 
 
