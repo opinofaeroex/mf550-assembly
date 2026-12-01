@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { AIRFLOW, CABLE, DIMS, GASKET, KIT_VIEW, MARKER_STYLE, NEEDLE, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
+import { AIRFLOW, CABLE, DIMS, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
 
 /**
  * UnitRig — applies the unit-installation tracks (v2.0) to the scene.
@@ -452,6 +452,8 @@ export class UnitRig {
         out.push(g);
       } else if (f.type === 'needle') {
         out.push(this.#buildNeedle(f));
+      } else if (f.type === 'inspect') {
+        out.push(this.#buildInspect(f));
       } else if (f.type === 'storage') {
         // v2.5: workshop storage — pallet rack (boxes) under the static stage root; the stored copies are built on first use
         const g = new THREE.Group(); g.userData = { fx: f };
@@ -483,6 +485,34 @@ export class UnitRig {
   }
 
   /** v2.5 gauge pointer (not in the CAD): thin blade + counterweight tail + hub, turning about the dial normal. */
+  /** v2.6 step-1 inspection: per face of the orbit a group of orange tubes (bend lines) and rings (rivet heads). */
+  #buildInspect(f) {
+    const g = new THREE.Group(); g.userData = { fx: f, faces: [] };
+    const up = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+    for (const face of f.faces) {
+      const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(f.colour), transparent: true, opacity: 0, depthWrite: false });
+      const parts = [];
+      for (const s of face.bends) {
+        a.fromArray(s, 0); b.fromArray(s, 3); d.subVectors(b, a);
+        const c = new THREE.CylinderGeometry(f.bendR, f.bendR, d.length(), 10, 1, false);
+        c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize()));
+        c.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+        parts.push(c);
+      }
+      for (const r of face.rings) {
+        const t = new THREE.TorusGeometry(f.ringR, INSPECT.ringTube, 8, 28);
+        t.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(r[3], r[4], r[5]).normalize()));
+        t.translate(r[0], r[1], r[2]);
+        parts.push(t);
+      }
+      const m = new THREE.Mesh(parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry(), mat);
+      m.raycast = () => {}; m.renderOrder = 3; m.visible = false;
+      m.userData = { t: face.t };
+      g.add(m); g.userData.faces.push(m);
+    }
+    return g;
+  }
+
   #buildNeedle(f) {
     const g = new THREE.Group(); g.userData = { fx: f };
     const mat = new THREE.MeshStandardMaterial({ color: NEEDLE.colour, roughness: NEEDLE.roughness, metalness: 0.1 });
@@ -847,6 +877,14 @@ export class UnitRig {
           // the arrow turns slowly in the tightening sense (motion cue; the drill itself stays still)
           const turn = (f.sense ?? -1) * (t - t0) * Math.PI * SPIN_ARROW.turnRatePi;
           o.quaternion.copy(o.userData.baseQ).multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), turn));
+        }
+      } else if (f.type === 'inspect') {
+        o.visible = t !== Infinity;                      // presentation only (the inspection step while it plays)
+        for (const m of o.userData.faces) {
+          const [t0, t1] = m.userData.t;
+          const a = t === Infinity ? 0 : Math.max(0, Math.min(1, (t - t0) / f.fade, (t1 - t) / f.fade));
+          m.visible = a > 0;
+          if (a > 0) m.material.opacity = INSPECT.opacity * a * (1 - INSPECT.pulse * (0.5 - 0.5 * Math.cos(2 * Math.PI * INSPECT.pulseHz * (t - t0))));
         }
       } else if (f.type === 'needle') {
         const k = f.keys; let a;

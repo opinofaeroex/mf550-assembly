@@ -19,8 +19,8 @@
   "loudnessLUFS": -17.0
  },
  "count": 114,
- "totalBytes": 6510317,
- "totalSeconds": 1071.2,
+ "totalBytes": 6688157,
+ "totalSeconds": 1100.9,
  "entries": {
   "overview": {
    "pos": -2,
@@ -617,10 +617,32 @@
   "unit-step-01": {
    "pos": 0,
    "file": "en-US-heart/unit-step-01-inspect-the-main-body.mp3",
-   "text": "Step 1. Start with the fully assembled and painted main body. Check that every face is closed, nothing is missing and the paint is complete. All the rivets of the main body and the two lower clip nuts of the filter opening are already installed.",
-   "duration": 16.21,
-   "bytes": 98011,
-   "hash": "39c6989e392fbe47aa06"
+   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets.",
+   "duration": 25.43,
+   "bytes": 153307,
+   "hash": "0e046d9785b3bc2e7606",
+   "cueStarts": [
+    [
+     "On each side, check that the bends are s",
+     4.1,
+     10.27
+    ],
+    [
+     "At the back, check the back panel rivets",
+     11.77,
+     15.14
+    ],
+    [
+     "Then the other side, the same way.",
+     16.64,
+     18.58
+    ],
+    [
+     "At the front, check the corner bends, th",
+     20.64,
+     25.18
+    ]
+   ]
   },
   "unit-step-02": {
    "pos": 1,
@@ -745,18 +767,30 @@
   "unit-step-17": {
    "pos": 16,
    "file": "en-US-heart/unit-step-17-fit-the-connector-hood-over-the-insert.mp3",
-   "text": "Step 17. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the two labels to the hood.",
-   "duration": 16.44,
-   "bytes": 99452,
-   "hash": "0f51aedccd2d0dfb552d"
+   "text": "Step 17. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the WARNING label to this face: high voltage, do not disconnect the plug while the machine is on. Then apply the voltage label to the other face: prewired for 230 volts, three phase, 60 hertz.",
+   "duration": 28.91,
+   "bytes": 174188,
+   "hash": "188ba5166834f7f9abfd",
+   "cueStarts": [
+    [
+     "Apply the WARNING label to this face: hi",
+     14.4,
+     20.52
+    ],
+    [
+     "Then apply the voltage label to the othe",
+     21.62,
+     28.66
+    ]
+   ]
   },
   "unit-step-18": {
    "pos": 17,
    "file": "en-US-heart/unit-step-18-install-the-impeller-guard.mp3",
-   "text": "Step 18. Lower the impeller guard onto its seat above the motor bracket, and align it with the main body.",
-   "duration": 7.33,
-   "bytes": 44732,
-   "hash": "fdf279114d2532cc097b"
+   "text": "Step 18. Lower the impeller guard onto the four corner tabs above the motor bracket, and align its corner holes with the holes in the tabs. Then secure it with four machine screws, one at each corner, and tighten each one with the drill.",
+   "duration": 15.31,
+   "bytes": 92540,
+   "hash": "9a2b92a14eb928987dbe"
   },
   "unit-step-19": {
    "pos": 18,

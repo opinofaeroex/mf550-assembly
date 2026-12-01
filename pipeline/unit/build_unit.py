@@ -95,6 +95,10 @@ def spec_of(name, p):
         return dict(type="Pan head machine screw (same model as the bellmouth plate screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
                     confirm="CAD hole Ø for the removed 1/4 in bolts — screw size (#8?) and what it threads into not in CAD")
+    if b == "Impeller Guard Machine Screw":           # v2.6: same model as the bellmouth screws (engineering)
+        return dict(type="Pan head machine screw (same model as the bellmouth screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
+                    drive="recessed head (drive type not modelled)", status=meas,
+                    confirm="guard corner holes Ø4.76 mm, Filter Base tab holes Ø3.45 mm (pilot) in the CAD — thread form (#8?) not in CAD")
     if b == "Self-Tapping Pan Head Screw":
         return dict(type="Self-tapping pan head screw", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
@@ -240,6 +244,14 @@ class Step:
         self.focus = []
         self.shots = []                            # camera shots (build-time), see _shot / to_json
 
+    def cue(self, prefix, t=None):
+        """v2.6: narration sync — the spoken sentence that starts with `prefix` begins at step time t (default: now).
+        tools/narration/generate.py lengthens the pause before that sentence so the recording reaches it then."""
+        sp = self.meta["speech"]
+        assert prefix in sp and (sp.startswith(prefix) or f". {prefix}" in sp), f"cue: no sentence starts with {prefix!r}"
+        self.meta.setdefault("speechCues", []).append([prefix, round(float(self.t if t is None else t), 2)])
+        return self
+
     # ---------------------------------------------------------------- tracks
     def _track(self, name, axis=None, pivot=None):
         if name not in self.parts:
@@ -365,9 +377,10 @@ class Step:
 
     # ---------------------------------------------------------------- fasteners
     def fastener(self, name, kind, side=None, gap=S.FASTENER.gap, engage=None, hand_turns=S.FASTENER.hand_turns, dur=1.0, slide=None,
-                 travel=None, allow=(), seat=True):
+                 travel=None, allow=(), seat=True, shot=True):
         """Bring one fastener to its hole along its axis (or a clip along `slide`).
-        side: unit vector of the side it comes from (default: its head side)."""
+        side: unit vector of the side it comes from (default: its head side).
+        shot=False (v2.6): no close-up of its own — the step frames a group of fasteners in one shot."""
         p = self.u.A[name]
         if "axis" not in p:                      # not an axisymmetric fastener (e.g. clamp knob): use the side given
             sd = unit(side); bb = np.asarray(p["bbox"]); c = (bb[:3] + bb[3:]) / 2
@@ -402,7 +415,7 @@ class Step:
             tr["ride"] = [round(float(x), 3) for x in ride]
             self._check(f"clip {name}", mesh, mats, allow=set(allow), allow_at=allow_at)
             self.t += dur; self._install([name]); return self
-        if kind != "rivet":
+        if kind != "rivet" and shot:
             self._shot(self.t - S.FASTENER.shot_lead, head, radius=max(S.FASTENER.detail_min_radius, L * S.FASTENER.detail_per_length), axis=side, kind="detail")
         clear = travel or (L + gap)
         e = engage if engage is not None else (min(S.FASTENER.engage_max, S.FASTENER.engage_share * L) if kind in ("bolt", "screw", "nut") else 0.0)
@@ -1567,6 +1580,44 @@ class Step:
                             width=width * M, thick=thick * M, hub=hub * M, keys=[[round(t, 3), round(a, 5)] for t, a in keys], kit=kit))
         return self
 
+    def inspect(self, start, faces, end):
+        """v2.6 inspection orbit (step 1). start = {dir, target, radius}: the opening view, held until self.t.
+        faces = [{dir, target, radius, rivets, bends, cue, words}] in orbit order: the camera
+        glides to each face (shots flagged 'glide': the move spans the whole interval), its sentence of the narration starts on
+        arrival (cue) and the face stays in view until that sentence has been spoken; while it is in view its bends (tubes on
+        the bend lines, fx 'inspect') and its rivets (rings round the heads + the orange part highlight, camera.inspect) are
+        highlighted. end = {dir, target, radius}: the closing view. Times from self.t; `words` = spoken length (s) of the
+        face's sentence (measured, tools/narration) — never cut short by the next move."""
+        I = S.INSPECT
+        wins = []
+
+        def glide(t, f, kind="wide"):
+            self.shots.append(dict(t=round(t, 3), target=[float(x) for x in f["target"]], dir=[float(x) for x in unit(f["dir"])],
+                                   radius=float(f.get("radius", I.radius)), kind=kind, blocked=[], glide=True))
+            if self._inside(np.asarray(f["target"], float) + unit(f["dir"]) * (float(f.get("radius", I.radius)) * S.CAMERA.dist_per_radius
+                                                                             + S.CAMERA.dist_offset)):
+                self.shots[-1]["blocked"] = ["(camera inside geometry)"]
+        glide(0.0, start, kind="overview"); self.shots[-1]["glide"] = False      # the opening view, held until the first glide
+        prev = start
+        for f in faces:
+            g = self.t; a = g + I.move
+            glide(g, prev, kind="overview" if prev is start else "wide"); self.shots[-1]["glide"] = False   # held until the glide starts
+            glide(a, f); prev = f
+            c = a - I.cue_before
+            if f.get("cue"): self.cue(f["cue"], c)
+            self.t = max(a + I.hold, c + f.get("words", 0.0) + S.STEP.speech_tail)
+            wins.append(dict(t=[round(a - I.lit_before, 3), round(self.t + I.lit_after, 3)], rivets=list(f["rivets"]), bends=f["bends"],
+                             axes=[list(map(float, unit(self.u.A[n]["axis"]))) for n in f["rivets"]]))
+        glide(self.t, prev); self.shots[-1]["glide"] = False
+        glide(self.t + I.move, end, kind="result"); self.t += I.move + I.end_hold
+        self.camera["result"] = False                    # the closing glide is the step's result view
+        self.camera["inspect"] = [dict(t=w["t"], parts=[self.u.ids[n] for n in w["rivets"]]) for w in wins]
+        self.fx.append(dict(_si=True, type="inspect", colour=I.colour, bendR=I.bend_r * M, ringR=I.ring_r * M, fade=I.fade,
+                            faces=[dict(t=w["t"], bends=[[round(v * M, 6) for v in (*p0, *p1)] for p0, p1 in w["bends"]],
+                                        rings=[[*[round(v * M, 6) for v in self.u.A[n]["head"]], *[round(x, 4) for x in ax]]
+                                               for n, ax in zip(w["rivets"], w["axes"])]) for w in wins]))
+        return self
+
     def storage(self, boxes, slots, move, skip):
         """v2.5 workshop storage (fx 'storage'): rack boxes (mm), stored copies of the finished unit at `slots` (offsets, mm), the
         unit carried along `move` ([[t, dx, dy, dz]], mm) — runtime carrier offset; `skip` = interior parts left out of the copies."""
@@ -1819,7 +1870,8 @@ class Step:
             nodes=[u.ids[n] for n in self.components], assembly=u.asm["root"], assemblyInstances=[u.asm["root"]],
             verb=None, set=None, direction=None, flag=("; ".join(self.flags) or None), qty=len(self.components),
             hardware=self.hardware, tools=self.toolsUsed, flags=self.flags,
-            camera=dict(self.camera, shots=[[s["t"], *m3(s["target"]), *[round(x, 4) for x in s["dir"]], round(s["radius"] * M, 4)] for s in self.shots],
+            camera=dict(self.camera, shots=[[s["t"], *m3(s["target"]), *[round(x, 4) for x in s["dir"]], round(s["radius"] * M, 4),
+                                             *([1] if s.get("glide") else [])] for s in self.shots],
                         shotKinds=[s["kind"] for s in self.shots], shotBlocked=[len(s["blocked"]) for s in self.shots],
                         shotInside=[int("(camera inside geometry)" in s["blocked"]) for s in self.shots]),
             focus=[u.ids[n] for n in (self.focus or self.components)], duration=dur,

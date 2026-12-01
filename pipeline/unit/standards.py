@@ -21,6 +21,7 @@ public/js/unit/standards.js.
 class STEP:
     opening_hold = 1.5            # s before the first motion: the opening overview shot is on screen
     end_hold = 0.9                # s after the last motion (step duration = last motion + end_hold)
+    speech_tail = 0.2             # v2.6: s a view stays after its cued sentence has been spoken
 
 
 class PLACE:
@@ -323,6 +324,7 @@ class PINS:
     """v2.4 terminal numbers on the insert (fx 'dims' labels): orange numbers beside each terminal (top view)."""
     text_h = 4.2                  # mm
     rise = 9.0                    # mm above the wire face
+    rise_ref = 15.0               # v2.6: mm above the wire face in the step-16 reference view (terminals 4-6, number upright)
     out = 7.5                     # mm outwards of the actuator buttons (beside the row)
     stagger = 0.22                # s between numbers appearing (v2.4)
     lead = 0.6                    # v2.5: s the number is shown before its conductor moves (one terminal at a time)
@@ -424,3 +426,24 @@ WRENCH.approach_side = 70         # v2.2: mm, slid on sideways along the handle 
 TAP.visual_pitch = 0.8            # mm per turn of the tap on screen (thread not specified)
 DRILL.extension_mm = 152.4        # v2.2: 6 in socket extension where the drill body cannot reach (not supplied: generic)
 BENCH.kit_x = -470.0              # v2.2: components view — the motor kit stands beside the back panel (mm)
+
+
+class LABEL:
+    """v2.6: product labels applied in a step (decals with a message the operator must read)."""
+    read_hold = 3.8               # s the camera stays on an applied label (read it while the voice explains it)
+
+
+class INSPECT:
+    """v2.6 step 1: inspection orbit of the main body (Step.inspect: glide shots, fx 'inspect', camera.inspect)."""
+    radius = 400.0                # mm framing radius of a face view (the whole body in view, the face square on)
+    move = 1.6                    # s camera glide from one face to the next (about 90 deg round the body)
+    hold = 2.4                    # s minimum dwell on a face (its sentence of the narration may lengthen it)
+    cue_before = 0.3              # s the face's sentence starts before the camera has fully arrived
+    lit_before = 0.5              # s the face's highlights come on before the arrival …
+    lit_after = 0.2               # … and stay after the next glide has started
+    end_hold = 0.6                # s on the closing view
+    bend_r = 4.0                  # mm radius of the highlight tube on a bend line (outer corner of the bend)
+    ring_r = 6.6                  # mm radius of the highlight ring round a rivet head (head Ø6.26 mm)
+    fade = 0.35                   # s fade in / out of a face's highlights
+    colour = "#ff7a1a"            # the app's orange highlight (scene/Appearance.js ACTIVE_COLOR)
+    min_bend = 40.0               # mm: shorter non-planar strips (holes, notches) are not bends

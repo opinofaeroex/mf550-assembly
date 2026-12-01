@@ -69,8 +69,9 @@ public/js/main.js                appearance (hidden / active / ghost), floor sha
 | `tracks.parts[]` | `{node, axis, pivot, keys:[[t, Tx,Ty,Tz, qx,qy,qz,qw, angle, ease]], hold?, kit?}` | Rigid **delta** on the CAD pose: `D = Tr(T)·R(q)·Tr(P)·Rot(axis, angle)·Tr(−P)`. The **last key is identity**, so every motion ends exactly at the CAD position. |
 | `tracks.tools[]` | `{tool, keys:[[t, pos(3), quat(4)]], sub:{channel:[[t, value, ease]]}, socketScale, socketAF, bit, jaw}` | Pose of the tool's **working frame** (origin = working point, +Y into the tool). `sub` drives moving tool components: `trigger`, `nose`, `knob`, `plate`, `jaw`. |
 | `tracks.fx[]` | `bead`, `line`, `mandrels`, `decal`, `spinArrow`; *v2.2:* `gasket`, `cable`, `dims`, `airflow` | Effects with their own timing (grow / draw / show / pull / press / `t:[t0,t1]`). *v2.2:* `attach` (node id) = the effect follows that part's rigid motion; `kit` = also shown in the components view; `group` = a later step's group supersedes the earlier one (motor leads). |
-| `camera` | `{dir, xray, underside, wide, close, shots:[[t, tx,ty,tz, dx,dy,dz, radius]], shotKinds, shotBlocked, shotInside}` | Authored hints and the build-time camera shots (model frame, metres). |
+| `camera` | `{dir, xray, underside, wide, close, shots:[[t, tx,ty,tz, dx,dy,dz, radius, glide?]], shotKinds, shotBlocked, shotInside}` | Authored hints and the build-time camera shots (model frame, metres). *v2.6:* `glide` = 1: the move to that shot spans the whole interval since the previous one (slow orbit); `inspect` = timed highlight windows `[{t:[t0,t1], parts}]`; `callout: "fixed"` = step label anchored on screen. |
 | `checks[]` | `{what, samples, clear, collisions}` | Every collision check of the step (shown in the engineering report). |
+| *v2.6* `action`, `speechCues` | `"Install the … ."`, `[[sentence prefix, t]]` | The step's call to action (right-hand step list); narration sync cues (the sentence starts at step time t, § 7 F1). |
 | `hardware[]`, `tools[]`, `flags[]` | | Hardware lines with measured sizes and status; tools used; open engineering items (not shown to the operator, see § 7). |
 
 The parts tutorial (69 steps, `scene/Sequencer.js`, `scene/Explode.js`, `scene/CameraController.js`) is a separate,
@@ -290,6 +291,8 @@ Every segment of the resulting track is collision-checked (§ 4).
 | *v2.4* **Push-button terminals** (SQUICH) | Buttons are separate parts, staged lifted (`SQUICH.lift`, flagged) and pressed down (`press_dur`) right after their conductor is in; an unused terminal is closed empty. |
 | *v2.5* **Removal** (`remove(names, path, dur, label)`) | An installed group taken out again (Fibre Bed Filter after the electrical test): from its CAD pose along a path of eased legs (lift, carry, set down), collision-checked against the unit with the group taken out of the collision world; node field `removed` hides it in later positions and in the overview. Parts that are never fitted (packed separately) are `Unit.loose` with an explicit components-view position. |
 | *v2.5* **Gauge pointer** (`needle(...)`, fx group `gauge-needle`) | A pointer the CAD gauge does not have, attached to the gauge; a later step re-emits the group (rest at zero, reading with small fluctuations inside the green band of the level sticker). Motor-driven readings only while the motor turns (`spin(run_on=…)`, whole extra turns). |
+| *v2.6* **Inspection orbit** (`inspect(start, faces, end)`, fx `inspect`) | A visual check of a whole part: the camera glides face to face (`glide` shots, 90° each) and stops while the voice says what to check there; the face's bends (`unitlib.bend_lines`: bend lines found in the CAD mesh) are drawn as orange tubes and its rivets get rings plus the part highlight (`camera.inspect`); the part itself keeps its normal look. |
+| *v2.6* **Fasteners started together** (`fastener(..., shot=False)` + one `_shot`) | Several fasteners far apart (corners of the impeller guard) are started by hand in one view of the whole part instead of one close-up each (no corner-to-corner camera jumps); the drill then visits each one with its own tool shots. |
 | *v2.5* **Workshop storage** (`storage(...)`, fx `storage`) | Presentation surroundings under a static stage root (never moved, never part of the product) and stored copies of the finished unit (one `InstancedMesh` per material, interior parts and small fasteners left out, fewer copies on the Raspberry Pi profiles); the unit itself is carried by a rigid offset of the whole model (parts, effects, tools) that every position change resets. |
 | *v2.4* **Bead outside a neighbour** (`bead_path(away=…, rel=(part,))`) | The nozzle leans away from a point (`CAULKING.lean_away`) and the dispenser is checked *relative to* a part that moves with the bead (`rel`) — e.g. the door silicone outside the Door Frame. Corner rounding small enough (`corner=2`) to keep the bead clear of a square corner. |
 
@@ -383,6 +386,15 @@ installed as one module in their own step (tested).
 - **Steps tab:** grouped by phase.
 - *v2.4* **Concise texts and units.** Short imperative sentences; inch sizes as fractions (1/4 in, 3/8 in,
   1/2 in, 1.5 in), metric only where the size is not an inch size; the spoken text says the words ("half an inch").
+- *v2.6* **Call to action.** Every step has one imperative line (`STEP_ACTIONS` in `steps_unit.py`, ≤ 100 characters)
+  shown under its title in the step list: the main action and the requirement not to miss (size, count, orientation).
+  The card and the voice give the full instruction.
+- *v2.6* **Voice and picture in step.** Where the picture must wait for the voice (inspection faces, labels to read),
+  `s.cue(prefix, t)` makes that sentence start at step time t (the recording's pause before it is lengthened) and
+  the view stays until the sentence has been spoken (measured sentence length + `STEP.speech_tail`). Labels the
+  operator must read stay in view at least `LABEL.read_hold`.
+- *v2.6* **Step label.** It points at the step's parts; while those parts move fast (the spinning impeller) it is
+  anchored on screen instead (`camera.callout = "fixed"`).
 - *v2.4* **Natural voice.** Unit-tutorial texts are recorded with `npm run narration` (keys `unit-overview`,
   `unit-kit`, `unit-step-NN`); `npm run unit:build` prints a NOTE while a recording is missing or stale. Re-record
   before publishing a text change; add mispronounced words to `tools/narration/lexicon.json`.
@@ -436,7 +448,7 @@ change as done until it passes.
        rebuilt (byte-identical when nothing changed).
    - The STEP files are needed only for a new CAD revision or new tools: `docs/unit-tutorial.md` § 2 lists the
      regeneration chain (convert, analyse, build tools, rectify decals, build).
-2. **Run the automated tests:** `npm test` runs 180 checks (v2.5): sections [1]–[13] on the parts tutorial and [14] on
+2. **Run the automated tests:** `npm test` runs 187 checks (v2.6): sections [1]–[13] on the parts tutorial and [14] on
    the unit tutorial, including every v2.1 rule. `ONLY=unit npm test` runs section [14] alone. Add checks for
    new rules.
 3. **Do the visual review:**
@@ -488,7 +500,7 @@ Step API (`build_unit.py`, class `Step`):
 | Parts | `place`, `fastener` (`bolt` / `screw` / `nut` / `washer` / `rivet` / `clip`), `drive_with_hand`, `show`, `spin`; *v2.2:* `stage`, `kit`, `Unit.bench_begin` / `bench_end`; *v2.3:* `bench_begin(names, offset, rot, pivot)` (rotated bench work, e.g. a plate turned over) |
 | Tools | `drill`, `rivet`, `wrench`, `bead`, `mark`; *v2.2:* `bead_path`, `ratchet`, `crimp`, `tap`, `release_wrench`; *v2.3:* `ratchet(..., tool="torquewrench", depth=)`, `bead_helix` (sealant wound on a thread) |
 | Effects | `decal`; *v2.2:* `sticker`, `gasket`, `dims`, motor leads (`leads_begin`, `lead_keys`, `crimp`, `leads_fx`, `check_leads`); *v2.3:* `prop` (worktable, shown only while used), `ziptie` (wrap → tight → tail cut, attached), `cable` (jacket with `rigid` / `base` / `morph` / `trim` / `growFrom`; leads with `core` slug and `twist`), `gasket(width=, thickness=, closed=False)` tape strips |
-| Step meta *(v2.3)* | `camera.highlight = "soft"` (labels on the active part stay readable), `camera.callout = "outside"` (step label beside the model), `meta["check"] = dict(icon="listen", text=…)` (operator check line with an icon in the step card) |
+| Step meta *(v2.3)* | `camera.highlight = "soft"` (labels on the active part stay readable), `camera.callout = "outside"` (step label beside the model), `meta["check"] = dict(icon="listen", text=…)` (operator check line with an icon in the step card); *v2.6:* `camera.callout = "fixed"`, `cue(prefix, t)`, `inspect(start, faces, end)` |
 | Pacing and focus | `wait`, and the `focus` attribute (parts the step's camera frames when it has no motion of its own) |
 | Records | `hw`, `flag` |
 
@@ -534,6 +546,7 @@ nothing (byte-identical build output, identical scene fingerprints).
 | `CAULKING` | Segments, approach, nozzle tilt, knob / plunger. |
 | `MARK` | Approach, segment timing, line width and colour. |
 | `CAMERA` | Minimum radii per shot kind, candidate grid, scoring weights, line-of-sight and inside tests, merge window, overview / result framing. |
+| *v2.6* `INSPECT`, `LABEL.read_hold`, `STEP.speech_tail`, `PINS.rise_ref` | Inspection orbit: face framing radius 400 mm, glide 1.6 s, minimum dwell 2.4 s, cue / highlight timing, bend tube r 4 mm, rivet ring r 6.6 mm, colour; label read hold 3.8 s; 0.2 s after a cued sentence; terminal numbers 15 mm above the wire face in the step-16 reference view. Runtime: `INSPECT` (opacity, ring tube, pulse). |
 | *v2.5* `FERRULE.collar_share / collar_colour`, `PINS.lead / hold / gap` | Insulated ferrules (blue collar, half the length); terminal numbers one at a time. Runtime (`standards.js`): `CABLE.collar`, `MARKER_STYLE`, `NEEDLE`, `STORAGE` (rack colours, copies and part-size threshold per profile). |
 | *v2.4* `STRIP.conductor_len / cut_len`, `STRIPPER`, `DRIVER`, `SQUICH`, `PINS`, `CAMERA.min_radius.macro`, `CAULKING.lean_away` | Jacket cutback 38.1 mm (1.5 in), factory end 5 mm (flagged); stripper jaw opening and timings; screwdriver approach, turns, s/turn and shot radius; button lift 2.5 mm (flagged) and press time; terminal-number text height and offsets; 34 mm macro shots (insert wiring); nozzle lean away from a neighbour. Faster `CRIMP` timings. |
 | *v2.3* `ZIPTIE`, `STRIP`, `SPLICE`, `GASKET.tape_w / tape_t`, `SEALANT.gasket_d / joint_d` | Cable tie band / head / tail; outer jacket Ø and colour, conductor and strip lengths (0.50 in), core Ø and colour, slug slide, twist turns; splice sleeve; door gasket tape section (1 in × .187 in); silicone bead sizes. |

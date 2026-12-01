@@ -70,9 +70,13 @@ export class BomPanel extends EventTarget {
       this.model.steps.forEach((s, i) => {
         if (s.phase !== phase) { phase = s.phase; items.push(`<li class="phase-head" aria-hidden="true">Phase ${s.phase} · ${esc(s.phaseTitle)}</li>`); }
         const hw = (s.hardware || []).filter((h) => h.name).map((h) => `${h.qty}× ${esc(h.name)}`).join(', ');
+        // v2.6: the general call to action (s.action) under the title, then the hardware and tools of the step
+        const tools = s.tools && s.tools.length ? s.tools.map((t) => esc(t.label.split(' (')[0])).join(', ') : '';
+        const detail = [hw, tools].filter(Boolean).join(' · ');
         items.push(`<li data-step="${i}"><span class="sn">${String(i + 1).padStart(2, '0')}</span><span class="st">${esc(s.title)}`
-          + `<span class="ss">${hw || esc(s.text.split('. ')[0])}${s.tools && s.tools.length ? ' · ' + s.tools.map((t) => esc(t.label.split(' (')[0])).join(', ') : ''}`
-          + '</span></span></li>');
+          + `<span class="sa">${esc(s.action || s.text.split('. ')[0])}</span>`
+          + (detail ? `<span class="ss">${detail}</span>` : '')
+          + '</span></li>');
       });
       this.els.stepsList.innerHTML = items.join('');
       this.stepEls = [...this.els.stepsList.querySelectorAll('li[data-step]')];

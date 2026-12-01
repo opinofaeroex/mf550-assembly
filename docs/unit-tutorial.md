@@ -1,4 +1,4 @@
-# Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2, v2.3, v2.4 and v2.5)
+# Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2, v2.3, v2.4, v2.5 and v2.6)
 
 The v2.0 tutorial shows how the **complete Mist-Fit 550 unit** is installed, starting from the assembled and
 painted main body. Since v2.5 it covers 40 steps in 9 phases (ending with the unit in workshop storage), with tool operations, sealants, gaskets, wiring,
@@ -8,6 +8,53 @@ switch (*Unit installation · Parts assembly*) or `?tutorial=parts` opens it.
 
 Engineering data, open items and validation results: **[unit-engineering-report.md](unit-engineering-report.md)**.
 Rules every future change must follow: **[ANIMATION_AND_INTERACTION_STANDARDS.md](ANIMATION_AND_INTERACTION_STANDARDS.md)**.
+
+## v2.6 — targeted inspection and assembly improvements
+
+Same pipeline and data format; new optional fields (`step.action`, `step.speechCues`, `camera.inspect`, `camera.callout =
+"fixed"`, a 9th shot element *glide*), one new fx type (`inspect`), all backwards compatible. Compared step by step with
+`main`: only steps 1, 16, 17, 18 and 37 change (39 and 40 only list the four new screws in their focus); every step gains
+its call to action.
+
+**CAD (`merge_cad.py`, `cad_extras.py`).** Four copies of the same machine screw prototype (*Self-Tapping Pan Head Screw
+(10)*, the bellmouth screws' model) are added as *Impeller Guard Machine Screw* … (3), turned head up, head bearing face
+on the guard's top face (y 118.25) at its four corner holes (Ø4.76 mm, circle fit on the CAD mesh, `GUARD_HOLES`). The
+Filter Base has a corner tab under each of them with a coaxial Ø3.45 mm pilot hole: the screws thread into the tabs.
+231 parts (228 fitted, 3 packed separately).
+
+| Step | Operation | What changed |
+|---|---|---|
+| 1 | Inspect the main body | Inspection orbit (`Step.inspect`): opening three-quarter view, then the camera glides (`glide` shots, the move spans the whole interval) to the +z side, the back, the −z side and the front, 90° each, and closes on the opening view. At each face its **bends** (bend lines of the Unit Body / Back Panel found in the CAD meshes, `unitlib.bend_lines`: the long non-planar strips, inner and outer surface merged) are drawn as orange tubes and its **rivets** get an orange ring and the part highlight (`camera.inspect` windows); the body itself is no longer tinted. The face's sentence starts as the camera arrives and the camera stays until it has been spoken. 28.6 s. |
+| 16 | Wire the insert | Terminals 4, 5 and 6 in one steady view after the *perspectiveElectricalConnector* reference (`STEP16_REF_VIEW` (0.75, 0.5, 0.433): front row towards the camera, PE end on the left, terminal 6 on the right; found by rendering candidate views against the image); their numbers stand upright facing that view (`PINS.rise_ref`). Terminals 1–3 keep the top view; wiring and positions unchanged. |
+| 17 | Hood over the insert | Each label stays in view until its sentence has been spoken (`LABEL.read_hold`, or longer for the measured sentence); the voice now says what each label says (WARNING: high voltage, do not disconnect the plug while the machine is on; voltage label: prewired for 230 V, three phase, 60 Hz). 30.8 s. |
+| 18 | Impeller guard | Guard lowered onto the corner tabs and aligned, the four screws started by hand in one view of the whole guard (`fastener(shot=False)`), then the drill (placeholder hex bit, as in step 19) approaches, engages and tightens each one with the rotation arrow, hopping from corner to corner. 4 insertion + 4 drill + 1 drill-path checks, all clear. |
+| 37 | Electrical verification | The step label is anchored on screen (`camera.callout = "fixed"`, `Callout.js`): no leader to the spinning impeller; the motor animation is unchanged. |
+| all | Step list | `STEP_ACTIONS`: one imperative line per step under its title in the right-hand list, then the hardware and tools as before. |
+
+**Narration sync (`Step.cue`, `tools/narration`).** `s.cue(prefix, t)` records that the sentence starting with `prefix`
+must begin at step time `t`; `export-script.mjs` passes the cues and the app's start delay (0.15 s); `generate.py`
+lengthens the pause before that sentence so the recording reaches it then (a warning if the voice is already late) and
+stores `cueStarts` = [prefix, start, end] in the manifest. Steps 1 and 17 use cues; 3 recordings re-recorded; the 4
+recordings of the v2.4 step names that v2.5 left in the repository are removed.
+
+**Runtime.** `UnitCamera`: glide shots. `UnitRig`: fx `inspect` (merged tubes + rings per face, fade and a gentle
+pulse, `INSPECT` in `standards.js`). `main.js`: `#inspectPhase()` re-applies the highlight when the face changes.
+`Callout.js`: `place = 'fixed'`. `BomPanel.js`: `.sa` call-to-action line.
+
+**Regeneration (v2.6).** As v2.5, with `/tmp/cad6` and `/tmp/unit6`:
+
+```bash
+python3 pipeline/unit/merge_cad.py MF-550-210-B_GROUPED_ASSEMBLY_03.step MF-550-210-B_GROUPED_ASSEMBLY.step \
+        Electrical_Connector_cshm_06.step /tmp/cad6/MF-550-210-B_GROUPED_ASSEMBLY.step TMAV-06-L25_M20-Gland_Assembly.stp
+python3 pipeline/convert_step.py /tmp/cad6/MF-550-210-B_GROUPED_ASSEMBLY.step --out /tmp/unit6
+cp /tmp/unit6/MF-550-210-B_GROUPED_ASSEMBLY.glb public/assets/unit/
+python3 pipeline/unit/analyse_unit.py /tmp/cad6/MF-550-210-B_GROUPED_ASSEMBLY.step --keep
+python3 pipeline/unit/build_unit.py /tmp/unit6/assembly.json      # then npm run unit:build
+npm run narration
+```
+
+**Validation.** `npm run unit:build`: 40 steps, 189 checks, 187 clear (the 2 flagged CAD items unchanged since v2.2);
+deterministic. `npm test`: see the PR. Review frames of every changed step inspected.
 
 ## v2.5 — targeted assembly improvements
 

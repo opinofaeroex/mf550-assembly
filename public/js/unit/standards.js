@@ -129,5 +129,12 @@ export const STORAGE = Object.freeze({
   perProfile: Object.freeze({ balanced: Object.freeze({ copies: 3, minPartRadius: 0.02 }), low: Object.freeze({ copies: 2, minPartRadius: 0.03 }) }),
 });
 
+/** v2.6 step-1 inspection (fx 'inspect'): orange tubes on the bend lines and rings round the rivet heads of the face in view. */
+export const INSPECT = Object.freeze({
+  opacity: 0.92,
+  ringTube: 0.0013,          // m: ring thickness (the ring radius comes from the build, standards.py INSPECT.ring_r)
+  pulseHz: 0.9, pulse: 0.18, // gentle brightness pulse while a face is inspected
+});
+
 /** Door gasket (fx 'gasket'): closed-cell foam, matte. */
 export const GASKET = Object.freeze({ roughness: 0.95 });

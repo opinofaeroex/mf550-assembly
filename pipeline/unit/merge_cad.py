@@ -32,6 +32,7 @@ v2.4 (engineering): the supplied manufacturer models replace the approximations 
   * two data tag rivets: copies of the CAD's back panel closed-end rivet geometry in the tag holes
   * the six bellmouth nuts and the two back panel screws at the data tag holes are removed (cad_extras.EXCLUDED)
 v2.5: the six bellmouth hex flange bolts are replaced by copies of the step-21 machine screw (add_bellmouth_screws)
+v2.6: four copies of the same screw secure the impeller guard at its corner holes (add_guard_screws)
 
 Usage:
   python3 pipeline/unit/merge_cad.py _03.step OLD.step Electrical_Connector_cshm_06.step OUT.step TMAV-06-L25_M20-Gland_Assembly.stp
@@ -68,7 +69,7 @@ CONNECTOR_NAME = "CSHM 06 Connector Insert"
 import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from cad_extras import (BUTTON_NAMES, BUTTON_RGB, CONNECTOR_RGB, DATA_TAG, HOOD, L_CONNECTOR_PARTS, L_CONNECTOR_RGB,  # noqa: E402
-                        BACK_FACE_X, BM_BOLT_BEARINGS, BM_BOLT_SLOTS, BM_SCREW_SOURCE, BM_SCREWS, BM_SOURCE_BEARING, EXCLUDED, HOOD_PARTS, TAG_RIVET_SOURCE, TAG_RIVETS, TERMINALS,
+                        BACK_FACE_X, BM_BOLT_BEARINGS, BM_BOLT_SLOTS, BM_SCREW_SOURCE, BM_SCREWS, BM_SOURCE_BEARING, EXCLUDED, GUARD_HOLES, GUARD_SCREWS, GUARD_TOP_Y, HOOD_PARTS, TAG_RIVET_SOURCE, TAG_RIVETS, TERMINALS,
                         hood_matrix, insert_matrix)
 
 
@@ -250,6 +251,26 @@ def add_bellmouth_screws(st, root):
         print(f"{nm}: copy of {BM_SCREW_SOURCE} at {slot} (bearing face y {BM_BOLT_BEARINGS[slot][1]:.3f})")
 
 
+def add_guard_screws(st, root):
+    """v2.6: four copies of the same machine screw prototype in the impeller guard's corner holes — turned over (the
+    prototype stands head down), head's bearing face on the guard's top face, shank down into the Filter Base tab."""
+    inst = [(k, ref) for k, _, ref in instances_of(st, BM_SCREW_SOURCE)]
+    assert len(inst) == 1, BM_SCREW_SOURCE
+    k, proto = inst[0]
+    L = XCAFDoc_ShapeTool.GetLocation_s(k)
+    rgb = proto_rgb(st, proto)
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+    from OCP.gp import gp_Ax1
+    src = gp_Pnt(*BM_SOURCE_BEARING)
+    for nm, (x, z) in zip(GUARD_SCREWS, GUARD_HOLES):
+        F = gp_Trsf(); F.SetRotation(gp_Ax1(src, gp_Dir(1, 0, 0)), np.pi)          # head up, shank pointing down (-y)
+        S = gp_Trsf(); S.SetTranslation(src, gp_Pnt(x, GUARD_TOP_Y, z))
+        shape = BRepBuilderAPI_Copy(XCAFDoc_ShapeTool.GetShape_s(proto)).Shape()
+        loc = TopLoc_Location(S).Multiplied(TopLoc_Location(F)).Multiplied(L)
+        add_top_part(st, CT[0], root, shape, nm, rgb, loc.Transformation())
+        print(f"{nm}: copy of {BM_SCREW_SOURCE} turned over at x {x:.3f}, z {z:.3f} (bearing face y {GUARD_TOP_Y:.2f})")
+
+
 def main():
     p03, pold, pconn, out, phood = sys.argv[1:6]
     doc, st = read_doc(p03)
@@ -291,6 +312,7 @@ def main():
     add_top_part(st, ct, root, data_tag_solid(), DATA_TAG["name"], DATA_TAG["rgb"])
     CT[0] = ct; add_tag_rivets(st, root)
     add_bellmouth_screws(st, root)
+    add_guard_screws(st, root)                 # v2.6
     # 4. v2.4: CAD parts the real unit does not have (engineering) — removed from the merged model
     for pn in sorted(EXCLUDED):
         inst = instances_of(st, pn)

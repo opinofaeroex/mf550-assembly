@@ -144,7 +144,7 @@ class App {
 
     viewer.onUpdate.push((dt) => {
       this.seq.update(dt);
-      if (this.unit) this.#xrayPhase();
+      if (this.unit) { this.#xrayPhase(); this.#inspectPhase(); }
       if (!S.calloutsOnRender) this.#updateCallouts();
     });
     if (S.calloutsOnRender) viewer.onRender.push(() => this.#updateCallouts());   // callouts follow drawn frames
@@ -656,7 +656,13 @@ class App {
     const after = !!(cam && cam.xrayUntil !== undefined && seq.t >= cam.xrayUntil);
     const xray = !!(cam && cam.xray && !after);
     this.xrayOn = xray;
-    const active = seq.isStep ? (after ? new Set() : this.activeParts[pos]) : null;
+    let active = seq.isStep ? (after ? new Set() : this.activeParts[pos]) : null;
+    // v2.6: inspection step — only the rivets of the face in view are highlighted (camera.inspect windows), the body stays plain
+    this.inspectWin = -1;
+    if (cam && cam.inspect) {
+      this.inspectWin = cam.inspect.findIndex((w) => seq.t >= w.t[0] && seq.t <= w.t[1]);
+      active = new Set(this.inspectWin >= 0 ? cam.inspect[this.inspectWin].parts : []);
+    }
     const soft = seq.isStep && model.steps[pos].camera && model.steps[pos].camera.highlight === 'soft';   // v2.3
     const sel = this.selection ? this.selection.partSet : null;
     if (this.rig) this.rig.setDecalAlpha(xray && this.opts.ghost ? XRAY.decalAlpha : 1);
@@ -678,6 +684,16 @@ class App {
       }
       this.appearance.set(id, st);
     }
+  }
+
+  /** v2.6: re-apply the appearance when the inspection moves on to the next face (camera.inspect). */
+  #inspectPhase() {
+    const { seq, model } = this;
+    if (!seq.isStep) return;
+    const cam = model.steps[seq.pos].camera;
+    if (!cam || !cam.inspect) return;
+    const w = cam.inspect.findIndex((x) => seq.t >= x.t[0] && seq.t <= x.t[1]);
+    if (w !== this.inspectWin) { this.#refreshUnitAppearance(); this.viewer.requestRender(); }
   }
 
   /** v2.5: re-apply the appearance when a step's timed x-ray phase starts or ends (camera.xrayUntil). */
