@@ -97,6 +97,13 @@ BM_SOURCE_BEARING = (-360.331, -117.539 + 3.002, 76.2)
 BM_BOLT_BEARINGS = {"Hex Flange Bolt (7)": (-47.078, -123.161 + 7.124, 0.0), "Hex Flange Bolt (8)": (-111.828, -123.161 + 7.124, -112.15),
                     "Hex Flange Bolt (9)": (-111.828, -123.161 + 7.124, 112.15), "Hex Flange Bolt (11)": (-241.328, -123.161 + 7.124, -112.15),
                     "Hex Flange Bolt (12)": (-306.078, -123.161 + 7.124, 0.0), "Hex Flange Bolt (13)": (-241.328, -123.161 + 7.124, 112.15)}
+# v2.6 (engineering): the impeller guard is secured with four machine screws at its corners — the same screw model
+# (copies of BM_SCREW_SOURCE), driven from above through the guard's corner holes (Ø4.76 mm clearance) into the
+# Filter Base corner tabs under them (Ø3.45 mm pilot holes, coaxial in the CAD), head on the guard (top face y 118.25).
+# Hole centres measured on the CAD meshes (circle fit of the hole walls of both parts).
+GUARD_SCREWS = tuple("Impeller Guard Machine Screw" + ("" if k == 0 else f" ({k})") for k in range(4))
+GUARD_TOP_Y = 118.25
+GUARD_HOLES = ((-54.340, 150.812), (-54.340, -150.812), (-324.215, -150.812), (-324.215, 150.812))   # (x, z), front first
 TAG_RIVET_SOURCE = "Closed-End Rivet (22)"                # a back panel rivet: its geometry is copied
 TAG_RIVETS = ("Data Tag Rivet", "Data Tag Rivet (1)")      # at DATA_TAG["holes"][0], [1]
 BUTTON_NAMES = {t: f"Actuator Button {t}" for t in TERMINALS}

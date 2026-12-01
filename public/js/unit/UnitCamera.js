@@ -9,7 +9,8 @@ import { CAMERA_FOLLOW } from './standards.js';
  * camera toggle, the "paused — Refocus" chip and AR hand-off work unchanged.
  *
  * v2.1 — every step carries build-time camera SHOTS (pipeline/unit/build_unit.py):
- *   camera.shots = [[t, tx,ty,tz, dx,dy,dz, radius], …]   (model frame, metres)
+ *   camera.shots = [[t, tx,ty,tz, dx,dy,dz, radius, glide?], …]   (model frame, metres; v2.6 glide = 1: a slow
+ *   move over the whole interval since the previous shot — the step-1 inspection orbit)
  * chosen per operation from the CAD: an overview of the step (components + where they go),
  * the approach / close-up of each fastener with its tool, and a wider result view. Directions
  * are scored for a clear line of sight (collision-checked), the insertion axis seen from the
@@ -86,6 +87,7 @@ export class UnitCamera extends EventTarget {
         target: root.localToWorld(new THREE.Vector3(r[1], r[2], r[3])),
         dir: new THREE.Vector3(r[4], r[5], r[6]).applyQuaternion(q).normalize(),
         radius: r[7] * sc,
+        glide: r[8] === 1,               // v2.6: the move to this shot spans the whole interval (inspection orbit)
       }));
     }
     this.shotCache.set(pos, out);
@@ -102,7 +104,7 @@ export class UnitCamera extends EventTarget {
     let u = 0;
     if (b !== a) {
       // move towards the next shot during the last part of the interval (at most 0.9 s)
-      const lead = Math.min(CAMERA_FOLLOW.maxLead, (b.t - a.t) * CAMERA_FOLLOW.leadShare);
+      const lead = b.glide ? b.t - a.t : Math.min(CAMERA_FOLLOW.maxLead, (b.t - a.t) * CAMERA_FOLLOW.leadShare);
       u = smooth(Math.max(0, Math.min(1, (t - (b.t - lead)) / Math.max(1e-6, lead))));
     }
     const target = a.target.clone().lerp(b.target, u);

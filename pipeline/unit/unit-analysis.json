@@ -10596,6 +10596,222 @@
    "contacts": [
     "Impeller Inlet Bellmouth"
    ]
+  },
+  "Impeller Guard Machine Screw": {
+   "name": "Impeller Guard Machine Screw",
+   "group": null,
+   "bbox": [
+    -58.844,
+    108.725,
+    146.308,
+    -49.836,
+    121.252,
+    155.316
+   ],
+   "centre": [
+    -54.34,
+    114.988,
+    150.812
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "head": [
+    -54.34,
+    121.252,
+    150.812
+   ],
+   "tip": [
+    -54.34,
+    108.725,
+    150.812
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Filter Base",
+    "Impeller Guard"
+   ]
+  },
+  "Impeller Guard Machine Screw (1)": {
+   "name": "Impeller Guard Machine Screw (1)",
+   "group": null,
+   "bbox": [
+    -58.844,
+    108.725,
+    -155.316,
+    -49.836,
+    121.252,
+    -146.308
+   ],
+   "centre": [
+    -54.34,
+    114.988,
+    -150.812
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "head": [
+    -54.34,
+    121.252,
+    -150.812
+   ],
+   "tip": [
+    -54.34,
+    108.725,
+    -150.812
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Filter Base",
+    "Impeller Guard"
+   ]
+  },
+  "Impeller Guard Machine Screw (2)": {
+   "name": "Impeller Guard Machine Screw (2)",
+   "group": null,
+   "bbox": [
+    -328.719,
+    108.725,
+    -155.316,
+    -319.711,
+    121.252,
+    -146.308
+   ],
+   "centre": [
+    -324.215,
+    114.988,
+    -150.812
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "head": [
+    -324.215,
+    121.252,
+    -150.812
+   ],
+   "tip": [
+    -324.215,
+    108.725,
+    -150.812
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Filter Base",
+    "Impeller Guard"
+   ]
+  },
+  "Impeller Guard Machine Screw (3)": {
+   "name": "Impeller Guard Machine Screw (3)",
+   "group": null,
+   "bbox": [
+    -328.719,
+    108.725,
+    146.308,
+    -319.711,
+    121.252,
+    155.316
+   ],
+   "centre": [
+    -324.215,
+    114.988,
+    150.812
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "head": [
+    -324.215,
+    121.252,
+    150.812
+   ],
+   "tip": [
+    -324.215,
+    108.725,
+    150.812
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Filter Base",
+    "Impeller Guard"
+   ]
   }
  }
 }

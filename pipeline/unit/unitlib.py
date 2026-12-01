@@ -150,3 +150,38 @@ class World:
 def tool_mesh(cache: Path, tool: str):
     z = np.load(cache / f"tool_{tool}.npz")
     return trimesh.Trimesh(z["V"].astype(float), z["F"], process=False)
+
+
+def bend_lines(mesh, min_len=40.0, min_tri=20.0, merge=1.6):
+    """v2.6: bend lines of a sheet-metal part (mm): the long, thin non-planar strips of its mesh (bend surfaces, each
+    one a cylinder about a principal axis) — triangles whose normal turns about an axis and that run >= min_tri along
+    it, grouped per line, collinear pieces joined; the inner and outer surfaces of one bend (< merge mm apart) give one
+    line. Returns [(p0, p1)] — holes, notches and short strips (< min_len) are left out."""
+    V, F = np.asarray(mesh.vertices, float), np.asarray(mesh.faces)
+    v0, v1, v2 = V[F[:, 0]], V[F[:, 1]], V[F[:, 2]]
+    n = np.cross(v1 - v0, v2 - v0); a = np.linalg.norm(n, axis=1); ok = a > 1e-9; n[ok] /= a[ok, None]
+    lo = np.minimum(np.minimum(v0, v1), v2); hi = np.maximum(np.maximum(v0, v1), v2)
+    groups = {}
+    for k in range(3):
+        o = [j for j in range(3) if j != k]
+        sel = ok & (np.abs(n[:, k]) < 0.05) & (np.abs(n[:, o]).max(1) < 0.995) & (hi[:, k] - lo[:, k] >= min_tri)
+        for i in np.nonzero(sel)[0]:
+            c = (lo[i] + hi[i]) / 2
+            groups.setdefault((k, round(c[o[0]] / merge), round(c[o[1]] / merge)), []).append((lo[i, k], hi[i, k], c[o[0]], c[o[1]]))
+    lines = []
+    for (k, _, _), segs in sorted(groups.items()):
+        o = [j for j in range(3) if j != k]; segs.sort(); cur = None
+        for s0, s1, c0, c1 in segs + [(None, None, None, None)]:
+            if s0 is not None and cur and s0 <= cur[1] + 1.0: cur[1] = max(cur[1], s1); cur[2].append((c0, c1)); continue
+            if cur and cur[1] - cur[0] >= min_len:
+                c = np.mean(cur[2], axis=0); p0 = np.zeros(3); p1 = np.zeros(3); p0[k], p1[k] = cur[0], cur[1]; p0[o] = c; p1[o] = c
+                lines.append((k, p0, p1))
+            cur = [s0, s1, [(c0, c1)]] if s0 is not None else None
+    out = []                                          # one line per bend (inner + outer surface of the sheet)
+    for k, p0, p1 in lines:
+        for q in out:
+            if q[0] == k and np.linalg.norm((q[1] - p0)[[j for j in range(3) if j != k]]) < 2.0 and min(p1[k], q[2][k]) - max(p0[k], q[1][k]) > 0:
+                o = [j for j in range(3) if j != k]; mid = (q[1][o] + p0[o]) / 2
+                q[1][k] = min(q[1][k], p0[k]); q[2][k] = max(q[2][k], p1[k]); q[1][o] = mid; q[2][o] = mid; break
+        else: out.append([k, p0.copy(), p1.copy()])
+    return [(tuple(round(float(v), 2) for v in q[1]), tuple(round(float(v), 2) for v in q[2])) for q in out]

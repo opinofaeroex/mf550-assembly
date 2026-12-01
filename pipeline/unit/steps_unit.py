@@ -22,7 +22,7 @@ import math
 
 import numpy as np
 
-from unitlib import delta_matrix, ID_Q, unit
+from unitlib import bend_lines, delta_matrix, ID_Q, unit
 import standards as S
 
 FRONT, BACK, TOP = (1, 0, 0), (-1, 0, 0), (0, 1, 0)
@@ -39,9 +39,17 @@ ARROW_STICKER = dict(centre=(-112.7, -2.3), w=26.0, h=77.0)
 # v2.4 connector labels (StickerPlug1 / StickerPlug2, extract_labels.py --v24): on the flat parts of the hood's broad faces
 # (model y = hood z - 203.5). The WARNING label 44 x 23 mm on the outer face; the 230/3/60 label (100 x 32 mm, text along
 # the connector axis) scaled evenly by 0.62 to the 62 mm flat height of the panel-side face (engineering v2.4)
+# v2.6: perspectiveElectricalConnector reference — terminals 4, 5 and 6 are wired in this view (front row towards the
+# camera, PE end on the left, terminal 6 on the right; about 30 deg round from the model's +x, 30 deg above the insert)
+REF_PINS = ("4", "5", "6")
+STEP16_REF_VIEW = (0.75, 0.5, 0.433)
+STEP16_REF_TARGET = (57.3, 28.68, 4.0)          # insert frame (mm): centre of the insert, below the wire face
+STEP16_REF_RADIUS = 46.0
 STEP17_VIEW = (-0.5, -1.0, 0.06)   # v2.5: CameraViewStep17 — from below the insert, slightly out from the back panel
-PLUG_LABELS = {"plug-warning": dict(side=-1, y=-203.5 + 20.0, up=(0, 1, 0), w=44.0, h=23.0),
-               "plug-prewired": dict(side=1, y=-203.5 + 35.0, up=(0, 0, 1), w=62.0, h=32.0 * 0.62)}
+PLUG_LABELS = {"plug-warning": dict(side=-1, y=-203.5 + 20.0, up=(0, 1, 0), w=44.0, h=23.0,
+                                    cue="Apply the WARNING label", words=6.12),          # v2.6: spoken sentence, measured length (s)
+               "plug-prewired": dict(side=1, y=-203.5 + 35.0, up=(0, 0, 1), w=62.0, h=32.0 * 0.62,
+                                     cue="Then apply the voltage label", words=7.04)}
 
 
 def worktable(y_top, z_c, x_c=-176.6, half=(260.0, 210.0), floor=-316.8):
@@ -392,6 +400,86 @@ def airflow_paths(mp):
     return out
 
 
+# v2.6: general call to action per step (shown under the title in the step list) — the main action in one short line, with the
+# requirement the operator must not miss (size, orientation, count); the step card and the voice give the full instruction
+STEP_ACTIONS = {
+    "Inspect the main body": "Inspect the main body bends and rivet installations from every side.",
+    "Install the base clip nuts": "Snap the eight clip nuts onto the base flange holes, threaded side out.",
+    "Seal and fit the L-connector": "Seal the L-connector thread with HT200 and push it through the cable entry hole, outlet down.",
+    "Tighten the L-connector locknut": "Tighten the L-connector locknut from inside with the ratchet, outlet pointing down.",
+    "Set the motorized impeller on the worktable": "Set the motorized impeller on the worktable, inlet down. Do not take it apart.",
+    "Install the motorized impeller in the motor mounting bracket": "Fit the bracket on the motor flange and start the four M6 bolts with lock washers by hand.",
+    "Tighten the motor mounting bolts": "Tighten the four motor bolts to the approved torque, one at a time.",
+    "Mark the motor mounting bolts": "Draw a red tightening mark across each motor bolt, washer and bracket.",
+    "Apply the rotation arrow sticker": "Apply the rotation arrow sticker on the bracket, counter-clockwise seen from above.",
+    "Tie the motor cable to the bracket tab": "Tie the motor cable to the bracket tab with a cable tie and cut the tail.",
+    "Install the motor assembly in the unit": "Lower the motor assembly onto its supports over the four clip nuts.",
+    "Route the motor cable through the L-connector": "Feed the motor cable through the L-connector and hand-tighten the sealing nut.",
+    "Fasten the motor mounting bracket": "Fasten the bracket with four hex flange bolts, drill and 3/8 in socket.",
+    "Fit the connector hood and cut back the outer jacket": "Slide the connector hood onto the cable and cut back 1.5 in of outer jacket.",
+    "Prepare and crimp the motor leads": "Strip 1/2 in from every lead, twist the pairs and crimp the insulated ferrules.",
+    "Wire the impeller connector insert": "Connect the electrical terminals in their designated positions and lock each one.",
+    "Fit the connector hood over the insert": "Fasten the hood over the insert and install the connector stickers in the indicated locations.",
+    "Install the impeller guard": "Install the impeller guard and secure it with four machine screws.",
+    "Assemble the inlet bellmouth on its mounting plate": "Fasten the inlet bellmouth to its mounting plate with six machine screws.",
+    "Install the bellmouth plate assembly": "Raise the bellmouth plate assembly under the support track, bellmouth into the impeller inlet.",
+    "Fasten the bellmouth mounting plate": "Fasten the bellmouth plate to the support track with eight self-tapping screws.",
+    "Install Stage Filter 1": "Label Stage Filter 1 (MF55-F001, arrow up) and slide it fully into its track.",
+    "Install Stage Filter 2": "Label Stage Filter 2 (MF55-F002, arrow up) and slide it in above Stage Filter 1.",
+    "Install the access door clip nuts": "Snap the two clip nuts onto the upper door bolt holes, threaded side out.",
+    "Apply the door gasket tape and silicone": "Apply 1 in gasket tape round the filter opening, then a bead of black silicone.",
+    "Install and fasten the filter cover": "Fasten the filter cover with four bolts and bonded sealed washers.",
+    "Apply the front panel decals": "Apply the AEROEX, MIST-FIT and MF-550 decals at the dimensions shown.",
+    "Rivet the data tag and apply the back-panel labels": "Rivet the data tag, then apply the motor information, WARNING and CAUTION stickers.",
+    "Tap the filter clamp bolt brackets": "Tap the two screw holes of each clamp bolt bracket, tap square to the leg.",
+    "Position the filter clamp bolt brackets": "Position the two tapped brackets inside the side panels, holes aligned.",
+    "Fasten the filter clamp bolt brackets": "Fasten each bracket with two screws, then tighten the two clamp bolts.",
+    "Coil the motor cable and secure it with two cable ties": "Coil the spare motor cable on the back panel and secure it with two cable ties.",
+    "Tap the gauge mounting hole": "Tap the gauge mounting hole square to the panel and clear the chips.",
+    "Install the pressure gauge and its box cover": "Tighten the pressure gauge in its hole, dial upright, and fasten the box cover.",
+    "Apply the level sticker and check the pressure gauge": "Apply the level sticker on the gauge dial and check the needle rests at zero.",
+    "Install the Fibre Bed Filter": "Lower the Fibre Bed Filter into the top compartment, gasket down, seated evenly.",
+    "Electrical system verification": "Run the approved electrical test: free rotation, no rubbing, needle in the green band.",
+    "Remove the Fibre Bed Filter": "With the motor off, lift the Fibre Bed Filter out and set it on the worktable.",
+    "Final assembly overview": "Check that every component, fastener, mark, gasket and label is in place.",
+    "Move the unit to workshop storage": "Move the unit onto the storage rack, back panel to the aisle, in line with the row.",
+}
+
+
+# v2.6 step 1 — inspection orbit: views (direction, model frame), spoken sentence (cue prefix) and its measured length (s, Kokoro
+# Heart at the narration speed, tools/narration) per face, in orbit order (+z side, back, -z side, front), then the closing view
+INSPECT_START = 2.95                              # s: "Step 1. Inspect the main body from every side." is spoken first
+INSPECT_FACES = (
+    dict(key="+z", dir=(0.26, 0.42, 0.97), cue="On each side", words=6.17),
+    dict(key="-x", dir=(-0.97, 0.42, 0.26), cue="At the back", words=3.37),
+    dict(key="-z", dir=(-0.26, 0.42, -0.97), cue="Then the other side", words=1.94),
+    dict(key="+x", dir=(0.97, 0.42, -0.26), cue="At the front", words=4.54),
+)
+INSPECT_VIEW0 = (1.0, 0.5, 0.85)                  # the step's opening / closing three-quarter view (front and +z side)
+
+
+def inspection_faces(U, rivets):
+    """(start, faces, end) for Step.inspect: per face the rivets whose head looks out of it and the bend lines that bound it
+    (Unit Body + Back Panel), the camera square on (15 deg towards the next corner) and the whole body framed."""
+    bb = np.asarray(U.A["Unit Body"]["bbox"], float); C = (bb[:3] + bb[3:]) / 2; xm = C[0]
+    lines = [l for n in ("Unit Body", "Back Panel") for l in bend_lines(U.world.mesh[n], min_len=S.INSPECT.min_bend)]
+
+    def face_of_rivet(n):
+        a = np.asarray(U.A[n]["axis"], float); k = int(np.argmax(np.abs(a))); return ("+" if a[k] > 0 else "-") + "xyz"[k]
+
+    def faces_of_line(p0, p1):
+        d = np.abs(np.subtract(p1, p0)); k = int(np.argmax(d)); m = (np.asarray(p0) + np.asarray(p1)) / 2
+        fx = "+x" if m[0] > xm else "-x"; fz = "+z" if m[2] > 0 else "-z"
+        return {1: {fx, fz}, 0: {fz}, 2: {fx}}[k]
+    faces = []
+    for f in INSPECT_FACES:
+        faces.append(dict(dir=f["dir"], target=C, cue=f["cue"], words=f["words"],
+                          rivets=sorted(n for n in rivets if face_of_rivet(n) == f["key"]),
+                          bends=[l for l in lines if f["key"] in faces_of_line(*l)]))
+    view0 = dict(dir=INSPECT_VIEW0, target=C, radius=S.INSPECT.radius * 1.12)
+    return view0, faces, view0
+
+
 def define(U):
     body = U.group("MAIN BODY")
     imp = U.group("Impeller")
@@ -402,6 +490,7 @@ def define(U):
     washers = [n for n in mb_hw if "Washer" in n]
     motor_bolts = [n for n in mb_hw if "Bolt" in n]
     bm_screws = list(CX.BM_SCREWS)                                 # v2.5: the step-21 machine screw model (cad_extras.BM_SCREWS)
+    guard_screws = list(CX.GUARD_SCREWS)                           # v2.6: impeller guard corner screws (same model)
     door_hw = U.group("HardwareDoor_Filters")
     door_bolts = sorted(n for n in door_hw if "Bolt" in n and "Washer" not in n); door_washers = sorted(n for n in door_hw if "Washer" in n)
     fcb_hw = U.group("FilterClampBoltBracket_Hardware")
@@ -444,13 +533,26 @@ def define(U):
 
     # ---------------------------------------------------------------- PHASE 1
     s = U.step(phase=1, phaseTitle=P1, title="Inspect the main body",
-               text="Start with the fully assembled, painted main body. Check that every face is closed, no structural part is missing and the paint is complete. All closed-end rivets of the main body (gauge box included) and the two lower clip nuts of the filter opening are already installed.",
-               speech="Start with the fully assembled and painted main body. Check that every face is closed, nothing is missing and the paint is complete. All the rivets of the main body and the two lower clip nuts of the filter opening are already installed.",
+               text="Inspect the fully assembled, painted main body from every side: every bend straight, square and free of cracks or "
+                    "dents, every rivet seated flat and tight, every face closed and the paint complete. All closed-end rivets of the main "
+                    "body (gauge box included) and the two lower clip nuts of the filter opening are already installed.",
+               speech="Inspect the main body from every side. "
+                      "On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. "
+                      "At the back, check the back panel rivets along both edges. "
+                      "Then the other side, the same way. "
+                      "At the front, check the corner bends, the bottom bend and the gauge box rivets.",
                camera=dict(dir=[1, 0.5, 0.85], wide=True))
     s.show(body_now + pre_rivets + delivered + door_clips_low)
     s.hw(pre_rivets + back_rivets + fb_rivets + leg_rivets + gauge_rivets, "main body — installed with the main body")
     s.hw(door_clips_low, "lower door flange — installed with the main body")
-    s.wait(3.5)
+    # v2.6: inspection orbit — side, back, other side, front: the camera stops at each face while the voice says what to check
+    # there; its bends (bend lines found in the CAD meshes) and its rivets are highlighted in orange
+    s.t = INSPECT_START
+    s.inspect(*inspection_faces(U, [r for r in pre_rivets + delivered if r.startswith("Closed-End Rivet")]))
+    s.focus = ["Unit Body", "Back Panel"]
+    s.flag("Inspection (engineering v2.6): bends = the bend lines of the Unit Body and Back Panel sheet metal found in the CAD meshes "
+           "(non-planar strips >= 40 mm), rivets = the 38 closed-end rivets installed with the main body; no acceptance criteria "
+           "(bend angle tolerance, rivet pull-through) were supplied — visual check only")
 
     # ---------------------------------------------------------------- PHASE 2
     s = U.step(phase=2, phaseTitle=P2, title="Install the base clip nuts",
@@ -730,8 +832,11 @@ def define(U):
     def pin_label(pin, t0, t1):
         lx, ly = _LOCAL[pin]
         tag = (86.5, ly) if pin == "PE" else (lx, 8.0 if ly < 28.68 else 49.4)      # beyond the insert edge, outside the buttons
-        a = CX.insert_point((lx, ly, WIRE_FACE_Z + 0.5)); b = CX.insert_point((tag[0], tag[1], WIRE_FACE_Z + S.PINS.rise))
+        ref = pin in REF_PINS                        # v2.6: terminals 4-6 in the reference view — the number faces that view
+        a = CX.insert_point((lx, ly, WIRE_FACE_Z + 0.5)); b = CX.insert_point((tag[0], tag[1], WIRE_FACE_Z + (S.PINS.rise_ref if ref else S.PINS.rise)))
         nrm = np.array([0.0, 1.0, 0.0]); up = unit(np.array([0.2, 0.0, -0.5]))      # upright in the step's top view
+        if ref:
+            nrm = unit(np.array(STEP16_REF_VIEW)); up = unit(np.array([0.0, 1.0, 0.0]) - nrm[1] * nrm)
         s.fx.append(dict(type="dims", colour=S.DIMS.colour, width=0.35, arrow=0.0, textH=S.PINS.text_h, segments=[[list(map(float, a)), list(map(float, b - (b - a) * 0.18))]],
                          arrows=[], labels=[dict(pos=list(map(float, b)), text=pin, right=list(map(float, np.cross(up, nrm))), up=list(map(float, up)), normal=list(map(float, nrm)))],
                          refs=[], t=[round(t0, 3), round(t1, 3)], attach=U.ids[CONNECTOR]))
@@ -742,7 +847,10 @@ def define(U):
             tgt = _cavity(TERMINATED[k]) + T_W + _pair_offset(k) - rest[k][-1]
             w0 = U.leads[k]["end"][-1][1:4]
             s.lead_keys(k, [(t, w0), (t + 0.9, tgt + np.array([0, 9.0, 0])), (t + 1.5, tgt)])
-        s._shot(t_id, _cavity(pin) + T_W, radius=40, kind="macro", preferred=(-0.2, 1.0, 0.5))
+        if pin not in REF_PINS:
+            s._shot(t_id, _cavity(pin) + T_W, radius=40, kind="macro", preferred=(-0.2, 1.0, 0.5))
+        elif pin == REF_PINS[0]:                     # v2.6: one steady reference view for terminals 4, 5 and 6
+            s._shot(t_id, CX.insert_point(STEP16_REF_TARGET) + T_W, radius=STEP16_REF_RADIUS, kind="macro", preferred=STEP16_REF_VIEW)
         bn = CX.BUTTON_NAMES[pin]
         tb = t + (1.6 if grp else 0.2)                                     # terminal 4 (unused) is closed empty
         s._key(bn, tb, T_W + LIFT); s._key(bn, tb + S.SQUICH.press_dur, T_W)
@@ -766,8 +874,10 @@ def define(U):
            "Orange+Brown → 3 (spliced pairs), 4 not used, White → 5, White → 6, GND → PE (screw clamp; tightening torque not specified)")
 
     s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood over the insert",
-               text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the 230/3/60 label and the WARNING label to the hood.",
-               speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the two labels to the hood.",
+               text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Apply the WARNING label (high voltage: do not disconnect the plug while the machine is on) and the 230/3/60 label to the hood.",
+               speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. "
+                      "Apply the WARNING label to this face: high voltage, do not disconnect the plug while the machine is on. "
+                      "Then apply the voltage label to the other face: prewired for 230 volts, three phase, 60 hertz.",
                camera=dict(dir=[-0.85, 0.2, 0.6], highlight="soft"))
     s.leads_reset_time()
     ALIGN = T_W + np.array([0.0, 45.0, 0.0])
@@ -786,14 +896,16 @@ def define(U):
     s.screwdriver([dict(head=CX.insert_point((x, y, -7.95)) + T_W, out=(0, -1, 0), r=2.75, label=f"insert screw {i + 1}",
                         shot=(dict(target=face, radius=60, preferred=STEP17_VIEW) if i == 0 else False))
                    for i, (x, y) in enumerate(CX.FIX_SCREWS)], hints=((1, 0, 0), (0, 0, 1)))
-    s.t += 0.5
+    s.t += 0.85                                      # v2.6: the hood and screw sentences end before the first label
     for sid, L in PLUG_LABELS.items():                         # on the flat parts of the hood's broad faces
         side = L["side"]; C = np.array([CX.HOOD["axis_x"] + side * (23.0 + 0.2), L["y"], CX.HOOD["axis_z"]])
         # v2.5: then a view square enough to the face the label goes on (the +x face is 160 mm from the back panel: close, oblique)
         if side < 0: s._shot(s.t - 0.3, C + T_W, radius=55, kind="detail", preferred=(-1.0, 0.12, -0.3))
         else: s._shot(s.t - 0.3, C + T_W, radius=36, kind="macro", preferred=(0.7, 0.1, 0.7))
+        s.cue(L["cue"], s.t - 0.3)                   # v2.6: the voice explains the label while it is applied and read
         s.sticker(sid, f"{sid}.png", C, (side, 0, 0), L["up"], L["w"], L["h"], attach=HOOD, dur=1.8)
-        s.t += 0.6
+        # the camera stays on the label until its sentence has been spoken (the next view's move starts 0.9 s before it)
+        s.t += max(S.LABEL.read_hold, L["words"] - 0.7)
     s.hw(HOOD_ALL, "over the connector insert, on the cable end")
     s.flag("Insert fixing screws: the insert's four screws (43.1 × 27.0 mm in the supplied model) on the hood's four bosses (44 × 27 mm, "
            "size \"44.27\") — 0.45 mm off each boss axis in the supplied models; tightening torque and gland torque not specified")
@@ -803,11 +915,26 @@ def define(U):
 
     # ---------------------------------------------------------------- PHASE 4
     s = U.step(phase=4, phaseTitle=P4, title="Install the impeller guard",
-               text="Lower the impeller guard onto its seat above the motor bracket and align it with the main body.",
-               speech="Lower the impeller guard onto its seat above the motor bracket, and align it with the main body.",
+               text="Lower the impeller guard onto the four corner tabs above the motor bracket and align its corner holes with the tab holes. "
+                    "Secure it with four machine screws, one at each corner, each tightened with the drill.",
+               speech="Lower the impeller guard onto the four corner tabs above the motor bracket, and align its corner holes with the holes in the tabs. "
+                      "Then secure it with four machine screws, one at each corner, and tighten each one with the drill.",
                camera=dict(dir=[0.9, 1.0, 0.7], xray=True))
-    s.place(["Impeller Guard"], path=[(0, 420, 0)], dur=2.4)
-    s.flag("The CAD has no fasteners on the impeller guard (the brief asks for 4 machine screws): fastener type, size and locations require engineering confirmation — not animated")
+    # v2.6 (engineering): position, align, then four machine screws (same model as the bellmouth screws) driven with the drill
+    s.place(["Impeller Guard"], path=[(0, 420, 0)], dur=2.4, label="impeller guard down onto the corner tabs")
+    s.t += 0.4                                                     # aligned on the tabs: corner holes over the tab holes
+    # the four screws are started by hand in one view of the whole guard (no corner-to-corner camera jumps)
+    s._shot(s.t - 0.4, U.A["Impeller Guard"]["centre"], radius=190, kind="detail", preferred=(0.9, 1.0, 0.7))
+    for n in guard_screws: s.fastener(n, "screw", dur=0.7, shot=False)
+    s.drill(guard_screws, af=6.35, depth=1.5, turns=4, hints=((0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)))
+    s.toolTracks[-1]["bit"] = "placeholder-hex"
+    s.hw(["Impeller Guard"], "on the four Filter Base corner tabs")
+    s.hw(guard_screws, "impeller guard corners to the Filter Base corner tabs")
+    s.focus = ["Impeller Guard"] + guard_screws
+    s.flag("Impeller guard screws (engineering v2.6): four machine screws, same model as the bellmouth screws (CAD Self-Tapping Pan "
+           "Head Screw), added to the CAD at the guard's four corner holes (Ø4.76 mm), head on the guard, into the Filter Base corner "
+           "tabs below (Ø3.45 mm pilot holes, coaxial in the CAD); thread form and tightening torque not specified")
+    s.flag(NO_BIT)
 
     # v2.3 (engineering): the inlet bellmouth is first fitted to its mounting plate (worktable, plate turned over, machine
     # screws from the flange side), then the plate assembly goes into the unit and is fastened
@@ -1155,7 +1282,7 @@ def define(U):
     s = U.step(phase=8, phaseTitle=P8, title="Electrical system verification",
                text="Carry out the approved electrical test procedure. Run the motor briefly: the impeller must turn freely in the direction of the arrow (counter-clockwise seen from above), drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should rotate smoothly, without abnormal friction or rubbing noise. With the motor running, the gauge needle must rise into the green band and stay there.",
                speech="Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise. With the motor running, the gauge needle must rise into the green band and stay there.",
-               camera=dict(dir=[0.9, 0.9, 0.7], xray=True))
+               camera=dict(dir=[0.9, 0.9, 0.7], xray=True, callout="fixed"))   # v2.6: the step label stays put while the impeller spins
     s.meta["check"] = dict(icon="listen", text="Listen while the impeller runs: smooth rotation, no abnormal friction or rubbing noise.")
     mp = U.A["Impeller Drive Motor"]["centre"]
     s._shot(s.t + 2.6, (mp[0], 20.0, mp[2]), radius=330, kind="wide")     # the whole air path, filters to the top
@@ -1230,6 +1357,10 @@ def define(U):
            "approximate (from the photograph: deck about 760 mm high, units 56 mm apart); the handling method (two people, lift table or "
            "fork truck) is not specified — the unit is shown lifted, carried and set down")
 
+    # v2.6: the general call to action of every step (right-hand step list): the main action, one line, imperative
+    for st in U.steps:
+        st.meta["action"] = STEP_ACTIONS[st.meta["title"]]
+    assert len(STEP_ACTIONS) == len(U.steps), "a call to action without its step (title changed?)"
     return U
 
 

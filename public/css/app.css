@@ -384,6 +384,9 @@ tr.is-selected td:first-child { box-shadow: inset 3px 0 0 var(--select); }
 .steps-list .st { font-size: 13px; }
 .steps-list .st .pn { font-family: var(--mono); font-weight: 600; }
 .steps-list .ss { display: block; font-size: 11.5px; color: var(--text-3); }
+/* v2.6: general call to action of the step (the main action, one line, imperative) */
+.steps-list .sa { display: block; margin: 2px 0 1px; font-size: 12px; line-height: 1.35; color: var(--text-2); }
+.steps-list li.is-current .sa { color: var(--text); }
 .steps-list li.is-done .sn { color: var(--ok); }
 .steps-list li.is-current { background: rgba(255, 122, 26, .14); box-shadow: inset 3px 0 0 var(--accent); }
 .steps-list li.is-current .sn { color: var(--accent-2); }

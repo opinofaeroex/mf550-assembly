@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 
+/** v2.6: screen position of a 'fixed' callout label — share of the viewport width (between the step card and the
+ *  view toolbar), pixels from the top. */
+const FIXED_AT = Object.freeze({ x: 0.7, y: 34 });
+
 /**
  * Callout — technical-drawing style balloon (optional badge + label) attached to
  * the centre of a set of components, drawn as HTML over the canvas.
@@ -38,6 +42,14 @@ export class Callout {
   /** Re-project (v1.4: every frame; v1.5: whenever a frame is drawn). */
   update(camera, width, height) {
     if (!this.objects.length) return;
+    if (this.place === 'fixed') {            // v2.6: anchored to the screen (no leader to a moving part, e.g. the spinning impeller)
+      this.el.style.opacity = '1';
+      this.dot.style.display = 'none'; this.line.style.display = 'none';
+      this.label.style.left = `${Math.min(width - 110, Math.max(110, Math.round(width * FIXED_AT.x)))}px`;
+      this.label.style.top = `${FIXED_AT.y}px`;
+      return;
+    }
+    this.dot.style.display = ''; this.line.style.display = '';
     const box = this._box.makeEmpty();
     for (const o of this.objects) box.expandByObject(o);
     if (box.isEmpty()) return;

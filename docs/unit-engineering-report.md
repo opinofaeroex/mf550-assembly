@@ -42,6 +42,8 @@ no drawing or BOM was supplied to verify against.
 | Connector Hood | Connector Hood | — | — | 1 | 17. Fit the connector hood over the insert | — | Not measured; specification requires engineering confirmation |
 | M20 Cable Gland Body | M20 Cable Gland Body | — | — | 1 | 17. Fit the connector hood over the insert | — | Not measured; specification requires engineering confirmation |
 | M20 Cable Gland Nut | M20 Cable Gland Nut | — | — | 1 | 17. Fit the connector hood over the insert | — | Not measured; specification requires engineering confirmation |
+| Impeller Guard | Impeller Guard | — | — | 1 | 18. Install the impeller guard | — | Not measured; specification requires engineering confirmation |
+| Impeller Guard Machine Screw | Pan head machine screw (same model as the bellmouth screws) | Ø4.09 mm | 9.52 mm under head (3/8 in) | 4 | 18. Install the impeller guard | recessed head (drive type not modelled) | Measured from CAD geometry; guard corner holes Ø4.76 mm, Filter Base tab holes Ø3.45 mm (pilot) in the CAD — thread form (#8?) not in CAD |
 | Impeller Inlet Bellmouth | Impeller Inlet Bellmouth | — | — | 1 | 19. Assemble the inlet bellmouth on its mounting plate | — | Not measured; specification requires engineering confirmation |
 | Machine Screw | Pan head machine screw (same model as the bellmouth plate screws) | Ø4.09 mm | 9.52 mm under head (3/8 in) | 6 | 19. Assemble the inlet bellmouth on its mounting plate | recessed head (drive type not modelled) | Measured from CAD geometry; CAD hole Ø for the removed 1/4 in bolts — screw size (#8?) and what it threads into not in CAD |
 | Self-Tapping Pan Head Screw | Self-tapping pan head screw | Ø4.09 mm | 9.52 mm under head (3/8 in) | 8 | 21. Fasten the bellmouth mounting plate | recessed head (drive type not modelled) | Measured from CAD geometry; screw size (#8?) and thread form not in CAD |
@@ -62,13 +64,13 @@ no drawing or BOM was supplied to verify against.
 | Gauge Box Cover | Gauge Box Cover | — | — | 1 | 34. Install the pressure gauge and its box cover | — | Not measured; specification requires engineering confirmation |
 | Pan Head Machine Screw | Pan head machine screw | Ø4.09 mm | 6.35 mm under head (1/4 in) | 2 | 34. Install the pressure gauge and its box cover | recessed head (drive type not modelled) | Measured from CAD geometry; thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation |
 
-Quantities counted in the CAD: Bellmouth Machine Screw × 6, Blind Rivet × 38, Clip Nut × 18, Closed-End Rivet × 44, Data Tag Rivet × 2, Door Bolt Washer × 4, External Tooth Lock Washer × 4, Filter Clamp Bolt Bracket × 2, Filter Clamp Hex Bolt × 2, Hex Flange Bolt × 8, Hex Nut × 2, M20 Cable Gland Nut × 1, Motor Mounting Hex Bolt × 4, NPTA12_locknut × 1, NPTA12_sealing_nut × 1, Pan Head Machine Screw × 12, Self-Tapping Pan Head Screw × 12.
+Quantities counted in the CAD: Bellmouth Machine Screw × 6, Blind Rivet × 38, Clip Nut × 18, Closed-End Rivet × 44, Data Tag Rivet × 2, Door Bolt Washer × 4, External Tooth Lock Washer × 4, Filter Clamp Bolt Bracket × 2, Filter Clamp Hex Bolt × 2, Hex Flange Bolt × 8, Hex Nut × 2, Impeller Guard Machine Screw × 4, M20 Cable Gland Nut × 1, Motor Mounting Hex Bolt × 4, NPTA12_locknut × 1, NPTA12_sealing_nut × 1, Pan Head Machine Screw × 12, Self-Tapping Pan Head Screw × 12.
 
 ## Tools
 
 | Tool | Supplied model | Used in steps | Note |
 |---|---|---|---|
-| drill | `cc2672ec-Drill_with_9-16_Deep_Socket.step` | 13, 19, 26, 31, 34 | cordless drill, 1/4in hex to 1/4in square adapter, 9/16in 6-point deep socket |
+| drill | `cc2672ec-Drill_with_9-16_Deep_Socket.step` | 13, 18, 19, 26, 31, 34 | cordless drill, 1/4in hex to 1/4in square adapter, 9/16in 6-point deep socket |
 | rivetgun | `8a47df54-RivetGun.stp` | 28 | ACCUBIRD cordless blind-rivet gun |
 | caulking | `Caulking_Dispenser_Complete.step` | 3, 25 | screw-driven cartridge dispenser with WEICON HT300 (red) silicone - no trigger: the knob drives the screw |
 | marker | `27252c7a-Marker.STEP` | 8 | Sharpie Fine Point Retractable (black) |
@@ -123,7 +125,7 @@ v2.1 rules (stricter than v2.0):
 | 15. Prepare and crimp the motor leads | 18 | 18 | — |
 | 16. Wire the impeller connector insert | 4 | 4 | — |
 | 17. Fit the connector hood over the insert | 6 | 6 | — |
-| 18. Install the impeller guard | 1 | 1 | — |
+| 18. Install the impeller guard | 10 | 10 | — |
 | 19. Assemble the inlet bellmouth on its mounting plate | 15 | 15 | — |
 | 20. Install the bellmouth plate assembly | 1 | 1 | — |
 | 21. Fasten the bellmouth mounting plate | 8 | 6 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76 |
@@ -157,7 +159,7 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 
 | Step | Shots | Kinds | Radius mm (min–max) | Shots with an occluder |
 |---|---|---|---|---|
-| 1. Inspect the main body | 2 | overview 1, result 1 | 486–529 | — |
+| 1. Inspect the main body | 11 | overview 2, wide 8, result 1 | 400–448 | — |
 | 2. Install the base clip nuts | 10 | overview 1, detail 8, result 1 | 62–343 | — |
 | 3. Seal and fit the L-connector | 6 | overview 1, wide 2, tool 1, detail 1, result 1 | 62–152 | — |
 | 4. Tighten the L-connector locknut | 4 | overview 1, detail 1, tool 1, result 1 | 62–120 | — |
@@ -172,9 +174,9 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 | 13. Fasten the motor mounting bracket | 10 | overview 1, detail 4, tool 4, result 1 | 62–231 | — |
 | 14. Fit the connector hood and cut back the outer jacket | 4 | overview 1, wide 1, detail 1, result 1 | 62–227 | — |
 | 15. Prepare and crimp the motor leads | 17 | detail 2, macro 9, tool 6 | 40–120 | — |
-| 16. Wire the impeller connector insert | 11 | overview 1, wide 1, macro 7, tool 1, result 1 | 40–120 | — |
+| 16. Wire the impeller connector insert | 9 | overview 1, wide 1, macro 5, tool 1, result 1 | 40–120 | — |
 | 17. Fit the connector hood over the insert | 7 | overview 1, wide 1, detail 2, tool 1, macro 1, result 1 | 36–176 | — |
-| 18. Install the impeller guard | 4 | overview 1, wide 1, detail 1, result 1 | 258–435 | — |
+| 18. Install the impeller guard | 9 | overview 1, wide 1, detail 2, tool 4, result 1 | 120–435 | — |
 | 19. Assemble the inlet bellmouth on its mounting plate | 18 | overview 1, wide 2, detail 8, tool 6, result 1 | 62–297 | — |
 | 20. Install the bellmouth plate assembly | 4 | overview 1, wide 1, detail 1, result 1 | 273–545 | — |
 | 21. Fasten the bellmouth mounting plate | 10 | overview 1, detail 8, result 1 | 62–294 | — |
@@ -200,6 +202,7 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 
 ## Items requiring engineering confirmation
 
+- **Step 1 – Inspect the main body:** Inspection (engineering v2.6): bends = the bend lines of the Unit Body and Back Panel sheet metal found in the CAD meshes (non-planar strips >= 40 mm), rivets = the 38 closed-end rivets installed with the main body; no acceptance criteria (bend angle tolerance, rivet pull-through) were supplied — visual check only
 - **Step 3 – Seal and fit the L-connector:** HT200 is taken as WEICON Flex 310 M HT 200 (grey, silicone-free MS polymer); applied round the L-connector thread as the work instruction says (grey caulking to the thread) — bead size not specified: 3 mm, 1.3 turns behind the O-ring
 - **Step 3 – Seal and fit the L-connector:** The O-ring and the sealing nut come fitted on the L-connector body (supplied configuration): no separate O-ring operation (engineering v2.3). Thread designation, sealing range and tightening torque are not in the CAD
 - **Step 5 – Set the motorized impeller on the worktable:** The worktable is a presentation element (not part of the unit); its size and height are generic
@@ -222,7 +225,8 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 - **Step 16 – Wire the impeller connector insert:** Wiring per the 230/3/60 diagram of the supplied drawing (supply variant confirmed by engineering): Black+Grey → 1, Red+Blue → 2, Orange+Brown → 3 (spliced pairs), 4 not used, White → 5, White → 6, GND → PE (screw clamp; tightening torque not specified)
 - **Step 17 – Fit the connector hood over the insert:** Insert fixing screws: the insert's four screws (43.1 × 27.0 mm in the supplied model) on the hood's four bosses (44 × 27 mm, size "44.27") — 0.45 mm off each boss axis in the supplied models; tightening torque and gland torque not specified
 - **Step 17 – Fit the connector hood over the insert:** Connector labels (StickerPlug1 / StickerPlug2 photographs): the WARNING label sits on the supply-side connector half and the 230/3/60 label runs across both halves; only the hood is in the CAD, so both are applied to its broad faces (engineering v2.4) — the 230/3/60 label scaled down evenly to fit the hood
-- **Step 18 – Install the impeller guard:** The CAD has no fasteners on the impeller guard (the brief asks for 4 machine screws): fastener type, size and locations require engineering confirmation — not animated
+- **Step 18 – Install the impeller guard:** Impeller guard screws (engineering v2.6): four machine screws, same model as the bellmouth screws (CAD Self-Tapping Pan Head Screw), added to the CAD at the guard's four corner holes (Ø4.76 mm), head on the guard, into the Filter Base corner tabs below (Ø3.45 mm pilot holes, coaxial in the CAD); thread form and tightening torque not specified
+- **Step 18 – Install the impeller guard:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
 - **Step 19 – Assemble the inlet bellmouth on its mounting plate:** Six machine screws, no nuts (engineering v2.4/v2.5; "blunt machine screws" in the work instruction): the CAD's six hex flange bolts and nuts are removed from the model and the same machine screw model as the bellmouth plate screws (step 21, CAD Self-Tapping Pan Head Screw) is placed at each bolt position, head on the flange's bearing face (CAD discrepancy: the holes were drawn for 1/4 in bolts); what the screws thread into (tapped plate or bellmouth flange) is not modelled — confirm the screw part
 - **Step 19 – Assemble the inlet bellmouth on its mounting plate:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
 - **Step 21 – Fasten the bellmouth mounting plate:** No supplied tool can reach these screws: the drill body clashes with the filter element track or the walls at all 8 positions (collision-checked) — a stubby or right-angle screwdriver is required (not supplied); the screws are shown turning in without a tool

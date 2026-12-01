@@ -140,7 +140,9 @@ def main():
         key = p['key']
         sentences = [s for s in SENTENCE_RE.split(p['speech']) if s.strip()]
         phonemes = [g2p(apply_lexicon(s, lexicon))[0] for s in sentences]
-        digest = hashlib.sha256(json.dumps([phonemes, SETTINGS, model_sha], sort_keys=True).encode()).hexdigest()[:20]
+        cues = p.get('cues')                    # v2.6: [[sentence prefix, step time s], ...] (unit steps synchronised with the animation)
+        digest = hashlib.sha256(json.dumps([phonemes, SETTINGS, model_sha] + ([cues, p.get('startDelay')] if cues else []),
+                                           sort_keys=True).encode()).hexdigest()[:20]
         rel = f"{voice_dir.name}/{p['file']}.mp3"
         prev = old['entries'].get(key)
         wanted = args.only is None or key in args.only
@@ -157,9 +159,22 @@ def main():
             continue
 
         parts = [np.zeros(int(sr * SETTINGS['leadIn']), np.float32)]
+        # v2.6: sentence -> wanted start (s, recording clock = step clock - the app's start delay)
+        want = {}
+        for prefix, t in (cues or []):
+            hit = [i for i, sn in enumerate(sentences) if sn.strip().startswith(prefix)]
+            if len(hit) != 1: sys.exit(f'{key}: cue {prefix!r} matches {len(hit)} sentences')
+            want[hit[0]] = t - (p.get('startDelay') or 0.0)
+        starts = []
         for i, ph in enumerate(phonemes):
+            now = sum(len(a) for a in parts) / sr
+            if i in want:
+                if want[i] > now: parts.append(np.zeros(int(sr * (want[i] - now)), np.float32))
+                elif want[i] < now - 0.05: print(f'  WARNING {key}: sentence {i} starts {now - want[i]:.2f} s after its cue', flush=True)
+                starts.append([sentences[i][:40], round(sum(len(a) for a in parts) / sr, 2)])
             audio, _ = kokoro.create(ph, voice=SETTINGS['voice'], speed=SETTINGS['speed'], is_phonemes=True, trim=True)
             parts.append(audio.astype(np.float32))
+            if i in want: starts[-1].append(round(sum(len(a) for a in parts) / sr, 2))   # [prefix, start, end] (recording clock)
             if i < len(phonemes) - 1:
                 gap = SETTINGS['pauseAfterStepNumber'] if re.fullmatch(r'Step \d+\.', sentences[i].strip()) else SETTINGS['pauseBetweenSentences']
                 parts.append(np.zeros(int(sr * gap), np.float32))
@@ -180,7 +195,7 @@ def main():
         if prev and prev['file'] != rel and (OUT_DIR / prev['file']).exists():
             (OUT_DIR / prev['file']).unlink()
         entries[key] = {'pos': p['pos'], 'file': rel, 'text': p['text'], 'duration': round(len(audio) / sr, 2),
-                        'bytes': out.stat().st_size, 'hash': digest}
+                        'bytes': out.stat().st_size, 'hash': digest, **({'cueStarts': starts} if starts else {})}
         made += 1
         print(f"  {key:10} {entries[key]['duration']:5.2f}s  {p['speech'][:70]}", flush=True)
 

@@ -1510,8 +1510,8 @@ async function testUnit(browser) {
   });
   check(d.N >= 23 && d.tab === 'steps' && d.line === 'Unit installation' && errors.length === 0,
     `unit tutorial loads: ${d.N} steps, side panel opens on Steps, tutorial switch "${d.line}"`);
-  check(d.once && d.exactlyOnce && d.nParts === 227 && d.loose.join() === 'Filter Clamp,Filter Clamp Knob,Filter Clamp Knob (1)',
-    `every one of the ${d.nParts - d.loose.length} fitted CAD components (of ${d.nParts}) is installed in exactly one step; v2.5: ${d.loose.length} packed separately (${d.loose.join(', ')}) — components view only`);
+  check(d.once && d.exactlyOnce && d.nParts === 231 && d.loose.join() === 'Filter Clamp,Filter Clamp Knob,Filter Clamp Knob (1)',
+    `every one of the ${d.nParts - d.loose.length} fitted CAD components (of ${d.nParts}, v2.6: + 4 impeller guard screws) is installed in exactly one step; v2.5: ${d.loose.length} packed separately (${d.loose.join(', ')}) — components view only`);
   check(d.worstT < 1e-6 && d.worstQ < 1e-6 && d.worstA < 1e-5 && d.handoff < 1e-6,
     `every part ends exactly at its CAD position (max residual ${d.worstT.toExponential(1)} m); hand-started fasteners continue in the next step from where they were left`);
   check(d.mod.every((x) => x.oneStep && x.alone), `filter modules independent: ${d.mod.map((x) => `${x.g.replace('_MechanicalFilter', '')} (${x.n} parts) → "${x.title}"`).join('; ')}`);
@@ -2106,6 +2106,80 @@ async function testUnit(browser) {
   check(v25.level && v25.gaugeRun, 'v2.5 gauge: level sticker on the dial (text + check), pointer at rest; after the impeller animation the pointer rises into the green band and fluctuates slightly while the motor keeps running');
   check(v25.order && v25.visibility, 'v2.5 order: gauge check → Fibre Bed Filter in → electrical test → Fibre Bed Filter out (onto the worktable) → final check → storage; no clamp step; FBF / clamp off the finished unit, clamp in the components view');
   check(v25.storage && v25.home, 'v2.5 storage: pallet rack with five stored copies (instanced), the unit carried onto the free slot of the row, floor shadow off; the unit back home afterwards');
+
+  // v2.6 targeted inspection and assembly improvements
+  const v26 = await page.evaluate(async () => {
+    const m = app.model, rig = app.rig, seq = app.seq; const T = (t) => m.steps.findIndex((s) => s.title === t);
+    const byName = new Map(m.partIds.map((id) => [m.node(id).name, id])); const id = (n) => byName.get(n);
+    const fxOf = (k, type) => m.steps[k].tracks.fx.filter((f) => f.type === type);
+    const man = app.narrator.recorded.manifest.entries; const delay = 0.15;      // CONFIG.narration.startDelayMs
+    const out = {};
+    // 1 inspection orbit: four faces in turn (glide shots), bends + rivets of the face in view highlighted, voice on cue
+    const c1 = m.steps[0].camera, ins = c1.inspect, fi = fxOf(0, 'inspect')[0];
+    const glides = c1.shots.filter((sh) => sh[8] === 1);
+    const azim = glides.slice(0, 4).map((sh) => Math.atan2(sh[6], sh[4]) * 180 / Math.PI);
+    const turns = azim.slice(1).map((a, i) => ((a - azim[i]) % 360 + 360) % 360);
+    const rivets = m.steps[0].nodes.filter((i) => /Closed-End Rivet/.test(m.node(i).name));
+    const lit = new Set(ins.flatMap((w) => w.parts));
+    out.orbit = ins.length === 4 && glides.length === 5 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4
+      && fi.faces.every((f, k) => f.bends.length >= 4 && f.rings.length === ins[k].parts.length) && rivets.length === 38
+      && rivets.every((i) => lit.has(i)) && m.steps[0].duration <= 32 && /bends and rivet/.test(m.steps[0].action);
+    seq.goTo(0); seq.speed = 0;
+    const stateAt = (t) => { seq.t = t; rig.apply(0, t); app.viewer.onUpdate.forEach((f) => f(0)); const o = (rig.fx.get(0) || []).find((x) => x.userData.fx.type === 'inspect');
+      return { lit: o.userData.faces.map((x) => x.visible), act: rivets.filter((i) => app.appearance.get(i) === 2).length,
+               body: app.appearance.get(id('Unit Body')) }; };
+    const mids = ins.map((w) => (w.t[0] + w.t[1]) / 2);
+    const st = mids.map(stateAt);
+    out.orbitRuntime = st.every((x, k) => x.lit.filter(Boolean).length === 1 && x.lit[k] && x.act === ins[k].parts.length && x.body === 0);
+    seq.speed = 1;
+    const sync = (key, step) => { const cs = man[key].cueStarts || [], cues = m.steps[step].speechCues || [];
+      return cs.length === cues.length && cues.every(([p, t], i) => cs[i][0].startsWith(p.slice(0, 20)) && Math.abs(cs[i][1] + delay - t) < 0.06); };
+    // the glide to the next face starts (at the previous shot's time) only once the face's sentence has been spoken
+    out.voice1 = sync('unit-step-01', 0) && glides.slice(1).every((sh, k) => c1.shots[c1.shots.indexOf(sh) - 1][0] >= man['unit-step-01'].cueStarts[k][2] + delay - 0.05);
+    // 2/4 step 18: guard positioned and aligned first, then four machine screws at its corners, each tightened with the drill
+    const k18 = T('Install the impeller guard'), s18 = m.steps[k18];
+    const gs = [...byName.keys()].filter((n) => /^Impeller Guard Machine Screw/.test(n));
+    const guardTr = s18.tracks.parts.find((tr) => tr.node === id('Impeller Guard')), guardDone = guardTr.keys.at(-1)[0];
+    const dr = s18.tracks.tools.filter((t) => t.tool === 'drill');
+    const scrTr = gs.map((n) => s18.tracks.parts.find((tr) => tr.node === id(n)));
+    out.guard = gs.length === 4 && gs.every((n) => m.node(id(n)).step === k18) && dr.length === 1 && dr[0].bit === 'placeholder-hex'
+      && scrTr.every((tr) => tr.keys.find((k) => Math.hypot(k[1], k[2], k[3]) < 0.02)[0] >= guardDone - 1e-6)
+      && fxOf(k18, 'spinArrow').length === 4 && s18.checks.filter((c) => /^drill on Impeller Guard Machine Screw/.test(c.what)).length === 4
+      && s18.checks.every((c) => c.clear) && /four machine screws/.test(s18.action) && !s18.flags.some((f) => /no fasteners on the impeller guard/.test(f));
+    // 3 electrical verification: the step label is anchored on screen (no leader to the spinning impeller)
+    const kv = T('Electrical system verification');
+    seq.goTo(kv); seq.speed = 0;
+    const lab = () => { seq.t += 0; rig.apply(kv, seq.t); app.viewer.onUpdate.forEach((f) => f(0)); app.viewer.onRender.forEach((f) => f());
+      const el = app.stepCallout.label; return [el.style.left, el.style.top, app.stepCallout.dot.style.display, app.stepCallout.el.style.opacity].join(); };
+    const spin = fxOf(kv, 'spinArrow')[0].t; const L = [];
+    for (const t of [spin[0] + 0.3, spin[0] + 1.7, spin[1] - 0.5, spin[1] + 3]) { seq.t = t; L.push(lab()); }
+    out.label = m.steps[kv].camera.callout === 'fixed' && L.every((x) => x === L[0]) && /none/.test(L[0]) && /,1$/.test(L[0]);
+    seq.speed = 1;
+    // 5 step 17: each label stays in view until its sentence has been spoken (voice on cue)
+    const k17 = T('Fit the connector hood over the insert'), c17 = m.steps[k17].camera, cs17 = man['unit-step-17'].cueStarts;
+    out.labels = sync('unit-step-17', k17) && cs17.length === 2 && m.steps[k17].speechCues.every(([p, t], i) => {
+      const end = cs17[i][2] + delay, nx = c17.shots.find((sh) => sh[0] > t + 0.5); const prev = c17.shots[c17.shots.indexOf(nx) - 1];
+      return nx && nx[0] - Math.min(0.9, (nx[0] - prev[0]) * 0.7) >= end - 0.05; });
+    // 7 step 16: one steady reference view for terminals 4-6 (front row towards the camera, PE end left), numbers facing it
+    const k16 = T('Wire the impeller connector insert'), c16 = m.steps[k16].camera;
+    const ref = c16.shots.filter((sh) => Math.abs(sh[4] - 0.75) < 0.05 && Math.abs(sh[5] - 0.5) < 0.05 && Math.abs(sh[6] - 0.433) < 0.05);
+    const nums = fxOf(k16, 'dims').filter((f) => ['4', '5', '6'].includes(f.labels[0].text));
+    const pe = fxOf(k16, 'dims').find((f) => f.labels[0].text === 'PE');
+    out.view16 = ref.length === 1 && nums.length === 3 && nums.every((f) => { const n = f.labels[0].normal; return n[0] * 0.75 + n[1] * 0.5 + n[2] * 0.433 > 0.95 * Math.hypot(0.75, 0.5, 0.433); })
+      && nums.every((f) => f.t[0] >= ref[0][0] - 0.01) && c16.shots.filter((sh) => sh[0] > ref[0][0] && sh[0] < nums[2].t[1]).length === 0;
+    // 6 right-hand step list: a call to action under every title
+    const acts = [...document.querySelectorAll('#steps-list li[data-step] .sa')].map((e) => e.textContent);
+    out.actions = m.steps.every((s) => s.action && s.action.length <= 100 && /^[A-Z][a-z]+/.test(s.action) && s.action.endsWith('.'))
+      && acts.length === m.stepCount && acts.every((a, i) => a === m.steps[i].action) && new Set(m.steps.map((s) => s.action)).size === m.stepCount;
+    return out;
+  });
+  check(v26.orbit && v26.orbitRuntime, 'v2.6 step 1: inspection orbit — the camera glides round the four faces (90° each); the bends and rivets of the face in view light up in orange (all 38 rivets once), the body itself stays plain');
+  check(v26.voice1, 'v2.6 step 1: each face\'s sentence starts as the camera arrives (recording cues ±0.06 s) and the camera stays until it has been spoken');
+  check(v26.guard, 'v2.6 step 18: impeller guard positioned and aligned first, then four machine screws at its corner holes, each tightened with the drill (bit, rotation arrow), collision-free');
+  check(v26.label, 'v2.6 electrical verification: the step label stays anchored on screen while the impeller spins (no leader to the moving parts)');
+  check(v26.labels, 'v2.6 step 17: each connector label stays in view until its sentence (what the label says) has been spoken; voice on cue');
+  check(v26.view16, 'v2.6 step 16: terminals 4, 5 and 6 are wired in one steady reference view (perspectiveElectricalConnector), their numbers facing it');
+  check(v26.actions, 'v2.6 step list: a short call to action under every step title (imperative, one line, unique)');
 
   // v2.4: natural recorded voice in the unit tutorial
   await page.evaluate(() => app.seq.goTo(app.seq.first));

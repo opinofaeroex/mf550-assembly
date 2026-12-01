@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.5** (targeted assembly improvements and workshop storage — see [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.6** (inspection orbit, impeller guard screws, voice-synchronised labels, step calls to action — see [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -25,6 +25,36 @@ down, and an augmented-reality mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v26 What's new in version 2.6
+
+Targeted inspection and assembly improvements of the **unit installation** tutorial. **40 steps in 9 phases,
+231 components** (228 fitted, 3 packed separately). Details:
+[docs/unit-tutorial.md § v2.6](docs/unit-tutorial.md#v26--targeted-inspection-and-assembly-improvements).
+
+* **Step 1 — inspection orbit.** The camera glides round the main body and stops at each face (side, back, other
+  side, front) while the voice says what to check there. The face's **bends** (found in the CAD sheet metal) are
+  traced in orange and its **rivets** are ringed and highlighted; all 38 rivets are covered once. 28.6 s.
+* **Step 18 — impeller guard.** The guard is lowered onto its four corner tabs and aligned, then **four machine
+  screws** (the bellmouth screw model, added to the CAD at the guard's corner holes) are started by hand and
+  tightened one by one with the drill and the rotation arrow.
+* **Step 16 — terminals 4, 5 and 6** are wired in one steady view after the *perspectiveElectricalConnector*
+  reference; their numbers face that view.
+* **Step 17 — connector labels.** Each label stays in view until the voice has said what it says (WARNING: high
+  voltage, do not disconnect the plug while the machine is on; voltage label: prewired for 230/3/60).
+* **Electrical verification.** The step label stays anchored on screen while the impeller spins.
+* **Step list.** A short call to action under every step title (for example *Install the impeller guard and secure
+  it with four machine screws.*), then the hardware and tools as before.
+* **Voice in step with the picture.** Narration cues: the recording's pause before a sentence is lengthened so the
+  sentence starts as its view arrives (steps 1 and 17).
+
+| Step 1 — inspection (bends and rivets of the face in view) | Step 18 — guard screws with the drill | Step 16 — reference view, terminals 4–6 |
+|---|---|---|
+| ![Inspection](docs/screenshots/56-v26-inspection.png) | ![Guard screws](docs/screenshots/57-v26-guard-screws.png) | ![Step 16](docs/screenshots/61-v26-step16-reference.png) |
+
+| Step 17 — label held while it is read | Electrical verification — anchored label | Step list — calls to action |
+|---|---|---|
+| ![Label](docs/screenshots/59-v26-sticker-hold.png) | ![Label anchored](docs/screenshots/58-v26-label-anchored.png) | ![Actions](docs/screenshots/60-v26-step-actions.png) |
 
 ## 0.v25 What's new in version 2.5
 
@@ -895,7 +925,9 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3, v2.4 and v2.5). **180 checks in v2.5** (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
+v2.3, v2.4, v2.5 and v2.6). **187 checks in v2.6** (v2.6 adds: the inspection orbit and its highlights, voice cues of
+steps 1 and 17, the impeller guard screws and drill, the anchored step label, the step-16 reference view, the calls to
+action). 180 checks in v2.5 (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
 one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
 reading, the new step order, FBF / clamp visibility, the storage step). 171 checks in v2.4 (v2.4 adds: the 41 unit recordings and their playback, lateral L-connector
 view, outward marks, terminal numbers at the drawing positions, actuator buttons, screwdriver and cutter / stripper,
@@ -1019,6 +1051,12 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **2.6** — Targeted inspection and assembly improvements (see § 0.v26): 231 parts (four impeller guard machine screws
+  added to the CAD at the guard's corner holes); step 1 inspection orbit with bend and rivet highlights; step 18 guard
+  positioned, aligned and fastened with four screws and the drill; step 16 reference view for terminals 4–6; step 17
+  labels held until their sentence has been spoken; electrical-verification label anchored on screen; a call to action
+  per step in the step list; narration cues (generator pads the pause before a cued sentence); the four stale
+  recordings of v2.4 step names removed; tests extended (section 14).
 * **2.5** — Targeted improvements (see § 0.v25): 40 steps; orange marker; GND insulated until stripped; insulated
   (blue-collar) ferrules; terminal numbers one at a time with their button locks; step 17 reference view and label
   views; bellmouth screws = the step-21 machine screw model (CAD merge); rivet gun turned 90°; coil and cable ties after
