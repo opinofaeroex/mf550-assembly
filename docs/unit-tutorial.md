@@ -1,13 +1,65 @@
-# Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2, v2.3 and v2.4)
+# Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2, v2.3, v2.4 and v2.5)
 
 The v2.0 tutorial shows how the **complete Mist-Fit 550 unit** is installed, starting from the assembled and
-painted main body. Since v2.4 it covers 39 steps in 9 phases, with tool operations, sealants, gaskets, wiring,
+painted main body. Since v2.5 it covers 40 steps in 9 phases (ending with the unit in workshop storage), with tool operations, sealants, gaskets, wiring,
 cable preparation, tightening marks, labels and decals.
 It is an extension of the existing application. The original 69-step parts tutorial is unchanged; the header
 switch (*Unit installation · Parts assembly*) or `?tutorial=parts` opens it.
 
 Engineering data, open items and validation results: **[unit-engineering-report.md](unit-engineering-report.md)**.
 Rules every future change must follow: **[ANIMATION_AND_INTERACTION_STANDARDS.md](ANIMATION_AND_INTERACTION_STANDARDS.md)**.
+
+## v2.5 — targeted assembly improvements
+
+Same pipeline and data format; new optional fields, fx types and node fields, all backwards compatible. Steps the brief
+did not touch keep their v2.4 tracks (compared step by step with `main`; the only differences there are the stickers of
+steps 9, 22 and 23, which now appear just before they are applied instead of waiting at their start position).
+
+**CAD (`merge_cad.py`, `cad_extras.py`).** The six bellmouth *Hex Flange Bolt*s are removed (`EXCLUDED`) and six copies
+of the step-21 machine screw prototype (*Self-Tapping Pan Head Screw (10)*) are placed as *Bellmouth Machine Screw* … (5),
+head bearing face on the removed bolt's flange bearing face (`BM_BOLT_BEARINGS`, measured on the v2.4 CAD); the emptied
+group *Hardware_BellmouthMountingPlate* is removed. Still 227 parts.
+
+**Sequence (40 steps).**
+
+| Step | Operation | What changed |
+|---|---|---|
+| 8 (and every marker use) | Marker | Orange of the other tools (`MARKER_STYLE`, vertex colours on the original geometry), dark tip. |
+| 14–15 | Cable end | The GND lead keeps its insulation until the cutter / stripper strips it (`strip` op, no end cut). All six crimp terminals are insulated ferrules: blue collar on the wire-entry half, metal sleeve (only the sleeve is crimped) — engineering example photograph. |
+| 16 | Wire the insert | Terminal numbers one at a time (`PINS.lead/hold/gap`): number → conductor(s) in → that terminal's button pressed (lock) → next; 4 (unused) closed empty; PE with the screwdriver. |
+| 17 | Hood over the insert | Screwdriver shot from the CameraViewStep17 reference (`STEP17_VIEW`, from below the insert); then one view per label face (the +x face is 160 mm from the back panel: close, oblique). |
+| 19 | Bellmouth on its plate | Six *Bellmouth Machine Screw*s, drill with the placeholder bit. |
+| 28 | Data tag | Rivet gun rolled 90° to the right (`rivet(hints=((0, 0, -1),))`: grip to the operator's right). |
+| 32 | Coil | Coil re-laid after the ZipTieLocation photograph (`_COIL`, `_J`): entry down the left of the coil, each turn back over the top into the junction, exit down to the connector riding over the two passes below the junction; tie 1 round the three passes at the junction, tie 2 round both turns (`bundle()`); build checks *no pass through another* and *closes round N passes*. Cable length unchanged (1209 mm coiled vs 1219 mm hanging). |
+| 34–35 | Gauge | Pointer fx (`needle`, group `gauge-needle`) from step 34; step 35 applies the level sticker (`extract_labels.py --gauge`: band measured on the photograph, re-drawn at 20 px/mm). |
+| 36 | Install the Fibre Bed Filter | Moved before the electrical test. |
+| 37 | Electrical verification | Impeller animation unchanged; then the motor keeps running (`spin(run_on=…)`, whole extra turns), the x-ray view ends (`camera.xrayUntil`) and the pointer rises into the green band and fluctuates (`gauge_reading()`). |
+| 38 | Remove the Fibre Bed Filter | New (`Step.remove()`): lifted straight up, carried to the worktable and set down (collision-checked); node field `removed`. The filter clamp and knobs are never fitted (`Unit.loose`, node fields `loose`, `kit`): components view only. |
+| 39 | Final assembly overview | Text: the Fibre Bed Filter, clamp and knobs stay off the unit for storage. |
+| 40 | Move the unit to workshop storage | New (`Step.storage()`, fx `storage`): pallet rack after the StorageMistFit photograph, five stored copies of the finished unit, the unit carried onto the free slot (runtime carrier offset), `camera.noShadow`, `camera.result = False`. |
+
+**Runtime.** `UnitRig.js`: `styleMarker()`; two-part ferrules; decals hidden before their first key; `needle` fx;
+`storage` fx under a static stage root, the whole unit moved by a carrier offset (`#setCarrier`, reset on every
+position change); stored copies built once from the completed unit — interior parts and small fasteners left out,
+merged per material, one `InstancedMesh` per material (high: 5 copies ≈ 0.73 M triangles; balanced: 3; low: 2,
+`STORAGE.perProfile`); `#applyKit` places loose parts. `main.js`: loose / removed parts hidden (overview = the stored
+unit), `camera.xrayUntil`, `camera.noShadow`. `AssemblyModel.partsInstalledBefore()` leaves removed parts out.
+
+**Regeneration (v2.5).**
+
+```bash
+python3 pipeline/unit/merge_cad.py MF-550-210-B_GROUPED_ASSEMBLY_03.step MF-550-210-B_GROUPED_ASSEMBLY.step \
+        Electrical_Connector_cshm_06.step /tmp/cad5/MF-550-210-B_GROUPED_ASSEMBLY.step TMAV-06-L25_M20-Gland_Assembly.stp
+python3 pipeline/convert_step.py /tmp/cad5/MF-550-210-B_GROUPED_ASSEMBLY.step --out /tmp/unit5
+cp /tmp/unit5/MF-550-210-B_GROUPED_ASSEMBLY.glb public/assets/unit/
+python3 pipeline/unit/analyse_unit.py /tmp/cad5/MF-550-210-B_GROUPED_ASSEMBLY.step --keep
+python3 pipeline/unit/extract_labels.py --gauge public/assets/unit/decals          # level sticker of the gauge
+python3 pipeline/unit/build_unit.py /tmp/unit5/assembly.json      # first build after a CAD change; then npm run unit:build
+npm run narration
+```
+
+**Validation.** `npm run unit:build`: 40 steps, 180 checks, 178 clear (the 2 flagged CAD items unchanged since v2.2);
+deterministic. `npm test`: see the PR. Review frames of every new or changed step inspected.
 
 ## v2.4 — complete assembly workflow improvements
 

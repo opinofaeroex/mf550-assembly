@@ -1457,21 +1457,24 @@ async function testPerformance(browser) {
 
 
 async function testUnit(browser) {
-  console.log('\n[14] unit installation tutorial (v2.0, refined in v2.1, main-unit process update v2.2, refinement v2.3, workflow v2.4)');
+  console.log('\n[14] unit installation tutorial (v2.0, refined in v2.1, main-unit process update v2.2, refinement v2.3, workflow v2.4, targeted v2.5)');
   const { page, errors } = await openApp(browser, speechMock(), { width: 1400, height: 860 }, { tutorial: 'unit' });
   await waitFor(page, () => document.getElementById('loader').style.display === 'none', null, 60000);
   const d = await page.evaluate(() => {
     const m = app.model;
     const parts = m.partIds.map((id) => m.node(id));
-    const once = parts.every((n) => Number.isInteger(n.step));
+    const fitted = parts.filter((n) => !n.loose);                       // v2.5: clamp + knobs packed separately (never fitted)
+    const loose = parts.filter((n) => n.loose).map((n) => n.name).sort();
+    const once = fitted.every((n) => Number.isInteger(n.step)) && parts.filter((n) => n.loose).every((n) => n.step === null && Array.isArray(n.kit));
     const installs = new Map(); m.steps.forEach((s, i) => s.nodes.forEach((id) => installs.set(id, (installs.get(id) || 0) + 1)));
-    const exactlyOnce = parts.every((n) => installs.get(n.id) === 1);
+    const exactlyOnce = fitted.every((n) => installs.get(n.id) === 1) && parts.filter((n) => n.loose).every((n) => !installs.has(n.id));
     // every motion ends at the CAD pose: last key = identity delta (angle = whole turns)
     // a fastener started by hand in one step and tightened in the next continues from where it was
     // left: what matters is the LAST track of every part, and the hand-off between the two steps
     let worstT = 0, worstQ = 0, worstA = 0, handoff = 0;
     const lastTrack = new Map(), prevEnd = new Map();
     m.steps.forEach((s, i) => s.tracks.parts.forEach((tr) => {
+      if (m.node(tr.node).removed === i) return;                        // v2.5: taken out again (FBF): ends where it is set down
       const pe = prevEnd.get(tr.node);
       if (pe) handoff = Math.max(handoff, Math.hypot(pe[1] - tr.keys[0][1], pe[2] - tr.keys[0][2], pe[3] - tr.keys[0][3]));
       prevEnd.set(tr.node, Math.hypot(tr.keys[tr.keys.length - 1][1], tr.keys[tr.keys.length - 1][2], tr.keys[tr.keys.length - 1][3]) > 1e-6 ? tr.keys[tr.keys.length - 1] : null);
@@ -1502,12 +1505,13 @@ async function testUnit(browser) {
     const unclearFlagged = m.steps.every((s) => s.checks.every((c) => c.clear) || s.flags.length > 0);
     const toolSteps = {}; m.steps.forEach((s, i) => s.tracks.tools.forEach((t) => { (toolSteps[t.tool] = toolSteps[t.tool] || []).push(i + 1); }));
     const socketSizes = [...new Set(m.steps.flatMap((s) => s.tracks.tools.filter((t) => ['drill', 'torquewrench', 'ratchet'].includes(t.tool) && !t.bit && t.socketAF).map((t) => +t.socketAF.toFixed(2))))];
-    return { nParts: parts.length, N: m.stepCount, tab: app.bom.tab, once, exactlyOnce, worstT, worstQ, worstA, handoff, mod, qtyOk, cad, inst, specOk, clear, checks: checks.length, unclearFlagged,
+    return { nParts: parts.length, loose, N: m.stepCount, tab: app.bom.tab, once, exactlyOnce, worstT, worstQ, worstA, handoff, mod, qtyOk, cad, inst, specOk, clear, checks: checks.length, unclearFlagged,
       toolSteps, socketSizes, line: document.querySelector('#tutorial-switch [aria-checked="true"]').textContent };
   });
   check(d.N >= 23 && d.tab === 'steps' && d.line === 'Unit installation' && errors.length === 0,
     `unit tutorial loads: ${d.N} steps, side panel opens on Steps, tutorial switch "${d.line}"`);
-  check(d.once && d.exactlyOnce && d.nParts === 227, `every one of the ${d.nParts} CAD components (MF-550-210-B_GROUPED_ASSEMBLY_03 + v2.4 connector insert with 6 buttons, hood + gland, data tag + 2 rivets) is installed in exactly one step`);
+  check(d.once && d.exactlyOnce && d.nParts === 227 && d.loose.join() === 'Filter Clamp,Filter Clamp Knob,Filter Clamp Knob (1)',
+    `every one of the ${d.nParts - d.loose.length} fitted CAD components (of ${d.nParts}) is installed in exactly one step; v2.5: ${d.loose.length} packed separately (${d.loose.join(', ')}) — components view only`);
   check(d.worstT < 1e-6 && d.worstQ < 1e-6 && d.worstA < 1e-5 && d.handoff < 1e-6,
     `every part ends exactly at its CAD position (max residual ${d.worstT.toExponential(1)} m); hand-started fasteners continue in the next step from where they were left`);
   check(d.mod.every((x) => x.oneStep && x.alone), `filter modules independent: ${d.mod.map((x) => `${x.g.replace('_MechanicalFilter', '')} (${x.n} parts) → "${x.title}"`).join('; ')}`);
@@ -1767,7 +1771,8 @@ async function testUnit(browser) {
     const ls = fxOf(ks, 'cable').filter((f) => f.group === 'leads');
     out.cores = ls.filter((f) => f.core && Math.abs(f.core.length - 0.0127) < 1e-6).length === 9 && ls.filter((f) => f.twist).length === 6
       && ls.filter((f) => f.id !== 'GND').every((f) => f.core.show > 0 && f.cut && f.cut.t > 0 && f.cut.t < f.core.show && Math.abs(f.cut.length - 0.005) < 1e-6)
-      && ls.find((f) => f.id === 'GND').core.show < 0 && !ls.find((f) => f.id === 'GND').cut;
+      && ls.find((f) => f.id === 'GND').core.show > 0 && !ls.find((f) => f.id === 'GND').cut                       // v2.5: GND stripped, not cut
+      && fxOf(kh, 'cable').filter((f) => f.group === 'leads').every((f) => f.core.show > 1e5);                     // insulated until stripped
     out.stripper = m.steps[ks].tracks.tools.some((t) => t.tool === 'stripper' && t.sub && t.sub.jaw) && m.steps[ks].checks.filter((c) => /^stripper \(cutstrip\)/.test(c.what)).length === 8
       && /cut the factory end/.test(m.steps[ks].text) && /1\/2 in/.test(m.steps[ks].text) && !!rig.tools.stripper;
     out.crimpAfterStrip = Math.min(...m.steps[ks].tracks.tools.filter((t) => t.tool === 'crimper').map((t) => t.keys[0][0])) > Math.max(...m.steps[ks].tracks.tools.filter((t) => t.tool === 'stripper').map((t) => t.keys.at(-1)[0]));
@@ -1883,9 +1888,9 @@ async function testUnit(browser) {
     const kv = T('Electrical system verification'), ktg = T('Tap the gauge mounting hole'), kg2 = T('Install the pressure gauge and its box cover');
     const wg = m.steps[kg2].tracks.tools.find((t) => t.tool === 'wrench');
     const cov = m.steps[kg2].tracks.parts.find((tr) => tr.node === id('Gauge Box Cover'));
-    const kgc = T('Check the pressure gauge');
+    const kgc = T('Apply the level sticker and check the pressure gauge');
     out.gauge = !!wg && m.node(id('Gauge Box Cover')).step === kg2 && cov.keys[1][0] >= wg.keys[wg.keys.length - 1][0] - 1e-6
-      && ktg === kg2 - 1 && kgc === kg2 + 1 && kv === kgc + 1 && kco < ktg && m.steps[ktg].tracks.tools.some((t) => t.tool === 'tapdrill') && out.titles.filter((t) => t === 'Install the pressure gauge and its box cover').length === 1
+      && ktg === kg2 - 1 && kgc === kg2 + 1 && kv === kgc + 2 && T('Install the Fibre Bed Filter') === kgc + 1 && kco < ktg && m.steps[ktg].tracks.tools.some((t) => t.tool === 'tapdrill') && out.titles.filter((t) => t === 'Install the pressure gauge and its box cover').length === 1
       && m.steps[kgc].check && m.steps[kgc].check.icon === 'look' && /needle/.test(m.steps[kgc].text);
     // verification: rotation arrow + air path + listening check
     const fv = m.steps[kv].tracks.fx;
@@ -1905,7 +1910,7 @@ async function testUnit(browser) {
     const bmt = m.steps[kba].tracks.parts.find((tr) => tr.node === id('Impeller Inlet Bellmouth'));
     out.bellmouth = m.node(id('Impeller Inlet Bellmouth')).step === kba && Math.abs(Math.abs(bmt.keys[bmt.keys.length - 1][4]) - 1) < 1e-3 && kbi === kba + 1
       && /machine screws/.test(m.steps[kba].text) && !/bolt|nut/i.test(m.steps[kba].title + m.steps[kba].text) && m.steps[kbi].checks.every((c) => c.clear)
-      && ['Hex Flange Bolt (7)', 'Hex Flange Bolt (8)'].every((n) => m.node(id(n)).label === 'Machine Screw')
+      && ['Bellmouth Machine Screw', 'Bellmouth Machine Screw (5)'].every((n) => m.node(id(n)).label === 'Machine Screw')
       && m.steps[kba].tracks.tools.some((t) => t.tool === 'drill') && fxOf(kba, 'spinArrow').length === 6 && !m.steps[kba].nodes.some((i) => /Nut/.test(m.node(i).name));
     // v2.4: the plate assembly is lifted straight up off the table before it is turned over
     const pl = m.steps[kbi].tracks.parts.find((tr) => tr.node === id('Bellmouth Mounting Plate'));
@@ -1968,7 +1973,12 @@ async function testUnit(browser) {
     const pins = m.steps[kw].tracks.fx.filter((f) => f.type === 'dims' && f.attach === id('CSHM 06 Connector Insert'));
     const off = pins.map((f) => { const a = f.segments[0][0], t = TERM[f.labels[0].text]; return [a[0] - t[1] / 1000, a[2] - t[0] / 1000]; });
     out.pinPos = pins.length === 7 && off.every((o) => Math.hypot(o[0] - off[0][0], o[1] - off[0][1]) < 2e-5);
-    out.pinsVisible = pins.every((f) => f.t[0] < 4.5 && f.t[1] >= m.steps[kw].duration - 1e-6);
+    // v2.5: one number at a time, in terminal order, each shown while its conductor goes in and its button is pressed (lock)
+    const order = ['1', '2', '3', '4', '5', '6', 'PE'], byPin = Object.fromEntries(pins.map((f) => [f.labels[0].text, f]));
+    const press = (pin) => { const tr = m.steps[kw].tracks.parts.find((x) => x.node === id(`Actuator Button ${pin}`)); const k = tr.keys; return k.at(-1)[0]; };
+    out.pinsVisible = order.every((p, i) => byPin[p] && (i === 0 || byPin[p].t[0] >= byPin[order[i - 1]].t[1] - 1e-6))
+      && ['1', '2', '3', '4', '5', '6'].every((p) => press(p) > byPin[p].t[0] && press(p) <= byPin[p].t[1])
+      && m.steps[kw].tracks.tools.filter((t) => t.tool === 'screwdriver').every((t) => t.keys[0][0] >= byPin.PE.t[0] && t.keys.at(-1)[0] <= byPin.PE.t[1] + 1e-6);
     // operator texts: inch fractions (1.5 in for the jacket), no inch marks, no decimal inches otherwise
     const txt = m.steps.map((s) => `${s.text} ${s.speech || ''}`).join(' ');
     out.notation = !/\d\s*"|\d''/.test(txt) && (txt.match(/\b\d*\.\d+\s?in\b/g) || []).every((x) => x === '1.5 in') && /1\/2 in/.test(txt) && /3\/8 in/.test(txt);
@@ -1988,10 +1998,115 @@ async function testUnit(browser) {
   });
   check(v24.lateral, 'step 3: L-connector sealing seen from the side (lateral camera on every shot)');
   check(v24.marksOut, 'step 8: all four tightening marks run outward from the bolt pattern (same orientation rule)');
-  check(v24.pinPos && v24.pinsVisible, 'insert: pin numbers 1–6 + PE anchored at the drawing terminal positions, shown for the whole wiring step');
+  check(v24.pinPos && v24.pinsVisible, 'insert: pin numbers 1–6 + PE anchored at the drawing terminal positions; v2.5: shown one at a time, each with its conductor and its button lock (PE with the screwdriver)');
   check(v24.notation && v24.titlesShort, 'operator texts: inch fractions (1/2 in, 3/8 in), 1.5 in jacket cutback, no inch marks or other decimal inches; short titles');
   if (!(v24.waitsForVoice && v24.restart)) console.log(JSON.stringify(v24.dbg), v24.waitsForVoice);
   check(v24.autoCfg && v24.waitsForVoice && v24.restart, 'automatic restart: after the final step + hold the tutorial returns to its start (scene identical to a fresh start), but not while the narration is speaking');
+  // ---------------------------------------------------------------- v2.5 targeted improvements
+  const v25 = await page.evaluate(async () => {
+    const m = app.model, rig = app.rig, seq = app.seq; const T = (t) => m.steps.findIndex((s) => s.title === t);
+    const byName = new Map(m.partIds.map((id) => [m.node(id).name, id])); const id = (n) => byName.get(n);
+    const fxOf = (k, type) => m.steps[k].tracks.fx.filter((f) => f.type === type);
+    const THREE = await import('three');
+    const out = {};
+    // 1 marker: orange of the other tools (vertex colours), dark writing tip, geometry untouched
+    await rig.ready;
+    const mk = []; rig.tools.marker.group.traverse((o) => { if (o.isMesh) mk.push(o); });
+    const col = mk[0].geometry.attributes.color; let orange = 0, dark = 0;
+    const O = new THREE.Color(0xe8731a), Rg = new THREE.Color(0xe8731a);    // the rivet gun's housing orange (RIVET_GUN_STYLE)
+    for (let i = 0; i < col.count; i++) { const r = col.getX(i), g = col.getY(i), b = col.getZ(i); if (Math.abs(r - O.r) + Math.abs(g - O.g) + Math.abs(b - O.b) < 0.02) orange++; else if (r + g + b < 0.2) dark++; }
+    out.marker = mk.length === 1 && mk[0].material.vertexColors && orange > col.count * 0.8 && dark > 0 && mk[0].material.roughness >= 0.5;
+    // 2-3 GND insulated until it is stripped; insulated ferrules (blue collar on the wire-entry half, metal sleeve crimped)
+    const ks = T('Prepare and crimp the motor leads'), kh = T('Fit the connector hood and cut back the outer jacket');
+    const g14 = fxOf(kh, 'cable').find((f) => f.id === 'GND'), g15 = fxOf(ks, 'cable').find((f) => f.id === 'GND');
+    const gStrip = m.steps[ks].tracks.tools.filter((t) => t.tool === 'stripper');
+    out.gnd = g14.core.show > 1e5 && g15.core.show > 0 && g15.core.show < 1e5 && !g15.cut && m.steps[ks].checks.some((c) => /stripper \(strip\) on GND/.test(c.what) && c.clear)
+      && g15.ferrule && g15.ferrule.crimp > g15.core.show && /GND included/.test(m.steps[ks].text);
+    const ferr = fxOf(ks, 'cable').filter((f) => f.ferrule);
+    out.collar = ferr.length === 6 && ferr.every((f) => f.ferrule.collar && f.ferrule.collar.share === 0.5 && /^#1f4fc6$/i.test(f.ferrule.collar.colour));
+    seq.goTo(ks, { animate: false });
+    const leadObj = (rig.fx.get(ks) || []).find((o) => o.userData.fx && o.userData.fx.id === 'GND');
+    const fr = leadObj.userData.ferrule;
+    out.collarMesh = !!(fr && fr.userData.collar && fr.userData.sleeve && fr.userData.collar.material.color.getHexString() === '1f4fc6'
+      && fr.userData.collar.material.metalness === 0 && fr.userData.sleeve.material.metalness > 0.5 && fr.scale.x === 1 && fr.userData.sleeve.scale.x < 1);
+    // 5 step 17: the CameraViewStep17 view (from below, looking up at the insert face) while screwing, then one view per label face
+    const k17 = T('Fit the connector hood over the insert'), c17 = m.steps[k17].camera;
+    const drv = m.steps[k17].tracks.tools.filter((t) => t.tool === 'screwdriver');
+    const t0 = drv[0].keys[0][0], t1 = drv.at(-1).keys.at(-1)[0];
+    const under = c17.shots.filter((sh) => sh[0] >= t0 - 0.5 && sh[0] <= t1);
+    out.view17 = under.length >= 1 && under.every((sh) => sh[5] / Math.hypot(sh[4], sh[5], sh[6]) < -0.8 && sh[4] < 0);
+    out.labels17 = fxOf(k17, 'decal').every((f) => { const ts = f.keys[1][0]; const sh = c17.shots.filter((x) => x[0] <= ts + 0.2 && x[0] >= ts - 1.2);
+      return f.keys[0][0] > t1 && sh.length && sh.some((x) => (x[4] * f.normal[0] + x[5] * f.normal[1] + x[6] * f.normal[2]) / Math.hypot(x[4], x[5], x[6]) > 0.6); });
+    // 6 step 19: six machine screws of the step-21 model (same geometry size), no hex flange bolts left there
+    const kba = T('Assemble the inlet bellmouth on its mounting plate');
+    const sz = (n) => { const b = new THREE.Box3().setFromObject(app.loaded.objects.get(id(n))); return b.getSize(new THREE.Vector3()).toArray().map((v) => +v.toFixed(5)).sort().join(); };
+    seq.goTo(m.stepCount - 1, { animate: false });
+    const scr = [...byName.keys()].filter((n) => /^Bellmouth Machine Screw/.test(n));
+    out.screws = scr.length === 6 && scr.every((n) => m.node(id(n)).step === kba && sz(n) === sz('Self-Tapping Pan Head Screw (10)'))
+      && ![7, 8, 9, 11, 12, 13].some((k) => byName.has(`Hex Flange Bolt (${k})`)) && !m.steps[kba].nodes.some((i) => /Bolt|Nut/.test(m.node(i).name))
+      && m.steps[kba].tracks.tools.some((t) => t.tool === 'drill' && t.bit === 'placeholder-hex');
+    // 7 step 28: rivet gun turned 90° to the right — grip to the operator's right (+z), still on the rivet axis
+    const k28 = T('Rivet the data tag and apply the back-panel labels'), rg = m.steps[k28].tracks.tools.find((t) => t.tool === 'rivetgun');
+    const q = rg.keys.find((k) => k[0] > 0)?.slice(4, 8) || rg.keys[0].slice(4, 8);
+    const X = new THREE.Vector3(1, 0, 0).applyQuaternion(new THREE.Quaternion(...q)), Yt = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(...q));
+    out.rivetRoll = X.z < -0.95 && Math.abs(Yt.x) > 0.95 && m.steps[k28].checks.filter((c) => /rivet gun on/.test(c.what)).every((c) => c.clear);
+    // 8 step 32: both cable ties close round touching passes, the coil never passes through itself
+    const k32 = T('Coil the motor cable and secure it with two cable ties');
+    const tieChecks = m.steps[k32].checks.filter((c) => /^cable tie \d: .*closes round (\d) cable passes/.test(c.what));
+    out.ties = fxOf(k32, 'ziptie').length === 2 && tieChecks.length === 2 && tieChecks.every((c) => c.clear) && /closes round 3/.test(tieChecks[0].what)
+      && m.steps[k32].checks.some((c) => /no pass through another/.test(c.what) && c.clear) && /wrapped round the cable/.test(m.steps[k32].text);
+    // 9 step 35: level sticker on the gauge dial (in the text), pointer at rest
+    const k35 = T('Apply the level sticker and check the pressure gauge');
+    const lv = fxOf(k35, 'decal').find((f) => f.id === 'gauge-level');
+    out.level = !!lv && lv.attach === id('Pressure Gauge') && /level sticker/.test(m.steps[k35].text) && /level sticker/i.test(m.steps[k35].check.text)
+      && Math.abs(lv.width - 0.053) < 1e-6 && fxOf(T('Install the pressure gauge and its box cover'), 'needle').length === 1;
+    // 10 electrical test: after the impeller animation (x-ray ends) the pointer rises into the green band and fluctuates there
+    const kv = T('Electrical system verification'), cv = m.steps[kv].camera, nd = fxOf(kv, 'needle')[0];
+    const deg = (a) => -a * 180 / Math.PI, tMove = nd.keys.find((k) => k[1] !== 0)[0], after = nd.keys.filter((k) => k[0] >= tMove + 1.5);
+    const spinEnd = fxOf(kv, 'spinArrow')[0].t[1], dv = after.map((k) => deg(k[1])), mean = dv.reduce((a, b) => a + b, 0) / dv.length;
+    out.gaugeRun = cv.xrayUntil >= spinEnd - 0.5 && nd.keys.find((k) => k[1] !== 0)[0] >= spinEnd && dv.every((v) => v > 43 && v < 113.5)
+      && Math.max(...dv) - Math.min(...dv) > 1.5 && Math.max(...dv.map((v) => Math.abs(v - mean))) < 6 && nd.group === 'gauge-needle'
+      && m.steps[kv].tracks.parts.filter((tr) => tr.axis[1] === 1).every((tr) => tr.keys.at(-1)[0] >= nd.keys.at(-1)[0] - 0.05);
+    // 11-12 order: gauge check -> FBF in -> electrical test -> FBF out (onto the worktable) -> final check -> storage
+    const kf = T('Install the Fibre Bed Filter'), kr = T('Remove the Fibre Bed Filter'), kfin = T('Final assembly overview'), kst = T('Move the unit to workshop storage');
+    const fbf = m.partIds.filter((i) => m.node(m.node(i).parent).name === 'HepaFilter');
+    out.order = m.stepCount === 40 && kf === k35 + 1 && kv === kf + 1 && kr === kv + 1 && kfin === kr + 1 && kst === kfin + 1 && kst === m.stepCount - 1
+      && !m.steps.some((s) => /^Install the filter clamp$/i.test(s.title)) && fbf.every((i) => m.node(i).step === kf && m.node(i).removed === kr)
+      && fxOf(kr, 'prop').length === 1 && m.steps[kr].checks.every((c) => c.clear) && !m.steps[kr].nodes.length
+      && m.steps[kr].tracks.parts.length === fbf.length && fxOf(kr, 'needle').length === 1 && fxOf(kr, 'needle')[0].keys.every((k) => k[1] === 0);
+    // runtime: FBF and clamp gone after the removal / in the overview, the clamp in the components view
+    const vis = (i) => app.loaded.meshesByPart.get(i).some((ms) => { let o = ms; while (o) { if (!o.visible) return false; o = o.parent; } return true; });
+    const clamp = ['Filter Clamp', 'Filter Clamp Knob', 'Filter Clamp Knob (1)'].map(id);
+    seq.goTo(kr + 1, { animate: false }); const gone = fbf.every((i) => !vis(i)) && clamp.every((i) => !vis(i));
+    seq.goTo(kf, { animate: false }); const there = fbf.every(vis) && clamp.every((i) => !vis(i));
+    seq.goTo(-2, { animate: false }); const ovr = fbf.every((i) => !vis(i)) && clamp.every((i) => !vis(i));
+    seq.goTo(-1, { animate: false }); const kit = clamp.every(vis);
+    out.visibility = gone && there && ovr && kit;
+    // 13 storage: rack + five stored copies (instanced), the unit carried onto the free slot, shadow off; back home afterwards
+    const st = fxOf(kst, 'storage')[0];
+    seq.goTo(kst); seq.speed = 0; seq.t = m.steps[kst].duration; rig.apply(kst, seq.t);
+    const so = (rig.fx.get(kst) || []).find((o) => o.userData.fx.type === 'storage');
+    const inst = so.userData.copies.children.filter((c) => c.isInstancedMesh);
+    const end = st.move.at(-1), body = app.loaded.objects.get(id('Unit Body'));
+    const wp = new THREE.Vector3(); body.getWorldPosition(wp); const rootP = new THREE.Vector3(); app.loaded.root.getWorldPosition(rootP);
+    out.storage = st.slots.length === 5 && inst.length > 10 && inst.every((c) => c.count === 5) && Math.abs(end[1] - st.slots[0][0]) < 1e-9
+      && Math.abs(end[2] - st.slots[0][1]) < 1e-9 && st.slots.every((p, i) => i === 0 || Math.abs(p[2] - st.slots[i - 1][2] - 0.48) < 1e-9)
+      && Math.abs(rig.carrierOff.x - end[1]) < 1e-9 && Math.abs(rig.carrierOff.y - end[2]) < 1e-9 && app.viewer.contactShadow.visible === false
+      && m.steps[kst].checks.some((c) => /storage rack/.test(c.what) && c.clear) && so.parent === rig.stageRoot;
+    seq.speed = 1; seq.goTo(-2, { animate: false });
+    out.home = rig.carrierOff.length() === 0;
+    return out;
+  });
+  check(v25.marker, 'v2.5 marker: orange like the other tools (satin, vertex colours on the original geometry), dark writing tip');
+  check(v25.gnd && v25.collar && v25.collarMesh, 'v2.5 step 15: GND insulated until the cutter / stripper strips it; insulated ferrules — blue collar on the wire-entry half, metal sleeve (only the sleeve is crimped)');
+  check(v25.view17 && v25.labels17, 'v2.5 step 17: reference view from below the insert while the screws are tightened, then a view of each hood face as its label goes on');
+  check(v25.screws, 'v2.5 step 19: six machine screws of the step-21 model (same size), driven with the drill bit; no hex flange bolts or nuts left');
+  check(v25.rivetRoll, 'v2.5 step 28: rivet gun turned 90° to the right (grip to the operator\'s right), on the rivet axis, collision-free');
+  check(v25.ties, 'v2.5 step 32: cable tie 1 closes round the three passes at the junction, tie 2 round both turns, passes touching; the coil never passes through itself');
+  check(v25.level && v25.gaugeRun, 'v2.5 gauge: level sticker on the dial (text + check), pointer at rest; after the impeller animation the pointer rises into the green band and fluctuates slightly while the motor keeps running');
+  check(v25.order && v25.visibility, 'v2.5 order: gauge check → Fibre Bed Filter in → electrical test → Fibre Bed Filter out (onto the worktable) → final check → storage; no clamp step; FBF / clamp off the finished unit, clamp in the components view');
+  check(v25.storage && v25.home, 'v2.5 storage: pallet rack with five stored copies (instanced), the unit carried onto the free slot of the row, floor shadow off; the unit back home afterwards');
+
   // v2.4: natural recorded voice in the unit tutorial
   await page.evaluate(() => app.seq.goTo(app.seq.first));
   if (await page.evaluate(() => app.narrator.status === 'muted')) await page.click('#nar-mute');

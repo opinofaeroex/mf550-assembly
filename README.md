@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.4** (complete assembly workflow improvements — see [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.5** (targeted assembly improvements and workshop storage — see [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -25,6 +25,42 @@ down, and an augmented-reality mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v25 What's new in version 2.5
+
+Targeted improvements of the **unit installation** tutorial. **40 steps in 9 phases, 227 components** (224 fitted,
+3 packed separately). Details: [docs/unit-tutorial.md § v2.5](docs/unit-tutorial.md#v25--targeted-assembly-improvements);
+open engineering items: [docs/unit-engineering-report.md](docs/unit-engineering-report.md).
+
+* **Tools and wiring.** The marker is orange like the other tools. Step 15: the green GND lead keeps its insulation
+  until the cutter / stripper strips it; every ferrule is an **insulated ferrule** — blue collar on the wire-entry
+  half, metal sleeve (crimped) on the other (engineering example photograph). Step 16: the terminal numbers appear
+  **one at a time** — number, conductor in, orange button pressed (lock), next terminal.
+* **Step 17.** The screws are tightened in the reference view (from below the insert, *CameraViewStep17*), then the
+  camera turns to each hood face as its label goes on.
+* **Step 19.** The six bellmouth screws are the **machine screw model of step 21** (CAD merge: the hex flange bolts are
+  replaced), driven with the drill bit. **Step 28.** Rivet gun turned 90° to the right so the rivets stay in view.
+* **Step 32.** Cable coil re-laid after the *ZipTieLocation* photograph: cable tie 1 closes round the three passes at
+  the junction below the L-connector, tie 2 round both turns at the lower right; no pass goes through another.
+* **Gauge.** Step 35 applies the **level sticker** (white / green / red band measured on *StickerLevel_Gaudge*); a
+  pointer is added (not in the CAD gauge). In the electrical test the pointer rises into the **green band** and
+  fluctuates slightly while the motor keeps running.
+* **End of the workflow.** Fibre Bed Filter installed **before** the electrical test, **removed** again afterwards
+  (onto the worktable); the filter clamp and knobs are not fitted (packed with the filter, as in the storage
+  photograph); final check; **new step 40**: the unit is carried onto the workshop storage rack next to five more
+  finished units (*StorageMistFit*).
+
+| Step 15 — insulated ferrules | Step 16 — one terminal at a time | Step 17 — reference view |
+|---|---|---|
+| ![Ferrules](docs/screenshots/47-v25-ferrules.png) | ![Terminal](docs/screenshots/48-v25-terminal-number.png) | ![Step 17](docs/screenshots/49-v25-step17-view.png) |
+
+| Step 32 — cable ties round the cable | Step 35 — level sticker | Step 37 — needle in the green band |
+|---|---|---|
+| ![Ties](docs/screenshots/50-v25-cable-ties.png) | ![Level](docs/screenshots/51-v25-level-sticker.png) | ![Gauge](docs/screenshots/52-v25-gauge-green.png) |
+
+| Step 38 — Fibre Bed Filter removed | Step 40 — workshop storage | Marker |
+|---|---|---|
+| ![FBF](docs/screenshots/53-v25-fbf-removed.png) | ![Storage](docs/screenshots/54-v25-storage.png) | ![Marker](docs/screenshots/55-v25-marker.png) |
 
 ## 0.v24 What's new in version 2.4
 
@@ -859,7 +895,9 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3 and v2.4). **171 checks in v2.4** (v2.4 adds: the 41 unit recordings and their playback, lateral L-connector
+v2.3, v2.4 and v2.5). **180 checks in v2.5** (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
+one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
+reading, the new step order, FBF / clamp visibility, the storage step). 171 checks in v2.4 (v2.4 adds: the 41 unit recordings and their playback, lateral L-connector
 view, outward marks, terminal numbers at the drawing positions, actuator buttons, screwdriver and cutter / stripper,
 1.5 in cutback, hood + gland and connector labels, bellmouth without nuts and lifted before turning, filter label
 dimensions, door silicone outside the frame, cable / connector synchronisation, data-tag rivets, gauge check, text
@@ -981,6 +1019,12 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **2.5** — Targeted improvements (see § 0.v25): 40 steps; orange marker; GND insulated until stripped; insulated
+  (blue-collar) ferrules; terminal numbers one at a time with their button locks; step 17 reference view and label
+  views; bellmouth screws = the step-21 machine screw model (CAD merge); rivet gun turned 90°; coil and cable ties after
+  the ZipTieLocation photograph; gauge level sticker, pointer and its reading in the electrical test; Fibre Bed Filter
+  before the electrical test and removed after it, clamp packed separately; new storage step (pallet rack, five
+  instanced copies, carried unit); stickers appear only when applied; tests extended (section 14).
 * **2.4** — Complete assembly workflow improvements (see § 0.v24): 39 steps, 227 parts; natural recorded voice for
   the unit tutorial (41 recordings) and automatic restart after the final step; ILME TMAV 06 L25 hood + M20 gland and
   CSHM 06 insert with six actuator buttons from the supplied STEP files; 1.5 in jacket cutback, cut / strip with a

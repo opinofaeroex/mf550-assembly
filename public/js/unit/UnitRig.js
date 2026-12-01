@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { AIRFLOW, CABLE, DIMS, GASKET, KIT_VIEW, RIVET_GUN_STYLE, SPIN_ARROW } from './standards.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { AIRFLOW, CABLE, DIMS, GASKET, KIT_VIEW, MARKER_STYLE, NEEDLE, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
 
 /**
  * UnitRig — applies the unit-installation tracks (v2.0) to the scene.
@@ -85,6 +86,28 @@ function styleRivetGun(nodes) {
   }
 }
 
+/**
+ * v2.5 marker: the supplied model has no colours — barrel in the orange of the other tools (same satin finish),
+ * the writing tip dark. Geometry untouched; per-vertex colour by tool-frame height (the model has no UVs).
+ */
+function styleMarker(root) {
+  const { orange, finish, tip, tipBelowY } = MARKER_STYLE;
+  root.updateMatrixWorld(true);
+  const a = new THREE.Color(orange), b = new THREE.Color(tip), v = new THREE.Vector3();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const pos = o.geometry.attributes.position, n = pos.count, col = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
+      const c = v.y < tipBelowY ? b : a;
+      col[3 * i] = c.r; col[3 * i + 1] = c.g; col[3 * i + 2] = c.b;
+    }
+    o.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    o.material = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, metalness: finish[0], roughness: finish[1],
+      flatShading: !o.geometry.attributes.normal });
+  });
+}
+
 /** Orange curved arrow (270° arc + head) about +Z of its group, radius r (m). sense: -1 = clockwise seen from +Z. */
 function makeSpinArrow(r, sense) {
   const A = SPIN_ARROW;                                    // standards.js
@@ -157,6 +180,9 @@ export class UnitRig {
     this.root = loaded.root;                       // model frame
     this.fxRoot = new THREE.Group(); this.fxRoot.name = 'unit-fx';
     this.root.add(this.fxRoot);
+    this.stageRoot = new THREE.Group(); this.stageRoot.name = 'unit-stage';   // v2.5: static surroundings (storage rack, stored units)
+    this.root.add(this.stageRoot);
+    this.carrierOff = new THREE.Vector3();         // v2.5: rigid offset of the whole unit (storage step)
     this.tools = {};                               // id -> { group, nodes:{name:Object3D}, base:{name:Matrix4}, info }
     this.parts = new Map();                        // nid -> { obj, L0, A, Ainv }
     this.moved = new Set();
@@ -196,6 +222,7 @@ export class UnitRig {
         if (o.name) { nodes[o.name] = o; o.updateMatrix(); base[o.name] = o.matrix.clone(); o.matrixAutoUpdate = false; }
       });
       if (id === 'rivetgun') styleRivetGun(nodes);      // before the group joins the scene: tool frame = world
+      if (id === 'marker') styleMarker(gltf.scene);       // v2.5: orange like the other tools
       this.fxRoot.add(group);
       this.tools[id] = { group, nodes, base, info, inner: gltf.scene };
     }));
@@ -423,6 +450,18 @@ export class UnitRig {
         g.quaternion.copy(g.userData.baseQ);
         g.userData.fx = f; g.userData.axis = ax;
         out.push(g);
+      } else if (f.type === 'needle') {
+        out.push(this.#buildNeedle(f));
+      } else if (f.type === 'storage') {
+        // v2.5: workshop storage — pallet rack (boxes) under the static stage root; the stored copies are built on first use
+        const g = new THREE.Group(); g.userData = { fx: f };
+        for (const b of f.boxes) {
+          const m = new THREE.Mesh(new THREE.BoxGeometry(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]),
+            new THREE.MeshStandardMaterial({ color: new THREE.Color(b.colour), roughness: b.rough ?? 0.8, metalness: b.metal ?? 0.05 }));
+          m.position.set((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
+          m.raycast = () => {}; m.receiveShadow = true; g.add(m);
+        }
+        out.push(g);
       } else if (f.type === 'decal') {
         const tex = new THREE.TextureLoader().load(this.base + 'decals/' + f.file, () => this.viewer.requestRender());
         tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
@@ -438,9 +477,114 @@ export class UnitRig {
         out.push(m);
       }
     }
-    for (const o of out) { o.visible = false; this.fxRoot.add(o); }
+    for (const o of out) { o.visible = false; (o.userData.fx.type === 'storage' ? this.stageRoot : this.fxRoot).add(o); }
     this.fx.set(index, out);
     return out;
+  }
+
+  /** v2.5 gauge pointer (not in the CAD): thin blade + counterweight tail + hub, turning about the dial normal. */
+  #buildNeedle(f) {
+    const g = new THREE.Group(); g.userData = { fx: f };
+    const mat = new THREE.MeshStandardMaterial({ color: NEEDLE.colour, roughness: NEEDLE.roughness, metalness: 0.1 });
+    const w = f.width / 2, sh = new THREE.Shape();
+    sh.moveTo(-f.tail, -w * 2.2); sh.lineTo(-f.tail * 0.35, -w * 2.6); sh.lineTo(0, -w); sh.lineTo(f.length, -w * 0.3);
+    sh.lineTo(f.length, w * 0.3); sh.lineTo(0, w); sh.lineTo(-f.tail * 0.35, w * 2.6); sh.lineTo(-f.tail, w * 2.2); sh.closePath();
+    const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: f.thick, bevelEnabled: false }), mat);
+    const hg = new THREE.CylinderGeometry(f.hub, f.hub, f.thick * 2.4, 20); hg.rotateX(Math.PI / 2); hg.translate(0, 0, f.thick * 1.2);
+    const hub = new THREE.Mesh(hg, new THREE.MeshStandardMaterial({ color: NEEDLE.hub, metalness: 0.8, roughness: 0.3 }));
+    const spin = new THREE.Group(); spin.add(blade, hub); g.add(spin);
+    for (const m of [blade, hub]) m.raycast = () => {};
+    const Z = new THREE.Vector3().fromArray(f.normal).normalize(), X = new THREE.Vector3().fromArray(f.zero).normalize();
+    const Y = new THREE.Vector3().crossVectors(Z, X);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    g.position.fromArray(f.centre);
+    g.userData.spin = spin;
+    if (f.attach !== undefined) { g.matrixAutoUpdate = false; g.userData.local = new THREE.Matrix4().compose(g.position, g.quaternion, _s.set(1, 1, 1)); }
+    return g;
+  }
+
+  /** v2.5: rigid offset of the whole unit (parts, effects, tools) — the stage (storage rack, stored copies) stays put. */
+  #setCarrier(x, y, z) {
+    const o0 = this.carrierOff;
+    if (o0.x === x && o0.y === y && o0.z === z) return;
+    this.carrierBase = this.carrierBase || new Map();
+    for (const o of this.root.children) {                  // children added later are taken at their current offset
+      if (o === this.stageRoot) continue;
+      if (!this.carrierBase.has(o)) this.carrierBase.set(o, o.position.clone().sub(o0));
+      o.position.copy(this.carrierBase.get(o)).add(_v.set(x, y, z)); o.updateMatrix(); o.matrixWorldNeedsUpdate = true;
+    }
+    o0.set(x, y, z);
+    this.viewer.requestRender();
+  }
+  get carrierObjs() { return this.root.children.filter((o) => o !== this.stageRoot).map((o) => [o]); }
+
+  /**
+   * v2.5 stored copies of the finished unit: every visible mesh of the unit as it is now (completed state, carrier at
+   * rest) baked into the model frame, merged per material and drawn as one InstancedMesh per material (one instance per
+   * storage slot). Interior parts (hidden behind the closed panels) and small fasteners are left out.
+   */
+  #buildStoredCopies(o, f, index) {
+    const keep = this.carrierOff.clone();
+    this.#setCarrier(0, 0, 0);
+    this.root.updateMatrixWorld(true);
+    const rootInv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
+    const skip = new Set(f.skip || []);
+    const prof = STORAGE.perProfile[(this.viewer.perf && this.viewer.perf.id) || 'high'] || {};
+    const minR = prof.minPartRadius ?? STORAGE.minPartRadius;
+    const shown = (m) => { for (let p = m; p && p !== this.root; p = p.parent) if (!p.visible) return false; return true; };
+    const groups = new Map(); const M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3();
+    const SKIP_FX = new Set(['dims', 'spinArrow', 'airflow', 'prop', 'storage', 'mandrel']);
+    for (const [top] of this.carrierObjs) top.traverse((m) => {
+      if (!m.isMesh || m.isInstancedMesh || m.userData.isXray) return;
+      if (m.userData.part) {                              // parts by the model state (not the highlight state of the moment)
+        const n = this.model.node(m.userData.part);
+        if (!n || n.loose || (n.removed !== undefined && n.removed !== null && n.removed < index) || (n.step !== null && n.step > index)) return;
+      } else if (!shown(m)) return;
+      let fxo = m; while (fxo && !(fxo.userData && fxo.userData.fx) && fxo !== this.root) fxo = fxo.parent;
+      if (fxo && fxo.userData && fxo.userData.fx && SKIP_FX.has(fxo.userData.fx.type)) return;
+      if (m.userData.part && skip.has(m.userData.part)) return;
+      if (Object.values(this.tools).some((tl) => { let p = m; while (p) { if (p === tl.group) return true; p = p.parent; } return false; })) return;
+      M.multiplyMatrices(rootInv, m.matrixWorld);
+      const src = m.geometry; if (!src.attributes.position) return;
+      if (m.userData.part) {
+        if (!src.boundingSphere) src.computeBoundingSphere();
+        if (src.boundingSphere.radius * M.getMaxScaleOnAxis() < minR) return;
+      }
+      const mat0 = m.userData.baseMaterial || m.material, mat = Array.isArray(mat0) ? mat0[0] : mat0;
+      const uv = !!(mat.map && src.attributes.uv), col = !!(mat.vertexColors && src.attributes.color);
+      const P = src.attributes.position, n = P.count, pos = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(P, i).applyMatrix4(M); pos[3 * i] = v.x; pos[3 * i + 1] = v.y; pos[3 * i + 2] = v.z; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      if (src.attributes.normal) {
+        N.getNormalMatrix(M); const Q = src.attributes.normal, nor = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); nor[3 * i] = v.x; nor[3 * i + 1] = v.y; nor[3 * i + 2] = v.z; }
+        g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+      }
+      if (uv) { const U = src.attributes.uv, a = new Float32Array(n * 2); for (let i = 0; i < n; i++) { a[2 * i] = U.getX(i); a[2 * i + 1] = U.getY(i); } g.setAttribute('uv', new THREE.BufferAttribute(a, 2)); }
+      if (col) { const C = src.attributes.color, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[3 * i] = C.getX(i); a[3 * i + 1] = C.getY(i); a[3 * i + 2] = C.getZ(i); } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }
+      const idx = src.index ? Uint32Array.from({ length: src.index.count }, (_, i) => src.index.getX(i)) : Uint32Array.from({ length: n }, (_, i) => i);
+      const range = src.drawRange && Number.isFinite(src.drawRange.count) && src.drawRange.count < idx.length ? idx.subarray(src.drawRange.start, src.drawRange.start + src.drawRange.count) : idx;
+      g.setIndex(new THREE.BufferAttribute(range.slice(), 1));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      const key = `${mat.uuid}|${uv}|${col}`;
+      if (!groups.has(key)) groups.set(key, { mat, geos: [] });
+      groups.get(key).geos.push(g);
+    });
+    const slots = f.slots.slice(0, prof.copies ?? f.slots.length).map((p) => new THREE.Matrix4().makeTranslation(p[0], p[1], p[2]));
+    const copies = new THREE.Group(); copies.name = 'stored-copies';
+    let tris = 0;
+    for (const { mat, geos } of groups.values()) {
+      const merged = mergeGeometries(geos, false); if (!merged) continue;
+      for (const g of geos) g.dispose();
+      const mm = mat.clone(); mm.transparent = mat.transparent; mm.opacity = mat.opacity;
+      const im = new THREE.InstancedMesh(merged, mm, slots.length);
+      slots.forEach((S, i) => im.setMatrixAt(i, S));
+      im.instanceMatrix.needsUpdate = true; im.raycast = () => {}; im.frustumCulled = false;
+      if (mat.map) im.renderOrder = 1;
+      copies.add(im); tris += (merged.index ? merged.index.count : merged.attributes.position.count) / 3;
+    }
+    o.add(copies); o.userData.copies = copies; o.userData.triangles = tris * slots.length;
+    this.#setCarrier(keep.x, keep.y, keep.z);
   }
 
   /** v2.3 cable tie: band wrapped round the cable(s) and the support, pulled tight, tail cut off. */
@@ -510,9 +654,22 @@ export class UnitRig {
       mu: NaN, endDir: curve.getTangentAt(1).normalize(), end: pts[pts.length - 1].clone(), fOff: new THREE.Vector3() };
     if (f.ferrule) {
       const fr = f.ferrule;
-      const g = new THREE.CylinderGeometry(fr.od / 2, fr.od / 2, fr.length, 12); g.translate(0, fr.length / 2, 0);
-      const fm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: new THREE.Color(fr.colour), metalness: CABLE.ferrule.metalness, roughness: CABLE.ferrule.roughness }));
-      fm.raycast = () => {}; fm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mesh.userData.endDir);
+      const metal = new THREE.MeshStandardMaterial({ color: new THREE.Color(fr.colour), metalness: CABLE.ferrule.metalness, roughness: CABLE.ferrule.roughness });
+      const fm = new THREE.Group();
+      let sleeve;
+      if (fr.collar) {                                   // v2.5: insulated ferrule — collar on the wire-entry half, metal sleeve after it
+        const C = fr.collar, Lc = fr.length * C.share, r = fr.od / 2;
+        const cg = new THREE.CylinderGeometry(r * CABLE.collar.waist, r * CABLE.collar.flare, Lc, 16); cg.translate(0, Lc / 2, 0);
+        const collar = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: new THREE.Color(C.colour), metalness: CABLE.collar.metalness, roughness: CABLE.collar.roughness }));
+        const sg = new THREE.CylinderGeometry(r, r, fr.length - Lc, 12); sg.translate(0, (fr.length - Lc) / 2, 0);
+        sleeve = new THREE.Mesh(sg, metal); sleeve.position.y = Lc;
+        collar.raycast = () => {}; fm.add(collar); fm.userData.collar = collar;
+      } else {
+        const g = new THREE.CylinderGeometry(fr.od / 2, fr.od / 2, fr.length, 12); g.translate(0, fr.length / 2, 0);
+        sleeve = new THREE.Mesh(g, metal);
+      }
+      sleeve.raycast = () => {}; fm.add(sleeve); fm.userData.sleeve = sleeve;
+      fm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), mesh.userData.endDir);
       mesh.add(fm); mesh.userData.ferrule = fm;
       mesh.userData.fOff.fromArray(fr.offset ?? [0, 0, 0]);   // splice: centred between the pair
     }
@@ -647,7 +804,7 @@ export class UnitRig {
             fr.position.copy(o.userData.tip).add(o.userData.fOff).addScaledVector(o.userData.endDir, 0.012 * slide);
             const crimped = F.crimp !== null && F.crimp !== undefined && (t === Infinity || F.crimp < 0 || t >= F.crimp);
             const k = crimped ? F.odCrimped / F.od : 1;
-            fr.scale.set(k, 1, k);
+            fr.userData.sleeve.scale.set(k, 1, k);                // v2.5: only the metal sleeve is crimped
           }
         }
       } else if (f.type === 'dims') {
@@ -691,9 +848,24 @@ export class UnitRig {
           const turn = (f.sense ?? -1) * (t - t0) * Math.PI * SPIN_ARROW.turnRatePi;
           o.quaternion.copy(o.userData.baseQ).multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), turn));
         }
+      } else if (f.type === 'needle') {
+        const k = f.keys; let a;
+        if (t === Infinity || t >= k[k.length - 1][0]) a = k[k.length - 1][1];
+        else { const [i, u] = seg(k, t); a = k[i][1] + (k[Math.min(i + 1, k.length - 1)][1] - k[i][1]) * u; }
+        o.visible = true;
+        o.userData.spin.rotation.z = a;
+      } else if (f.type === 'storage') {
+        const vis = t !== Infinity;                          // only while its step plays (the overview shows the unit alone)
+        o.visible = vis;
+        if (vis) {
+          if (!o.userData.copies) this.#buildStoredCopies(o, f, index);
+          const k = f.move, [i, u0] = seg(k, t), a = k[i], b = k[Math.min(i + 1, k.length - 1)], u = ease(u0);
+          this.#setCarrier(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u);
+        }
       } else if (f.type === 'decal') {
         const k = f.keys;
         let off = 0, press = 1;
+        if (t !== Infinity && t < k[0][0] - 1e-6) { o.visible = false; continue; }   // v2.5: not shown before it is picked up
         if (t !== Infinity) {
           const [i, u0] = seg(k, t); const a = k[i], b = k[Math.min(i + 1, k.length - 1)]; const u = ease(u0);
           off = a[1] + (b[1] - a[1]) * u; press = a[2] + (b[2] - a[2]) * u;
@@ -723,6 +895,7 @@ export class UnitRig {
   /** Set the static context of a navigation position (completed earlier work, hidden tools). */
   setPosition(pos) {
     this.pos = pos;
+    this.#setCarrier(0, 0, 0);                      // v2.5: the unit back at its assembly position (storage step moves it)
     this.#resetMoved();
     for (const t of Object.values(this.tools)) t.group.visible = false;
     const N = this.model.stepCount;
@@ -792,6 +965,12 @@ export class UnitRig {
         this.#setLocal(p, D); this.moved.add(tr.node);
         this.follow.set(tr.node, D.clone());
       }
+    }
+    for (const id of this.model.partIds) {              // v2.5: parts packed separately (never fitted): their own kit position
+      const n = this.model.node(id);
+      if (!n.loose || !n.kit) continue;
+      D.makeTranslation(n.kit[0], n.kit[1], n.kit[2]);
+      this.#setLocal(this.parts.get(id), D); this.moved.add(id); this.follow.set(id, D.clone());
     }
   }
 

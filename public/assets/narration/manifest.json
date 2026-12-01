@@ -18,9 +18,9 @@
   "channels": 1,
   "loudnessLUFS": -17.0
  },
- "count": 113,
- "totalBytes": 6291201,
- "totalSeconds": 1034.8,
+ "count": 114,
+ "totalBytes": 6510317,
+ "totalSeconds": 1071.2,
  "entries": {
   "overview": {
    "pos": -2,
@@ -601,10 +601,10 @@
   "unit-overview": {
    "pos": -2,
    "file": "en-US-heart/unit-overview.mp3",
-   "text": "Mist-Fit five fifty unit installation. 39 steps, starting from the assembled and painted main body. Press Next step to see the components.",
-   "duration": 9.87,
-   "bytes": 59984,
-   "hash": "058d5409e6ee16002c7c"
+   "text": "Mist-Fit five fifty unit installation. 40 steps, starting from the assembled and painted main body. Press Next step to see the components.",
+   "duration": 9.53,
+   "bytes": 57968,
+   "hash": "61cb2322138bf0539149"
   },
   "unit-kit": {
    "pos": -1,
@@ -729,18 +729,18 @@
   "unit-step-15": {
    "pos": 14,
    "file": "en-US-heart/unit-step-15-prepare-and-crimp-the-motor-leads.mp3",
-   "text": "Step 15. With the cutter and stripper, cut the factory end off each lead except ground, then strip half an inch of insulation. Twist each winding pair: black with grey, red with blue, orange with brown. Then crimp a ferrule on the ground lead and on each white lead, and one splice on each twisted pair, with the crimping pliers.",
-   "duration": 21.6,
-   "bytes": 130412,
-   "hash": "4404ab4a76b573dda6bb"
+   "text": "Step 15. With the cutter and stripper, cut the factory end off each lead except ground, then strip half an inch of insulation from every lead, ground included. Twist each winding pair: black with grey, red with blue, orange with brown. Then crimp an insulated ferrule on the ground lead, on each white lead and on each twisted pair, with the crimping pliers.",
+   "duration": 23.93,
+   "bytes": 144380,
+   "hash": "cd586474a0439d6f3beb"
   },
   "unit-step-16": {
    "pos": 15,
    "file": "en-US-heart/unit-step-16-wire-the-impeller-connector-insert.mp3",
-   "text": "Step 16. Hold the insert below the cable end, wire side up. Push each conductor fully into its terminal, then press the terminal's orange button down: black and grey to one, red and blue to two, orange and brown to three, the white leads to five and six. Press button four down too, that terminal is unused. Clamp the ground lead under the P E screw with the screwdriver. Tug each lead to check it holds.",
-   "duration": 27.56,
-   "bytes": 166124,
-   "hash": "cf6aa32be0978bd128ac"
+   "text": "Step 16. Hold the insert below the cable end, wire side up. Work terminal by terminal: push the conductor fully in, then press that terminal's orange button down to lock it. Black and grey go to one, red and blue to two, orange and brown to three. Press button four down, that terminal is unused. The white leads go to five and six. Clamp the ground lead under the P E screw with the screwdriver, and tug each lead to check it holds.",
+   "duration": 29.29,
+   "bytes": 176492,
+   "hash": "61628bb5d82060ded3f0"
   },
   "unit-step-17": {
    "pos": 16,
@@ -865,10 +865,10 @@
   "unit-step-32": {
    "pos": 31,
    "file": "en-US-heart/unit-step-32-coil-the-motor-cable-and-secure-it-with-two-cable-ties.mp3",
-   "text": "Step 32. Bring the wired connector to the lower left of the back panel and coil the spare motor cable in two turns. Tie the turns together with two cable ties, one just below the L-connector and one on the right of the coil, pull them tight and cut the tails.",
-   "duration": 16.95,
-   "bytes": 102476,
-   "hash": "03b357bfa419a889527f"
+   "text": "Step 32. Bring the wired connector to the lower left of the back panel and coil the spare motor cable in two turns. Secure it with two cable ties wrapped round the cable, one where the cable from the L-connector meets the coil and one at the lower right of the coil. Pull them tight and cut the tails.",
+   "duration": 19.71,
+   "bytes": 119036,
+   "hash": "7365a766e6b31c6ca2d9"
   },
   "unit-step-33": {
    "pos": 32,
@@ -888,43 +888,51 @@
   },
   "unit-step-35": {
    "pos": 34,
-   "file": "en-US-heart/unit-step-35-check-the-pressure-gauge.mp3",
-   "text": "Step 35. Before the electrical test, check the pressure gauge. It is tight in its hole, the dial is upright and readable, and the needle rests at zero with the unit off.",
-   "duration": 11.66,
-   "bytes": 70652,
-   "hash": "1a63e2a72480238c0110"
+   "file": "en-US-heart/unit-step-35-apply-the-level-sticker-and-check-the-pressure-gauge.mp3",
+   "text": "Step 35. Apply the level sticker on the gauge dial, centred on the pointer, white, then green, then red from the zero mark. Then, before the electrical test, check the pressure gauge. It is tight in its hole, the dial is upright and readable, and the needle rests at zero with the unit off.",
+   "duration": 19.43,
+   "bytes": 117308,
+   "hash": "0fe188750eaa69288bc5"
   },
   "unit-step-36": {
    "pos": 35,
-   "file": "en-US-heart/unit-step-36-electrical-system-verification.mp3",
-   "text": "Step 36. Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise.",
-   "duration": 22.16,
-   "bytes": 133724,
-   "hash": "27ef890d97c9f8c80939"
+   "file": "en-US-heart/unit-step-36-install-the-fibre-bed-filter.mp3",
+   "text": "Step 36. Lower the fibre bed filter, gasket down, into the top compartment and seat it evenly on the filter base.",
+   "duration": 8.57,
+   "bytes": 52076,
+   "hash": "b15a7b646b9e1490e0ae"
   },
   "unit-step-37": {
    "pos": 36,
-   "file": "en-US-heart/unit-step-37-install-the-fibre-bed-filter.mp3",
-   "text": "Step 37. Lower the fibre bed filter, gasket down, into the top compartment and seat it evenly on the filter base.",
-   "duration": 8.65,
-   "bytes": 52652,
-   "hash": "44dc230038982364ac5c"
+   "file": "en-US-heart/unit-step-37-electrical-system-verification.mp3",
+   "text": "Step 37. Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise. With the motor running, the gauge needle must rise into the green band and stay there.",
+   "duration": 27.37,
+   "bytes": 164972,
+   "hash": "95d6ddfe5a50b6b9653a"
   },
   "unit-step-38": {
    "pos": 37,
-   "file": "en-US-heart/unit-step-38-install-the-filter-clamp.mp3",
-   "text": "Step 38. Place the filter clamp across the fibre bed filter over the two clamp bolts, and screw both knobs down by hand to compress the gasket evenly.",
-   "duration": 10.91,
-   "bytes": 66188,
-   "hash": "691d320b657e12b53826"
+   "file": "en-US-heart/unit-step-38-remove-the-fibre-bed-filter.mp3",
+   "text": "Step 38. With the motor off, lift the fibre bed filter straight up out of the top compartment, clear of the clamp bolts, and set it down on the worktable.",
+   "duration": 10.04,
+   "bytes": 61004,
+   "hash": "c0502033dd9f386d7b8d"
   },
   "unit-step-39": {
    "pos": 38,
    "file": "en-US-heart/unit-step-39-final-assembly-overview.mp3",
-   "text": "Step 39. The Mist-Fit five fifty is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover and clamp are secure.",
-   "duration": 12.56,
-   "bytes": 76124,
-   "hash": "cc38730cff816f1a3311"
+   "text": "Step 39. The Mist-Fit five fifty is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover is secure. The fibre bed filter, the filter clamp and its knobs stay off the unit for storage.",
+   "duration": 17.34,
+   "bytes": 104780,
+   "hash": "b80a996d899f686b6278"
+  },
+  "unit-step-40": {
+   "pos": 39,
+   "file": "en-US-heart/unit-step-40-move-the-unit-to-workshop-storage.mp3",
+   "text": "Step 40. Move the completed unit to its storage place in the workshop. Lift it onto the storage rack beside the other finished units, with the back panel facing the aisle, square and in line with the row.",
+   "duration": 13.11,
+   "bytes": 79436,
+   "hash": "8aaea349fc5536c41099"
   }
  }
 }

@@ -77,8 +77,8 @@ export class AssemblyModel {
   partsInstalledBefore(k) {
     let c = 0;
     for (const id of this.partIds) {
-      const s = this.nodes.get(id).effectiveStep;
-      if (s !== null && s < k) c++;
+      const n = this.nodes.get(id), s = n.effectiveStep;
+      if (s !== null && s < k && !(n.removed !== undefined && n.removed !== null && n.removed < k)) c++;   // v2.5: removed again
     }
     return c;
   }

@@ -40,7 +40,8 @@ sessions.
 - **Ending poses.** Every motion ends exactly at the CAD pose.
 - **Missing data.** Never invent data the CAD or the supplied documents do not contain (sizes, torques, holes,
   wiring, tool models): show the honest closest representation and flag it.
-- **Sequence.** It follows real dependencies. Every one of the 227 components (v2.4) is installed exactly once;
+- **Sequence.** It follows real dependencies. Every fitted component (224 of 227 in v2.5; the filter clamp and its knobs
+  are packed separately: `Unit.loose`) is installed exactly once (a part taken out again uses `Step.remove()`);
   pre-installed parts use `show()`.
 - **Operator UI.** No warning colours or clutter. Engineering flags go to the engineering report; genuine safety
   requirements go into the instruction text.

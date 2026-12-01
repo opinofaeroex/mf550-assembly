@@ -106,6 +106,27 @@ export const CABLE = Object.freeze({
   segMm: 3,
   roughness: 0.55,
   ferrule: Object.freeze({ metalness: 0.75, roughness: 0.35, crimpDur: 0.2 }),
+  // v2.5: insulated ferrules (engineering example photo): plastic collar on the wire-entry half, bare metal sleeve after it
+  collar: Object.freeze({ roughness: 0.45, metalness: 0.0, flare: 1.32, waist: 1.08 }),
+});
+
+/** v2.5 marker tool: the orange of the other tools (RIVET_GUN_STYLE.orange, same satin finish); writing tip stays dark. */
+export const MARKER_STYLE = Object.freeze({
+  orange: 0xe8731a, finish: [0.05, 0.55],   // metalness, roughness (as the rivet-gun housing)
+  tip: 0x1d1f22, tipBelowY: 0.0115,         // m, tool frame: the fine point and its cone (tip at the origin, +Y into the marker)
+});
+
+/** v2.5 gauge pointer (fx 'needle'): not in the CAD gauge — drawn after the StickerLevel photograph. */
+export const NEEDLE = Object.freeze({
+  colour: 0x17181b, hub: 0xc3c7cc, roughness: 0.4,
+});
+
+/** v2.5 workshop storage (fx 'storage'): pallet rack after the StorageMistFit photograph. */
+export const STORAGE = Object.freeze({
+  beam: 0xd9531e, upright: 0xa8afb7, deck: 0xc7a36a, deckEdge: 0x2f7d4e, uprightMetal: 0.55,
+  minPartRadius: 0.015,     // m: fasteners smaller than this are left out of the stored copies (not visible at that distance)
+  // stored copies per performance profile (Raspberry Pi: fewer copies, smaller parts left out) — the row stays recognisable
+  perProfile: Object.freeze({ balanced: Object.freeze({ copies: 3, minPartRadius: 0.02 }), low: Object.freeze({ copies: 2, minPartRadius: 0.03 }) }),
 });
 
 /** Door gasket (fx 'gasket'): closed-cell foam, matte. */
