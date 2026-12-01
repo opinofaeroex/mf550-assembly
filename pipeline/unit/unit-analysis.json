@@ -9103,360 +9103,6 @@
    ],
    "fastener": false
   },
-  "Hex Flange Bolt (8)": {
-   "name": "Hex Flange Bolt (8)",
-   "group": "Hardware_BellmouthMountingPlate",
-   "bbox": [
-    -119.202,
-    -123.161,
-    -119.525,
-    -104.453,
-    -96.987,
-    -104.776
-   ],
-   "centre": [
-    -111.828,
-    -110.074,
-    -112.15
-   ],
-   "fastener": true,
-   "axis": [
-    -0.0,
-    -1.0,
-    -0.0
-   ],
-   "head": [
-    -111.828,
-    -123.161,
-    -112.15
-   ],
-   "tip": [
-    -111.828,
-    -96.987,
-    -112.15
-   ],
-   "length": 26.174,
-   "cylinders": [
-    {
-     "d": 6.35,
-     "from_head": 7.124,
-     "len": 0.635
-    },
-    {
-     "d": 7.023,
-     "from_head": 0.266,
-     "len": 0.635
-    },
-    {
-     "d": 13.97,
-     "from_head": 6.012,
-     "len": 0.857
-    }
-   ],
-   "across_flats": [
-    9.44
-   ],
-   "contacts": [
-    "Bellmouth Mounting Plate",
-    "Hex Flange Nut",
-    "Impeller Inlet Bellmouth"
-   ]
-  },
-  "Hex Flange Bolt (11)": {
-   "name": "Hex Flange Bolt (11)",
-   "group": "Hardware_BellmouthMountingPlate",
-   "bbox": [
-    -248.548,
-    -123.161,
-    -119.37,
-    -234.108,
-    -96.987,
-    -104.93
-   ],
-   "centre": [
-    -241.328,
-    -110.074,
-    -112.15
-   ],
-   "fastener": true,
-   "axis": [
-    -0.0,
-    -1.0,
-    -0.0
-   ],
-   "head": [
-    -241.328,
-    -123.161,
-    -112.15
-   ],
-   "tip": [
-    -241.328,
-    -96.987,
-    -112.15
-   ],
-   "length": 26.174,
-   "cylinders": [
-    {
-     "d": 6.35,
-     "from_head": 7.124,
-     "len": 0.635
-    },
-    {
-     "d": 7.023,
-     "from_head": 0.266,
-     "len": 0.635
-    },
-    {
-     "d": 13.97,
-     "from_head": 6.012,
-     "len": 0.857
-    }
-   ],
-   "across_flats": [
-    9.44
-   ],
-   "contacts": [
-    "Bellmouth Mounting Plate",
-    "Hex Flange Nut (5)",
-    "Impeller Inlet Bellmouth"
-   ]
-  },
-  "Hex Flange Bolt (12)": {
-   "name": "Hex Flange Bolt (12)",
-   "group": "Hardware_BellmouthMountingPlate",
-   "bbox": [
-    -313.632,
-    -123.161,
-    -7.555,
-    -298.523,
-    -96.987,
-    7.555
-   ],
-   "centre": [
-    -306.077,
-    -110.074,
-    0.0
-   ],
-   "fastener": true,
-   "axis": [
-    -0.0,
-    -1.0,
-    0.0
-   ],
-   "head": [
-    -306.078,
-    -123.161,
-    0.0
-   ],
-   "tip": [
-    -306.078,
-    -96.987,
-    0.0
-   ],
-   "length": 26.174,
-   "cylinders": [
-    {
-     "d": 6.35,
-     "from_head": 7.124,
-     "len": 0.635
-    },
-    {
-     "d": 7.023,
-     "from_head": 0.266,
-     "len": 0.635
-    },
-    {
-     "d": 13.97,
-     "from_head": 6.012,
-     "len": 0.857
-    }
-   ],
-   "across_flats": [
-    9.44
-   ],
-   "contacts": [
-    "Bellmouth Mounting Plate",
-    "Hex Flange Nut (4)",
-    "Impeller Inlet Bellmouth"
-   ]
-  },
-  "Hex Flange Bolt (13)": {
-   "name": "Hex Flange Bolt (13)",
-   "group": "Hardware_BellmouthMountingPlate",
-   "bbox": [
-    -248.702,
-    -123.161,
-    104.776,
-    -233.953,
-    -96.987,
-    119.525
-   ],
-   "centre": [
-    -241.327,
-    -110.074,
-    112.15
-   ],
-   "fastener": true,
-   "axis": [
-    -0.0,
-    -1.0,
-    0.0
-   ],
-   "head": [
-    -241.328,
-    -123.161,
-    112.15
-   ],
-   "tip": [
-    -241.328,
-    -96.987,
-    112.15
-   ],
-   "length": 26.174,
-   "cylinders": [
-    {
-     "d": 6.35,
-     "from_head": 7.124,
-     "len": 0.635
-    },
-    {
-     "d": 7.023,
-     "from_head": 0.266,
-     "len": 0.635
-    },
-    {
-     "d": 13.97,
-     "from_head": 6.012,
-     "len": 0.857
-    }
-   ],
-   "across_flats": [
-    9.44
-   ],
-   "contacts": [
-    "Bellmouth Mounting Plate",
-    "Hex Flange Nut (1)",
-    "Impeller Inlet Bellmouth"
-   ]
-  },
-  "Hex Flange Bolt (9)": {
-   "name": "Hex Flange Bolt (9)",
-   "group": "Hardware_BellmouthMountingPlate",
-   "bbox": [
-    -119.048,
-    -123.161,
-    104.93,
-    -104.608,
-    -96.987,
-    119.37
-   ],
-   "centre": [
-    -111.828,
-    -110.074,
-    112.15
-   ],
-   "fastener": true,
-   "axis": [
-    0.0,
-    -1.0,
-    0.0
-   ],
-   "head": [
-    -111.828,
-    -123.161,
-    112.15
-   ],
-   "tip": [
-    -111.828,
-    -96.987,
-    112.15
-   ],
-   "length": 26.174,
-   "cylinders": [
-    {
-     "d": 6.35,
-     "from_head": 7.124,
-     "len": 0.635
-    },
-    {
-     "d": 7.023,
-     "from_head": 0.266,
-     "len": 0.635
-    },
-    {
-     "d": 13.97,
-     "from_head": 6.012,
-     "len": 0.857
-    }
-   ],
-   "across_flats": [
-    9.44
-   ],
-   "contacts": [
-    "Bellmouth Mounting Plate",
-    "Hex Flange Nut (2)",
-    "Impeller Inlet Bellmouth"
-   ]
-  },
-  "Hex Flange Bolt (7)": {
-   "name": "Hex Flange Bolt (7)",
-   "group": "Hardware_BellmouthMountingPlate",
-   "bbox": [
-    -54.632,
-    -123.161,
-    -7.555,
-    -39.523,
-    -96.987,
-    7.555
-   ],
-   "centre": [
-    -47.078,
-    -110.074,
-    0.0
-   ],
-   "fastener": true,
-   "axis": [
-    0.0,
-    -1.0,
-    -0.0
-   ],
-   "head": [
-    -47.078,
-    -123.161,
-    0.0
-   ],
-   "tip": [
-    -47.078,
-    -96.987,
-    0.0
-   ],
-   "length": 26.174,
-   "cylinders": [
-    {
-     "d": 6.35,
-     "from_head": 7.124,
-     "len": 0.635
-    },
-    {
-     "d": 7.023,
-     "from_head": 0.266,
-     "len": 0.635
-    },
-    {
-     "d": 13.97,
-     "from_head": 6.012,
-     "len": 0.857
-    }
-   ],
-   "across_flats": [
-    9.44
-   ],
-   "contacts": [
-    "Bellmouth Mounting Plate",
-    "Hex Flange Nut (3)",
-    "Impeller Inlet Bellmouth"
-   ]
-  },
   "Hex Flange Bolt (4)": {
    "name": "Hex Flange Bolt (4)",
    "group": "HardwareDoor_Filters",
@@ -10631,6 +10277,324 @@
    "across_flats": [],
    "contacts": [
     "Back Panel"
+   ]
+  },
+  "Bellmouth Machine Screw": {
+   "name": "Bellmouth Machine Screw",
+   "group": null,
+   "bbox": [
+    -51.582,
+    -119.039,
+    -4.504,
+    -42.574,
+    -106.512,
+    4.504
+   ],
+   "centre": [
+    -47.078,
+    -112.775,
+    0.0
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    -1.0,
+    -0.0
+   ],
+   "head": [
+    -47.078,
+    -119.039,
+    -0.0
+   ],
+   "tip": [
+    -47.078,
+    -106.512,
+    0.0
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Impeller Inlet Bellmouth"
+   ]
+  },
+  "Bellmouth Machine Screw (1)": {
+   "name": "Bellmouth Machine Screw (1)",
+   "group": null,
+   "bbox": [
+    -116.332,
+    -119.039,
+    -116.654,
+    -107.324,
+    -106.512,
+    -107.646
+   ],
+   "centre": [
+    -111.828,
+    -112.775,
+    -112.15
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    -1.0,
+    -0.0
+   ],
+   "head": [
+    -111.828,
+    -119.039,
+    -112.15
+   ],
+   "tip": [
+    -111.828,
+    -106.512,
+    -112.15
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Impeller Inlet Bellmouth"
+   ]
+  },
+  "Bellmouth Machine Screw (2)": {
+   "name": "Bellmouth Machine Screw (2)",
+   "group": null,
+   "bbox": [
+    -116.332,
+    -119.039,
+    107.646,
+    -107.324,
+    -106.512,
+    116.654
+   ],
+   "centre": [
+    -111.828,
+    -112.775,
+    112.15
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    -1.0,
+    -0.0
+   ],
+   "head": [
+    -111.828,
+    -119.039,
+    112.15
+   ],
+   "tip": [
+    -111.828,
+    -106.512,
+    112.15
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Impeller Inlet Bellmouth"
+   ]
+  },
+  "Bellmouth Machine Screw (3)": {
+   "name": "Bellmouth Machine Screw (3)",
+   "group": null,
+   "bbox": [
+    -245.832,
+    -119.039,
+    -116.654,
+    -236.824,
+    -106.512,
+    -107.646
+   ],
+   "centre": [
+    -241.328,
+    -112.775,
+    -112.15
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    -1.0,
+    -0.0
+   ],
+   "head": [
+    -241.328,
+    -119.039,
+    -112.15
+   ],
+   "tip": [
+    -241.328,
+    -106.512,
+    -112.15
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Impeller Inlet Bellmouth"
+   ]
+  },
+  "Bellmouth Machine Screw (4)": {
+   "name": "Bellmouth Machine Screw (4)",
+   "group": null,
+   "bbox": [
+    -310.582,
+    -119.039,
+    -4.504,
+    -301.574,
+    -106.512,
+    4.504
+   ],
+   "centre": [
+    -306.078,
+    -112.775,
+    0.0
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    -1.0,
+    -0.0
+   ],
+   "head": [
+    -306.078,
+    -119.039,
+    -0.0
+   ],
+   "tip": [
+    -306.078,
+    -106.512,
+    0.0
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Impeller Inlet Bellmouth"
+   ]
+  },
+  "Bellmouth Machine Screw (5)": {
+   "name": "Bellmouth Machine Screw (5)",
+   "group": null,
+   "bbox": [
+    -245.832,
+    -119.039,
+    107.646,
+    -236.824,
+    -106.512,
+    116.654
+   ],
+   "centre": [
+    -241.328,
+    -112.775,
+    112.15
+   ],
+   "fastener": true,
+   "axis": [
+    -0.0,
+    -1.0,
+    -0.0
+   ],
+   "head": [
+    -241.328,
+    -119.039,
+    112.15
+   ],
+   "tip": [
+    -241.328,
+    -106.512,
+    112.15
+   ],
+   "length": 12.527,
+   "cylinders": [
+    {
+     "d": 4.089,
+     "from_head": 3.002,
+     "len": 8.838
+    },
+    {
+     "d": 7.938,
+     "from_head": 1.415,
+     "len": 1.588
+    }
+   ],
+   "across_flats": [
+    3.17,
+    3.18
+   ],
+   "contacts": [
+    "Impeller Inlet Bellmouth"
    ]
   }
  }

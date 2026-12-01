@@ -91,6 +91,10 @@ def spec_of(name, p):
         return dict(type="Pan head machine screw", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (1/4 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
                     confirm="thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation")
+    if b == "Bellmouth Machine Screw":                # v2.5: same model as the plate screws of step 21 (engineering)
+        return dict(type="Pan head machine screw (same model as the bellmouth plate screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
+                    drive="recessed head (drive type not modelled)", status=meas,
+                    confirm="CAD hole Ø for the removed 1/4 in bolts — screw size (#8?) and what it threads into not in CAD")
     if b == "Self-Tapping Pan Head Screw":
         return dict(type="Self-tapping pan head screw", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
@@ -150,6 +154,8 @@ class Unit:
         self.bench_parts = {}                     # name -> bench offset (mm) while it is on the bench
         self.held = set()                         # v2.2: parts kept at their staged pose across steps (holds)
         self.labels = {}                          # v2.2: display labels for CAD names (node.label)
+        self.removed = {}                         # v2.5: part name -> step that takes it out again
+        self.loose = {}                           # v2.5: part name -> components-view offset (mm): packed separately, never fitted
 
     def group(self, g): return [n for n, p in self.A.items() if p["group"] == g]
 
@@ -1035,7 +1041,8 @@ class Step:
         t0 = self.t
         self.fx.append(dict(type="decal", id=sid, file=file, centre=list(map(float, centre)), normal=list(map(float, unit(normal))),
                             up=list(map(float, unit(up))), width=width, height=height, attach=self.u.ids[attach], kit=True,
-                            keys=[[0, 120, 0], [round(t0, 3), 120, 0], [round(t0 + dur * 0.6, 3), 3, 0], [round(t0 + dur * 0.8, 3), 0, 0.5], [round(t0 + dur, 3), 0, 1]]))
+                            keys=[[round(max(0.0, t0 - 0.4), 3), 120, 0], [round(t0, 3), 120, 0], [round(t0 + dur * 0.6, 3), 3, 0], [round(t0 + dur * 0.8, 3), 0, 0.5],
+                                  [round(t0 + dur, 3), 0, 1]]))   # v2.5: the sticker appears just before it is applied (not from the start)
         self.t = t0 + dur
         return self
 
@@ -1110,7 +1117,8 @@ class Step:
             if L["attach"]: f["attach"] = dict(node=self.u.ids[L["attach"][0]], t=round(L["attach"][1], 3), base=list(map(float, L["attach"][2])))
             if L["ferrule"]:
                 C = S.SPLICE if L["ferrule"].get("kind") == "splice" else S.FERRULE
-                f["ferrule"] = dict(L["ferrule"], length=C.length, od=C.od, odCrimped=C.od_crimped, colour=C.colour)
+                f["ferrule"] = dict(L["ferrule"], length=C.length, od=C.od, odCrimped=C.od_crimped, colour=C.colour,
+                                    collar=dict(share=S.FERRULE.collar_share, colour=S.FERRULE.collar_colour))   # v2.5 insulated ferrules
             f.update(L.get("extra", {}))                       # v2.3: show / core / twist / base / follow / rigid
             self.fx.append(f)
         return self
@@ -1301,7 +1309,11 @@ class Step:
             self._sub(tr, "driver", t0, ang, 0)
             te = t0 + S.DRIVER.approach_dur
             self._tool_key(tr, te, P, q)
-            if prev is None or tg.get("shot", True):
+            sh = tg.get("shot", True)
+            if isinstance(sh, dict):                      # v2.5: explicit view (e.g. the reference view of step 17)
+                self._shot(te - 0.25, sh.get("target", P), radius=sh.get("radius", S.DRIVER.shot_radius), preferred=sh["preferred"],
+                           kind=sh.get("kind", "tool"), tool=(mesh, P, q))
+            elif prev is None or sh:
                 self._shot(te - 0.25, P, radius=S.DRIVER.shot_radius, axis=Y, kind="tool", tool=(mesh, P, q))
             t1 = te + S.DRIVER.s_per_turn * turns
             self._tool_key(tr, t1, P, q)
@@ -1475,7 +1487,7 @@ class Step:
         self.t = t0 + dur
         return self
 
-    def spin(self, names, pivot, axis, turns, dur, ramp=0.8, arrow=None, airflow=None):
+    def spin(self, names, pivot, axis, turns, dur, ramp=0.8, arrow=None, airflow=None, run_on=0.0):
         """v2.2: arrow = dict(centre, radius) — orange rotation arrow about `axis` in the sense of rotation while it
         runs; airflow = dict(paths, allow) — blue arrows travelling along the air paths (polylines, mm, world: in
         through the inlet, out of the wheel, up through the unit; distinct indicator). Each path is checked with a
@@ -1506,10 +1518,62 @@ class Step:
             self._key(n, 0); self._key(n, self.t)
             self._key(n, self.t + ramp, ang=2 * math.pi * turns * ramp / (dur) * 0.5, ease=0)
             self._key(n, self.t + dur, ang=2 * math.pi * turns, ease=0)
+            if run_on:                                    # v2.5: keeps running at the same speed (e.g. while the gauge is read) —
+                rate = 2 * math.pi * turns * (1 - ramp / dur * 0.5) / (dur - ramp)      # whole extra turns (ends as it started)
+                extra = math.ceil(rate * run_on / (2 * math.pi))
+                self._key(n, self.t + dur + extra * 2 * math.pi / rate, ang=2 * math.pi * (turns + extra), ease=0)
         self.t += dur
         return self
 
     def wait(self, s): self.t += s; return self
+
+    # ---------------------------------------------------------------- v2.5 removal, gauge pointer, storage
+    def remove(self, names, path, dur, label, final_allow=()):
+        """Installed group taken out again: from its CAD pose along `path` (offsets from the CAD pose, mm; the last point is
+        where it is set down) — collision-checked; the parts are gone in later steps (node field `removed`)."""
+        names = list(names)
+        A = self.u.A
+        bb = np.array([A[n]["bbox"] for n in names]); lo, hi = bb[:, :3].min(0), bb[:, 3:].max(0)
+        pts = [np.zeros(3)] + [np.asarray(p, float) for p in path]
+        seg = [np.linalg.norm(pts[k + 1] - pts[k]) for k in range(len(pts) - 1)]; total = sum(seg)
+        self._shot(self.t, (lo + hi) / 2 + pts[-1] / 2, radius=float(np.linalg.norm(pts[-1]) / 2 + np.linalg.norm(hi - lo) / 2), kind="wide", ignore=names)
+        for n in names:
+            self._track(n); self._key(n, 0); self._key(n, self.t)
+        acc = 0.0
+        for k, L in enumerate(seg):                      # each leg eased (lift, carry, set down)
+            nsub = max(1, int(L / S.PLACE.key_spacing))
+            for j in range(1, nsub + 1):
+                o = pts[k] + (pts[k + 1] - pts[k]) * j / nsub
+                tt = self.t + dur * (acc + L * j / nsub) / total
+                for n in names: self._key(n, tt, o, ease=0 if j < nsub else 1)
+            acc += L
+        self.u.world.remove(names)                       # not obstacles any more (and not for their own path)
+        mats = []
+        for s_ in np.linspace(0, 1, S.PLACE.samples):
+            d = s_ * total; k = 0
+            while k < len(seg) - 1 and d > seg[k]: d -= seg[k]; k += 1
+            o = pts[k] + (pts[k + 1] - pts[k]) * (0 if seg[k] == 0 else min(1, d / seg[k]))
+            mats.append(delta_matrix(o, ID_Q, (0, 0, 0), (0, 1, 0), 0))
+        self._check(label, self._group_mesh(names), mats, allow=set(names) | set(final_allow), final_allow=final_allow, n_final=3)
+        for n in names: self.u.removed[n] = self.i
+        self.t += dur
+        return self
+
+    def needle(self, attach, centre, normal, zero, keys, kit=False, length=24.0, tail=7.5, width=1.6, thick=0.6, hub=2.4):
+        """v2.5 gauge pointer (fx 'needle', group 'gauge-needle': a later step re-emits it) — keys [[t, angle_rad]], angle 0 along
+        `zero` (the needle at rest), positive = clockwise seen from the front of the dial."""
+        self.fx.append(dict(_si=True, type="needle", group="gauge-needle", attach=self.u.ids[attach], centre=[round(v * M, 6) for v in centre],
+                            normal=list(map(float, unit(normal))), zero=list(map(float, unit(zero))), length=length * M, tail=tail * M,
+                            width=width * M, thick=thick * M, hub=hub * M, keys=[[round(t, 3), round(a, 5)] for t, a in keys], kit=kit))
+        return self
+
+    def storage(self, boxes, slots, move, skip):
+        """v2.5 workshop storage (fx 'storage'): rack boxes (mm), stored copies of the finished unit at `slots` (offsets, mm), the
+        unit carried along `move` ([[t, dx, dy, dz]], mm) — runtime carrier offset; `skip` = interior parts left out of the copies."""
+        self.fx.append(dict(_si=True, type="storage", boxes=[dict(b, min=[round(v * M, 6) for v in b["min"]], max=[round(v * M, 6) for v in b["max"]]) for b in boxes],
+                            slots=[[round(v * M, 6) for v in p] for p in slots], move=[[round(k[0], 3), *[round(v * M, 6) for v in k[1:4]]] for k in move],
+                            skip=[self.u.ids[n] for n in skip]))
+        return self
 
     def flag(self, text): self.flags.append(text); return self
 
@@ -1650,7 +1714,7 @@ class Step:
 
         def end_box(n):                               # v2.2: staged / bench parts are framed where they are
             b = np.asarray(self.u.A[n]["bbox"], float); tr = self.parts.get(n)
-            if n in self.u.held and tr and tr["keys"]:
+            if (n in self.u.held or self.u.removed.get(n) == self.i) and tr and tr["keys"]:   # v2.5: removed parts where they are set down
                 T = np.asarray(tr["keys"][-1][1:4], float); return np.r_[b[:3] + T, b[3:] + T]
             return b
         bb = np.array([end_box(n) for n in names]); lo, hi = bb[:, :3].min(0), bb[:, 3:].max(0)
@@ -1670,7 +1734,8 @@ class Step:
         if not starts:
             Rs = float(np.linalg.norm(shi - slo)) / 2
             self._shot(0.0, (slo + shi) / 2, radius=max(Rs * S.CAMERA.overview_pad, R * S.CAMERA.overview_pad_final, S.CAMERA.overview_min), kind="overview")
-        self._shot(self.t + S.CAMERA.result_at, (lo + hi) / 2, radius=max(R * S.CAMERA.result_pad, S.CAMERA.result_min), kind="result")
+        if self.camera.get("result", True):          # v2.5: a step may end on its own explicit view (storage)
+            self._shot(self.t + S.CAMERA.result_at, (lo + hi) / 2, radius=max(R * S.CAMERA.result_pad, S.CAMERA.result_min), kind="result")
         self.shots.sort(key=lambda s: s["t"])
         # drop shots closer than 0.35 s to the next one (the later one wins): fewer, calmer moves
         out = []
@@ -1898,11 +1963,13 @@ def main():
     import steps_unit
     steps_unit.define(U)
     U.finalize_holds()
-    missing = [n for n in U.A if n not in U.installed_by]
+    missing = [n for n in U.A if n not in U.installed_by and n not in U.loose]
     if missing: raise SystemExit(f"parts never installed: {missing}")
     steps = [s.to_json() for s in U.steps]
     for n in asm["nodes"]:
         n["step"] = U.installed_by.get(n["name"]) if n["kind"] == "part" else None
+        if n["name"] in U.removed: n["removed"] = U.removed[n["name"]]            # v2.5: taken out again (FBF after the test)
+        if n["name"] in U.loose: n["loose"] = True; n["kit"] = [round(v * M, 6) for v in U.loose[n["name"]]]   # v2.5: packed separately
         n["explode"] = [0.0, 0.0, 0.0]
         if n["name"] in U.labels: n["label"] = U.labels[n["name"]]          # v2.2 display names (CAD names unchanged)
     kids = {n["id"]: n for n in asm["nodes"]}

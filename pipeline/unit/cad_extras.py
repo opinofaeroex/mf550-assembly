@@ -80,7 +80,23 @@ L_CONNECTOR_RGB = (0.010, 0.010, 0.011)
 # model file, never shown: the six bellmouth nuts (the bellmouth is held by six machine screws, no nuts) and the
 # two back panel screws at the data tag holes (the tag is riveted there).
 EXCLUDED = {"Hex Flange Nut", "Hex Flange Nut (1)", "Hex Flange Nut (2)", "Hex Flange Nut (3)", "Hex Flange Nut (4)",
-            "Hex Flange Nut (5)", "Pan Head Machine Screw (10)", "Pan Head Machine Screw (11)"}
+            "Hex Flange Nut (5)", "Pan Head Machine Screw (10)", "Pan Head Machine Screw (11)",
+            # v2.5: the six bellmouth hex flange bolts are replaced by the machine screw model of step 21 (BM_SCREWS)
+            "Hex Flange Bolt (7)", "Hex Flange Bolt (8)", "Hex Flange Bolt (9)", "Hex Flange Bolt (11)", "Hex Flange Bolt (12)",
+            "Hex Flange Bolt (13)"}
+# v2.5 (engineering): the bellmouth is fastened with the same machine screw model as the bellmouth plate (step 21,
+# CAD "Self-Tapping Pan Head Screw"): one copy of that prototype per bolt position, bearing face of the head on the
+# bearing face of the removed bolt's flange, same axis
+BM_SCREW_SOURCE = "Self-Tapping Pan Head Screw (10)"
+BM_BOLT_SLOTS = ("Hex Flange Bolt (7)", "Hex Flange Bolt (8)", "Hex Flange Bolt (9)", "Hex Flange Bolt (11)",
+                 "Hex Flange Bolt (12)", "Hex Flange Bolt (13)")
+BM_SCREWS = tuple("Bellmouth Machine Screw" + ("" if k == 0 else f" ({k})") for k in range(6))
+# bearing faces (mm, model frame; measured on the v2.4 CAD — unit-analysis.json: head end + shank start along the axis).
+# All six bolts and the source screw stand head down (shank towards +y).
+BM_SOURCE_BEARING = (-360.331, -117.539 + 3.002, 76.2)
+BM_BOLT_BEARINGS = {"Hex Flange Bolt (7)": (-47.078, -123.161 + 7.124, 0.0), "Hex Flange Bolt (8)": (-111.828, -123.161 + 7.124, -112.15),
+                    "Hex Flange Bolt (9)": (-111.828, -123.161 + 7.124, 112.15), "Hex Flange Bolt (11)": (-241.328, -123.161 + 7.124, -112.15),
+                    "Hex Flange Bolt (12)": (-306.078, -123.161 + 7.124, 0.0), "Hex Flange Bolt (13)": (-241.328, -123.161 + 7.124, 112.15)}
 TAG_RIVET_SOURCE = "Closed-End Rivet (22)"                # a back panel rivet: its geometry is copied
 TAG_RIVETS = ("Data Tag Rivet", "Data Tag Rivet (1)")      # at DATA_TAG["holes"][0], [1]
 BUTTON_NAMES = {t: f"Actuator Button {t}" for t in TERMINALS}

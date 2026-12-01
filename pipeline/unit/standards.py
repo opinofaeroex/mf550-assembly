@@ -251,6 +251,8 @@ class FERRULE:
     od = 1.5
     od_crimped = 1.25
     colour = "#c9ccd1"
+    collar_share = 0.5            # v2.5: insulated ferrule (engineering example photo): plastic collar on the wire-entry half …
+    collar_colour = "#1f4fc6"     # … blue, the metal sleeve after it — also on the pair splices (twin-entry)
 
 
 class SPLICE:
@@ -322,7 +324,10 @@ class PINS:
     text_h = 4.2                  # mm
     rise = 9.0                    # mm above the wire face
     out = 7.5                     # mm outwards of the actuator buttons (beside the row)
-    stagger = 0.22                # s between numbers appearing
+    stagger = 0.22                # s between numbers appearing (v2.4)
+    lead = 0.6                    # v2.5: s the number is shown before its conductor moves (one terminal at a time)
+    hold = 0.35                   # s it stays after its button is pressed (locked)
+    gap = 0.2                     # s before the next terminal's number
 
 
 class CRIMP:

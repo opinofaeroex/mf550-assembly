@@ -25,6 +25,10 @@ StickerPlug2 (yellow WARNING label). Their sizes are scaled from the photographs
 (63 mm apart in the supplied TMAV 06 L25 model) as the reference:
 
        python3 pipeline/unit/extract_labels.py --v24 NewStickers1.jpg StickerPlug1.jpg StickerPlug2.jpg OUT_DIR
+
+v2.5: the level sticker of the pressure gauge (StickerLevel_Gaudge photograph; layout measured, see GAUGE_LEVEL):
+
+       python3 pipeline/unit/extract_labels.py --gauge OUT_DIR
 """
 import sys
 from pathlib import Path
@@ -89,7 +93,43 @@ def main_v24(args):
         print(f"{fn}: {im.shape[1]} x {im.shape[0]} px ({size[0]} x {size[1]} mm)")
 
 
+# v2.5 level sticker of the pressure gauge (StickerLevel_Gaudge photograph, 163 x 229 px): measured in polar coordinates
+# about the needle hub (98.3, 125.8 px) — band from r 30 to 36.5 px, dial edge at r 41 px (= the CAD dial face, R 29.2 mm:
+# 0.71 mm/px). Angles (degrees, counter-clockwise from 3 o'clock, seen from the front): white 141 -> 186 (the needle rests
+# at 180 = zero), green 62.5 -> 141, red -10.5 -> 62.5. Colours: median of the saturated band pixels, white-balanced on the
+# dial (124, 129, 135 -> neutral). The photograph is too small (and in perspective) to be used as the texture itself, so
+# the sticker is re-drawn from these measurements at 20 px/mm — same layout, proportions and colours.
+GAUGE_LEVEL = dict(r_in=30.0 * 0.712, r_out=36.5 * 0.712, segments=[("#f6f6f4", 141.0, 186.0), ("#549d62", 62.5, 141.0), ("#d1424a", -10.5, 62.5)],
+                   outline="#9a9ea4", px_per_mm=20, radius=26.5)
+
+
+def main_gauge(out):
+    """--gauge OUT_DIR: gauge-level.png (transparent outside the band; the image width = 2 x radius mm)."""
+    from PIL import Image, ImageDraw
+    G = GAUGE_LEVEL; k = G["px_per_mm"]; R = G["radius"]; N = int(round(2 * R * k)); c = N / 2
+    big = Image.new("RGBA", (N * 2, N * 2), (0, 0, 0, 0)); d = ImageDraw.Draw(big)   # 2x supersampled
+    s2 = 2 * k
+    box = lambda r: [2 * c - r * s2, 2 * c - r * s2, 2 * c + r * s2, 2 * c + r * s2]
+    for col, a0, a1 in G["segments"]:                    # PIL angles: clockwise from 3 o'clock (image y down)
+        d.pieslice(box(G["r_out"]), -a1, -a0, fill=col)
+    d.ellipse(box(G["r_in"]), fill=(0, 0, 0, 0))
+    # thin outline round the white segment (it is drawn on a white dial)
+    w = max(2, int(0.25 * s2))
+    d.arc(box(G["r_out"]), -186.0, -141.0, fill=G["outline"], width=w); d.arc(box(G["r_in"] + 0.25), -186.0, -141.0, fill=G["outline"], width=w)
+    import math
+    for a in (141.0, 186.0):
+        ra = math.radians(a)
+        d.line([2 * c + G["r_in"] * s2 * math.cos(ra), 2 * c - G["r_in"] * s2 * math.sin(ra),
+                2 * c + G["r_out"] * s2 * math.cos(ra), 2 * c - G["r_out"] * s2 * math.sin(ra)], fill=G["outline"], width=w)
+    img = big.resize((N, N), Image.LANCZOS)
+    out = Path(out); out.mkdir(parents=True, exist_ok=True)
+    img.save(out / "gauge-level.png")
+    print(f"gauge-level.png {N} px = {2 * R:.1f} mm (band r {G['r_in']:.1f}-{G['r_out']:.1f} mm)")
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--gauge":
+        return main_gauge(sys.argv[2])
     if len(sys.argv) == 6 and sys.argv[1] == "--v24":
         return main_v24(sys.argv[2:])
     if len(sys.argv) != 5:

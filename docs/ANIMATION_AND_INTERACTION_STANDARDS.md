@@ -288,6 +288,9 @@ Every segment of the resulting track is collision-checked (§ 4).
 | *v2.4* **Screwdriver** (`screwdriver(targets, turns, …)`) | Supplied screwdriver (`Vykrutka.STEP`, tip at the origin): approach along the screw axis, align, engage, the blade turns (`sub.driver`) with the orange `spinArrow`, retract; next screw. Each pose collision-checked (`screwdriver on …`). Used for the PE clamp screw and the four insert screws. |
 | *v2.4* **Wire cutter / stripper** (`strip(ops, kind="cut" \| "strip" \| "cutstrip")`) | Generic model (not supplied — labelled *GENERIC*): comes in across the lead, jaws close (`sub.jaw`), the factory end is cut off (`cable.cut` drops and fades) and / or the insulation slug is pulled off along the lead (`core`); open, retract. GND keeps its end. |
 | *v2.4* **Push-button terminals** (SQUICH) | Buttons are separate parts, staged lifted (`SQUICH.lift`, flagged) and pressed down (`press_dur`) right after their conductor is in; an unused terminal is closed empty. |
+| *v2.5* **Removal** (`remove(names, path, dur, label)`) | An installed group taken out again (Fibre Bed Filter after the electrical test): from its CAD pose along a path of eased legs (lift, carry, set down), collision-checked against the unit with the group taken out of the collision world; node field `removed` hides it in later positions and in the overview. Parts that are never fitted (packed separately) are `Unit.loose` with an explicit components-view position. |
+| *v2.5* **Gauge pointer** (`needle(...)`, fx group `gauge-needle`) | A pointer the CAD gauge does not have, attached to the gauge; a later step re-emits the group (rest at zero, reading with small fluctuations inside the green band of the level sticker). Motor-driven readings only while the motor turns (`spin(run_on=…)`, whole extra turns). |
+| *v2.5* **Workshop storage** (`storage(...)`, fx `storage`) | Presentation surroundings under a static stage root (never moved, never part of the product) and stored copies of the finished unit (one `InstancedMesh` per material, interior parts and small fasteners left out, fewer copies on the Raspberry Pi profiles); the unit itself is carried by a rigid offset of the whole model (parts, effects, tools) that every position change resets. |
 | *v2.4* **Bead outside a neighbour** (`bead_path(away=…, rel=(part,))`) | The nozzle leans away from a point (`CAULKING.lean_away`) and the dispenser is checked *relative to* a part that moves with the bead (`rel`) — e.g. the door silicone outside the Door Frame. Corner rounding small enough (`corner=2`) to keep the bead clear of a square corner. |
 
 **Rule D3 — Indicators instead of unrealistic tool motion.** When moving the tool would misrepresent the
@@ -312,9 +315,17 @@ operation, show an indicator instead. The reference case:
   strip gaskets.
 - *v2.2* **Dimension call-outs** (`dims` fx, `Step.dims`): orange lines, arrowheads, a reference ring at the
   datum and inch labels, shown only while the decal / label they position is applied.
+- *v2.5* **One label at a time** where the operation goes item by item (terminal numbers): each number from just before
+  its item is worked until just after its lock, never all at once (`PINS.lead/hold/gap`).
+- *v2.5* **Stickers** appear 0.4 s before they are applied (not waiting at their start position from the beginning of the step).
 - *v2.4* **Labels on a part** (`dims(..., text_h=…)` with `attach`): smaller text and thinner lines for macro views —
   e.g. the terminal numbers 1–6 + PE on the insert, shown for the whole wiring step. Fractions in labels
   (`1.5 in`, `1/2 in min`). Dimensions that position a label stay until the labelled part is in place.
+
+**Rule D3b (v2.5) — Timed views inside a step.** An operation may need the unit opened (x-ray) first and closed
+afterwards (the impeller, then the gauge on the front): `camera.xrayUntil` ends the x-ray view and its highlight at a
+time; a tool shot may carry an explicit reference view (`screwdriver(..., shot=dict(preferred=…))`) when engineering
+supplies one; `camera.result = False` lets a step end on its own final view.
 
 **Rule D4 — Realistic tool appearance.**
 - Tools are the supplied CAD models with their original geometry; never replace them with generic shapes.
@@ -425,7 +436,7 @@ change as done until it passes.
        rebuilt (byte-identical when nothing changed).
    - The STEP files are needed only for a new CAD revision or new tools: `docs/unit-tutorial.md` § 2 lists the
      regeneration chain (convert, analyse, build tools, rectify decals, build).
-2. **Run the automated tests:** `npm test` runs 171 checks (v2.4): sections [1]–[13] on the parts tutorial and [14] on
+2. **Run the automated tests:** `npm test` runs 180 checks (v2.5): sections [1]–[13] on the parts tutorial and [14] on
    the unit tutorial, including every v2.1 rule. `ONLY=unit npm test` runs section [14] alone. Add checks for
    new rules.
 3. **Do the visual review:**
@@ -523,6 +534,7 @@ nothing (byte-identical build output, identical scene fingerprints).
 | `CAULKING` | Segments, approach, nozzle tilt, knob / plunger. |
 | `MARK` | Approach, segment timing, line width and colour. |
 | `CAMERA` | Minimum radii per shot kind, candidate grid, scoring weights, line-of-sight and inside tests, merge window, overview / result framing. |
+| *v2.5* `FERRULE.collar_share / collar_colour`, `PINS.lead / hold / gap` | Insulated ferrules (blue collar, half the length); terminal numbers one at a time. Runtime (`standards.js`): `CABLE.collar`, `MARKER_STYLE`, `NEEDLE`, `STORAGE` (rack colours, copies and part-size threshold per profile). |
 | *v2.4* `STRIP.conductor_len / cut_len`, `STRIPPER`, `DRIVER`, `SQUICH`, `PINS`, `CAMERA.min_radius.macro`, `CAULKING.lean_away` | Jacket cutback 38.1 mm (1.5 in), factory end 5 mm (flagged); stripper jaw opening and timings; screwdriver approach, turns, s/turn and shot radius; button lift 2.5 mm (flagged) and press time; terminal-number text height and offsets; 34 mm macro shots (insert wiring); nozzle lean away from a neighbour. Faster `CRIMP` timings. |
 | *v2.3* `ZIPTIE`, `STRIP`, `SPLICE`, `GASKET.tape_w / tape_t`, `SEALANT.gasket_d / joint_d` | Cable tie band / head / tail; outer jacket Ø and colour, conductor and strip lengths (0.50 in), core Ø and colour, slug slide, twist turns; splice sleeve; door gasket tape section (1 in × .187 in); silicone bead sizes. |
 | *v2.2* `BENCH`, `CABLE`, `FERRULE`, `SPLICE`, `CRIMP`, `TAP`, `RATCHET`, `GASKET`, `SEALANT`, `DIMS`, `AIRFLOW` | Bench offset and kit position; 22 AWG lead size, bundle pitch, feed rate, follow length; ferrule; splice sleeve; crimper opening and timing; tapping feed; ratchet stroke; gasket section (CAD door gap); sealant colours (incl. the black silicone door gasket); dimension call-out style; airflow arrows, path profile and stream angles. Also `DRILL.extension_mm`, `DRILL.ext_r`, `WRENCH.approach_side`. |

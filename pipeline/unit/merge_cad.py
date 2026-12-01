@@ -31,6 +31,7 @@ v2.4 (engineering): the supplied manufacturer models replace the approximations 
     long side along the back panel; the insert is seated on its four screw bosses (cad_extras.CONNECTOR)
   * two data tag rivets: copies of the CAD's back panel closed-end rivet geometry in the tag holes
   * the six bellmouth nuts and the two back panel screws at the data tag holes are removed (cad_extras.EXCLUDED)
+v2.5: the six bellmouth hex flange bolts are replaced by copies of the step-21 machine screw (add_bellmouth_screws)
 
 Usage:
   python3 pipeline/unit/merge_cad.py _03.step OLD.step Electrical_Connector_cshm_06.step OUT.step TMAV-06-L25_M20-Gland_Assembly.stp
@@ -39,9 +40,10 @@ then the usual chain (docs/unit-tutorial.md § 2): convert_step.py OUT.step, ana
 from __future__ import annotations
 
 import re
-import sys
+import json, sys
 
 import numpy as np
+from pathlib import Path
 from OCP.BRepAlgoAPI import BRepAlgoAPI_Cut
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeFace, BRepBuilderAPI_MakePolygon, BRepBuilderAPI_MakeSolid, BRepBuilderAPI_Sewing
 from OCP.BRepPrimAPI import BRepPrimAPI_MakeBox, BRepPrimAPI_MakeCylinder
@@ -66,7 +68,8 @@ CONNECTOR_NAME = "CSHM 06 Connector Insert"
 import os as _os
 sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
 from cad_extras import (BUTTON_NAMES, BUTTON_RGB, CONNECTOR_RGB, DATA_TAG, HOOD, L_CONNECTOR_PARTS, L_CONNECTOR_RGB,  # noqa: E402
-                        BACK_FACE_X, EXCLUDED, HOOD_PARTS, TAG_RIVET_SOURCE, TAG_RIVETS, TERMINALS, hood_matrix, insert_matrix)
+                        BACK_FACE_X, BM_BOLT_BEARINGS, BM_BOLT_SLOTS, BM_SCREW_SOURCE, BM_SCREWS, BM_SOURCE_BEARING, EXCLUDED, HOOD_PARTS, TAG_RIVET_SOURCE, TAG_RIVETS, TERMINALS,
+                        hood_matrix, insert_matrix)
 
 
 def read_doc(path):
@@ -211,6 +214,42 @@ def add_tag_rivets(st, root):
         print(f"{nm}: copy of {TAG_RIVET_SOURCE} at z {z:.1f}, y {y:.1f} (head on the tag)")
 
 
+def proto_rgb(st, proto):
+    """Surface colour of a prototype (label colour, else the colour of its first coloured face)."""
+    from OCP.XCAFDoc import XCAFDoc_ColorSurf, XCAFDoc_ColorGen
+    ct = CT[0]; c = Quantity_Color()
+    for kind in (XCAFDoc_ColorSurf, XCAFDoc_ColorGen):
+        if ct.GetColor(XCAFDoc_ShapeTool.GetShape_s(proto), kind, c): return (c.Red(), c.Green(), c.Blue())
+    e = TopExp_Explorer(XCAFDoc_ShapeTool.GetShape_s(proto), TopAbs_FACE)
+    while e.More():
+        for kind in (XCAFDoc_ColorSurf, XCAFDoc_ColorGen):
+            if ct.GetColor(e.Current(), kind, c): return (c.Red(), c.Green(), c.Blue())
+        e.Next()
+    return (0.62, 0.64, 0.67)
+
+
+def add_bellmouth_screws(st, root):
+    """v2.5: one copy of the step-21 machine screw prototype per bellmouth bolt position — the head's bearing face on the
+    removed bolt's flange bearing face, same axis (bearing points in cad_extras, measured on the v2.4 CAD)."""
+    inst = [(k, ref) for k, _, ref in instances_of(st, BM_SCREW_SOURCE)]
+    assert len(inst) == 1, BM_SCREW_SOURCE
+    k, proto = inst[0]
+    L = XCAFDoc_ShapeTool.GetLocation_s(k)
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    b = Bnd_Box(); BRepBndLib.Add_s(XCAFDoc_ShapeTool.GetShape_s(proto).Moved(L), b)
+    lo, hi = b.CornerMin(), b.CornerMax()
+    assert abs((lo.X() + hi.X()) / 2 - BM_SOURCE_BEARING[0]) < 0.05 and abs(lo.Y() - (BM_SOURCE_BEARING[1] - 3.002)) < 0.05, \
+        ("source screw not where it was measured", lo.X(), lo.Y())
+    rgb = proto_rgb(st, proto)
+    from OCP.BRepBuilderAPI import BRepBuilderAPI_Copy
+    for nm, slot in zip(BM_SCREWS, BM_BOLT_SLOTS):
+        S = gp_Trsf(); S.SetTranslation(gp_Pnt(*BM_SOURCE_BEARING), gp_Pnt(*BM_BOLT_BEARINGS[slot]))
+        shape = BRepBuilderAPI_Copy(XCAFDoc_ShapeTool.GetShape_s(proto)).Shape()
+        add_top_part(st, CT[0], root, shape, nm, rgb, TopLoc_Location(S).Multiplied(L).Transformation())
+        print(f"{nm}: copy of {BM_SCREW_SOURCE} at {slot} (bearing face y {BM_BOLT_BEARINGS[slot][1]:.3f})")
+
+
 def main():
     p03, pold, pconn, out, phood = sys.argv[1:6]
     doc, st = read_doc(p03)
@@ -251,6 +290,7 @@ def main():
     add_hood(st, ct, root, phood)
     add_top_part(st, ct, root, data_tag_solid(), DATA_TAG["name"], DATA_TAG["rgb"])
     CT[0] = ct; add_tag_rivets(st, root)
+    add_bellmouth_screws(st, root)
     # 4. v2.4: CAD parts the real unit does not have (engineering) — removed from the merged model
     for pn in sorted(EXCLUDED):
         inst = instances_of(st, pn)
@@ -259,6 +299,20 @@ def main():
         st.RemoveComponent(k)
         assert st.RemoveShape(proto, True), f"{pn}: prototype still referenced"
         print(f"{pn}: removed (cad_extras.EXCLUDED)")
+    # v2.5: a hardware group left without components (Hardware_BellmouthMountingPlate) is removed as well
+    st.UpdateAssemblies()
+    empty = []
+    for lab in labels(st):
+        if not XCAFDoc_ShapeTool.IsAssembly_s(lab): continue
+        kids = Seq(); XCAFDoc_ShapeTool.GetComponents_s(lab, kids)
+        if kids.Length() == 0 and name(lab): empty.append(name(lab))
+    for gname in empty:
+        inst = instances_of(st, gname)
+        for k, _, _ in inst: st.RemoveComponent(k)
+        st.UpdateAssemblies()
+        lab = [l for l in labels(st) if name(l) == gname and XCAFDoc_ShapeTool.IsAssembly_s(l)]
+        ok = bool(lab) and st.RemoveShape(lab[0], False)
+        print(f"{gname}: empty group removed ({len(inst)} instance, shape removed: {ok})")
     st.UpdateAssemblies()
 
     w = STEPCAFControl_Writer(); w.SetNameMode(True); w.SetColorMode(True); w.SetLayerMode(False)

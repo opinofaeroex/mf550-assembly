@@ -144,6 +144,7 @@ class App {
 
     viewer.onUpdate.push((dt) => {
       this.seq.update(dt);
+      if (this.unit) this.#xrayPhase();
       if (!S.calloutsOnRender) this.#updateCallouts();
     });
     if (S.calloutsOnRender) viewer.onRender.push(() => this.#updateCallouts());   // callouts follow drawn frames
@@ -552,7 +553,7 @@ class App {
       // v2.1: operations seen from below (base clip nuts, impeller lift, bellmouth) and the components
       // view (parts staged below the base) hide the floor shadow, which would cover the view
       const st = seq.isStep ? model.steps[pos] : null;
-      this.viewer.contactShadow.visible = !((st && st.camera && st.camera.underside) || pos === EXPLODED);
+      this.viewer.contactShadow.visible = !((st && st.camera && (st.camera.underside || st.camera.noShadow)) || pos === EXPLODED);   // v2.5: noShadow (storage)
       this.viewer.requestRender();
     }
     const t = positionText(model, pos);
@@ -649,15 +650,24 @@ class App {
   #refreshUnitAppearance() {
     const { seq, model } = this;
     const pos = seq.pos;
-    const active = seq.isStep ? this.activeParts[pos] : null;
-    const xray = seq.isStep && model.steps[pos].camera && model.steps[pos].camera.xray;
+    const cam = seq.isStep ? model.steps[pos].camera : null;
+    // v2.5: camera.xrayUntil — the step's x-ray view (and its highlight) ends at that time: the unit is seen closed again
+    // (e.g. the gauge is read from the front after the impeller animation)
+    const after = !!(cam && cam.xrayUntil !== undefined && seq.t >= cam.xrayUntil);
+    const xray = !!(cam && cam.xray && !after);
+    this.xrayOn = xray;
+    const active = seq.isStep ? (after ? new Set() : this.activeParts[pos]) : null;
     const soft = seq.isStep && model.steps[pos].camera && model.steps[pos].camera.highlight === 'soft';   // v2.3
     const sel = this.selection ? this.selection.partSet : null;
     if (this.rig) this.rig.setDecalAlpha(xray && this.opts.ghost ? XRAY.decalAlpha : 1);
     for (const id of model.partIds) {
-      const s = model.node(id).step;
+      const n = model.node(id), s = n.step;
       let st = STATE.NORMAL;
-      if (seq.isStep) {
+      // v2.5: parts packed separately (never fitted) show only in the components view; parts removed again (Fibre Bed
+      // Filter after the electrical test) are gone after their removal step and from the overview of the finished unit
+      if (n.loose && pos !== EXPLODED) st = STATE.HIDDEN;
+      else if (n.removed !== undefined && n.removed !== null && (pos === ASSEMBLED || (seq.isStep && pos > n.removed))) st = STATE.HIDDEN;
+      else if (seq.isStep) {
         if (s !== null && s > pos) st = STATE.HIDDEN;
         else if (active.has(id)) st = soft ? STATE.SOFT : STATE.ACTIVE;
         else if (xray && this.opts.ghost) st = STATE.GHOST;
@@ -668,6 +678,16 @@ class App {
       }
       this.appearance.set(id, st);
     }
+  }
+
+  /** v2.5: re-apply the appearance when a step's timed x-ray phase starts or ends (camera.xrayUntil). */
+  #xrayPhase() {
+    const { seq, model } = this;
+    if (!seq.isStep) return;
+    const cam = model.steps[seq.pos].camera;
+    if (!cam || cam.xrayUntil === undefined) return;
+    const want = !!(cam.xray && seq.t < cam.xrayUntil);
+    if (want !== this.xrayOn) { this.#refreshUnitAppearance(); this.viewer.requestRender(); }
   }
 
   // ---------------------------------------------------------- tutorial switch (v2.0)
