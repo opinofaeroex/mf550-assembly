@@ -45,6 +45,11 @@ import { UnitRig } from './unit/UnitRig.js';
 import { UnitSequencer } from './unit/UnitSequencer.js';
 import { UnitCamera } from './unit/UnitCamera.js';
 import { XRAY } from './unit/standards.js';
+import { RunRecorder } from './runs/RunRecorder.js';
+import { RunStore } from './runs/RunStore.js';
+import { DataService } from './runs/DataService.js';
+import { workflowSteps } from './runs/analytics.js';
+import { RunControls } from './ui/RunControls.js';
 
 /** v2.0: which tutorial to show — URL ?tutorial=unit|parts > saved choice > CONFIG default. */
 function chooseTutorial() {
@@ -122,7 +127,8 @@ class App {
       this.rig = new UnitRig({ viewer, model, loaded, base: this.tut.modelDir });
       try { await this.rig.ready; } catch (err) { console.warn('[unit] tool models not loaded:', err); }
       this.seq = new UnitSequencer(model, this.rig, { loop: CONFIG.animation.loop, autoRestart: CONFIG.animation.autoRestart !== false,
-        canRestart: () => !this.narrator || !['speaking', 'loading', 'paused'].includes(this.narrator.status) });   // v2.4
+        // v2.4: wait for the narration; v2.7: never while an assembly run is being timed (the run ends with Complete run)
+        canRestart: () => (!this.narrator || !['speaking', 'loading', 'paused'].includes(this.narrator.status)) && !(this.runs && this.runs.active) });
     } else {
       if (S.analyticLift) {
         this.explode.prepareBounds(viewer.modelRoot, [...loaded.meshesByPart.values()].flat());
@@ -170,6 +176,7 @@ class App {
     this.#initKeyboard();
     this.#initNarration();
     this.#initGestures();
+    if (this.unit) await this.#initRuns();
 
     this.seq.addEventListener('change', () => this.#onPosition());
     this.seq.addEventListener('animstate', () => this.state.set({ animating: this.seq.animating }));
@@ -427,6 +434,42 @@ class App {
     }
     this.state.set({ lastNavigation: { dir, source, ok, pos: this.seq.pos, t: Date.now() } });
     return ok;
+  }
+
+  // ------------------------------------------------- v2.7 assembly run timing
+  /**
+   * Unit installation only: the RunRecorder times every step visit from the central navigation (Sequencer
+   * 'change'), the header chip shows the run and completes it. Runs are kept on this device (IndexedDB) and, when
+   * CONFIG.dashboard.apiBaseUrl is set, sent to the assembly API as well (README § Assembly & Performance Dashboard).
+   */
+  async #initRuns() {
+    const D = CONFIG.dashboard;
+    const api = window.__MF550_API_BASE__ !== undefined ? window.__MF550_API_BASE__ : D.apiBaseUrl;   // tests only override
+    const remote = api ? new DataService({ apiBaseUrl: api, stepsJson: this.model.steps, targetsJson: null }) : null;
+    this.runs = new RunRecorder({
+      store: new RunStore(), steps: workflowSteps(this.model.steps), version: CONFIG.version,
+      idleMs: D.idleMinutes * 60000, minStepMs: D.minStepSeconds * 1000, tickMs: D.tickMs, heartbeatMs: D.heartbeatMs, sync: remote && remote.pusher(),
+      now: window.__MF550_RUN_CLOCK__ || (() => Date.now()),
+    });
+    try { await this.runs.ready; } catch (err) { console.warn('[runs] timing unavailable:', err); }
+    this.seq.addEventListener('change', () => this.runs.onPosition(this.seq.pos));
+    const activity = () => this.runs.input();
+    for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, activity, { passive: true, capture: true });
+    document.addEventListener('visibilitychange', () => this.runs.setVisible(!document.hidden));
+    window.addEventListener('pagehide', () => this.runs.flush());
+    this.runControls = new RunControls({
+      recorder: this.runs, toast: (m) => this.#toast(m),
+      els: { root: $('run-ctl'), chip: $('run-chip'), chipText: $('run-chip-text'), pop: $('run-pop') },
+      dashboardHref: () => this.#dashboardHref(),
+    });
+    const link = $('btn-dashboard');
+    if (link) link.addEventListener('click', () => { link.href = this.#dashboardHref(); });
+  }
+
+  /** The dashboard, with the way back to the current step. */
+  #dashboardHref() {
+    const pos = this.seq ? this.seq.pos : null;
+    return `dashboard.html${this.seq && this.seq.isStep ? `?return=${pos + 1}` : ''}`;
   }
 
   // ------------------------------------------------------------- gestures

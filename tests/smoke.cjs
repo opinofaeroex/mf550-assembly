@@ -2194,6 +2194,197 @@ async function testUnit(browser) {
 }
 
 
+// --------------------------------------------------------------------------------------- [15] v2.7 dashboard
+const RUN_CLOCK = `(() => { window.__T = Date.now(); window.__MF550_RUN_CLOCK__ = () => window.__T; })();`;
+
+/** Mock assembly API (test only) implementing the documented contract with the app's own analytics.js. */
+async function startMockApi() {
+  const http = require('http');
+  const A = await import(path.join(ROOT, 'public/js/runs/analytics.js'));
+  const stepsJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8')).steps;
+  const steps = A.workflowSteps(stepsJson), targets = A.readTargets({ targets: {} }, steps);
+  const runs = new Map(), log = [];
+  const srv = http.createServer((req, res) => {
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Accept' };
+    const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(body === undefined ? '' : JSON.stringify(body)); };
+    const u = new URL(req.url, 'http://x'); log.push(`${req.method} ${u.pathname}`);
+    if (req.method === 'OPTIONS') return send(204);
+    if (req.method === 'GET' && u.pathname === '/api/assemblies/analytics') return send(200, A.analytics([...runs.values()], steps, targets, { tz: 'UTC' }));
+    let m = u.pathname.match(/^\/api\/assemblies\/([^/]+)\/summary$/);
+    if (req.method === 'GET' && m) { const r = runs.get(decodeURIComponent(m[1])); return r ? send(200, A.summarize(r, steps, targets, { tz: 'UTC' })) : send(404, { error: 'not found' }); }
+    m = u.pathname.match(/^\/api\/assemblies\/([^/]+)$/);
+    if (req.method === 'PUT' && m) {
+      let b = ''; req.on('data', (c) => { b += c; });
+      req.on('end', () => { try { const r = JSON.parse(b); if (r.id !== decodeURIComponent(m[1]) || !A.validRun(r)) return send(400, { error: 'invalid run' }); runs.set(r.id, r); send(200, { id: r.id }); } catch { send(400, { error: 'bad json' }); } });
+      return;
+    }
+    send(404, { error: 'unknown endpoint' });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  return { url: `http://127.0.0.1:${srv.address().port}`, runs, log, close: () => srv.close() };
+}
+
+async function testDashboard(browser) {
+  console.log('\n[15] assembly run timing and the Assembly & Performance Dashboard (v2.7)');
+  const ctx = await browser.newContext({ viewport: { width: 1400, height: 860 } });
+  await ctx.addInitScript(pinProfile('high')); await ctx.addInitScript(pinTutorial('unit')); await ctx.addInitScript(speechMock()); await ctx.addInitScript(RUN_CLOCK);
+  const page = await ctx.newPage();
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(`${BASE}/`);
+  await waitFor(page, () => window.app && app.runs && document.getElementById('loader').style.display === 'none', null, 120000);
+  const adv = `(s) => { for (let k = 0; k < s; k++) { window.__T += 1000; app.runs.stats(); } }`;
+  const r1 = await page.evaluate(async (advSrc) => {
+    const adv = eval(advSrc), out = {}, rec = () => app.runs.run.steps;
+    app.seq.goTo(4); out.noRunAt5 = !app.runs.active;                                   // timing starts at step 1 only
+    app.seq.goTo(0); out.started = app.runs.active && app.runs.stats().step === 1;
+    out.chip = document.getElementById('run-ctl').classList.contains('is-active');
+    adv(30); app.next();                                                                 // central NEXT
+    const snap = (n) => JSON.parse(JSON.stringify(rec().find((x) => x.step_number === n) || null));
+    out.s1 = snap(1);
+    app.next();                                                                          // rapid: step 2 passed through
+    out.s2rapid = snap(2);
+    adv(4); app.prev(); adv(20); app.next(); adv(2); app.next();                         // re-entry of step 2
+    out.s2 = rec().find((x) => x.step_number === 2); out.s3pre = rec().find((x) => x.step_number === 3);
+    // step 4: 6 min without input -> 5 min counted, 1 min idle; hidden page time not counted
+    adv(360); app.runs.input(); adv(10); app.runs.setVisible(false); adv(20); app.runs.setVisible(true); adv(5); app.next();
+    out.s4 = rec().find((x) => x.step_number === 4);
+    // animation loops never add visits or completions
+    const before = JSON.stringify(rec()); app.seq.speed = 8; await new Promise((r) => setTimeout(r, 2500)); app.seq.speed = 1;
+    out.loopsSame = JSON.stringify(rec()) === before;
+    // the final step: no automatic restart while the run is timed
+    const last = app.model.stepCount - 1;
+    app.seq.goTo(last, { animate: false }); adv(15);
+    app.narrator.stop();                                                                 // narration idle: only the run can hold the restart
+    app.seq.t = app.model.steps[last].duration + 30; app.seq.update(0.016); app.seq.update(0.016);
+    out.noRestart = app.seq.pos === last && app.seq.canRestart() === false;
+    out.id = app.runs.run.id;
+    await app.runs.flush();
+    return out;
+  }, adv);
+  check(r1.noRunAt5 && r1.started && r1.chip, 'run timing: no run when a later step is opened first; a run starts automatically at step 1 (header chip active)');
+  check(r1.s1 && r1.s1.completed_at && Math.abs(r1.s1.active_ms - 30000) < 1001 && r1.s1.visits === 1, `step 1 left forward with NEXT after 30 s: completed, ${r1.s1 && r1.s1.active_ms} ms`);
+  check(r1.s2rapid && !r1.s2rapid.completed_at && r1.s2rapid.passed_through === 1 && r1.s2 && r1.s2.completed_at && r1.s2.visits === 2 && Math.abs(r1.s2.active_ms - 20000) < 2001,
+    `rapid navigation: step 2 passed through is not completed; re-entered, it adds visits and time (${r1.s2 && r1.s2.visits} visits, ${r1.s2 && r1.s2.active_ms} ms)`);
+  check(r1.s4 && Math.abs(r1.s4.active_ms - 315000) < 2001 && Math.abs(r1.s4.idle_ms - 60000) < 2001 && r1.s4.completed_at,
+    `idle over 5 min not counted (${r1.s4 && r1.s4.active_ms} ms active, ${r1.s4 && r1.s4.idle_ms} ms idle), hidden-page time not counted`);
+  check(r1.loopsSame, 'animation loops of the current step add no time record, visit or completion');
+  check(r1.noRestart, 'the final step does not restart the tutorial by itself while a run is being timed');
+  // refresh: the run in progress is resumed, the open visit closed at its last heartbeat (interrupted)
+  await page.reload();
+  await waitFor(page, () => window.app && app.runs && document.getElementById('loader').style.display === 'none', null, 120000);
+  const r2 = await page.evaluate(() => ({ id: app.runs.run && app.runs.run.id, last: app.runs.run.steps.find((x) => x.step_number === app.model.stepCount) }));
+  check(r2.id === r1.id && r2.last && r2.last.interrupted === 1 && !r2.last.completed_at && Math.abs(r2.last.active_ms - 15000) < 2001,
+    `after a refresh the run in progress is resumed; the open final-step visit is closed at its last heartbeat (interrupted, ${r2.last && r2.last.active_ms} ms)`);
+  // explicit completion in the run panel (pending steps -> confirmation)
+  await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(app.model.stepCount - 1, { animate: false }); adv(8); }, adv);
+  await page.click('#run-chip');
+  await page.click('#run-pop [data-act="complete"]');
+  const confirmShown = await page.isVisible('#run-pop .run-confirm');
+  await page.click('#run-pop [data-act="complete"]');
+  await waitFor(page, () => !app.runs.active, null, 5000);
+  const r3 = await page.evaluate(async () => { const st = new (await import('./js/runs/RunStore.js')).RunStore(); return (await st.all()); });
+  const done = r3.find((x) => x.id === r1.id);
+  check(confirmShown && done && done.status === 'completed' && done.completed_at && done.steps.find((x) => x.step_number === 40 || x.step_number === done.steps_total).completed_at,
+    'Complete run: a confirmation lists the pending steps; the run becomes completed only then, the final step completed with it');
+  // abandoned run
+  await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(0, { animate: false }); adv(12); app.next(); }, adv);
+  await page.click('#run-chip'); await page.click('#run-pop [data-act="abandon"]'); await page.click('#run-pop [data-act="abandon"]');
+  await waitFor(page, () => !app.runs.active, null, 5000);
+  // a second completed run (central navigation, quick) for the history charts
+  const r4 = await page.evaluate(async (advSrc) => {
+    const adv = eval(advSrc), N = app.model.stepCount;
+    window.__T += 3600000; app.seq.goTo(0, { animate: false }); app.runs.setSerial('TEST-0002');
+    for (let i = 0; i < N; i++) { adv(5 + (i % 4)); app.runs.input(); if (i < N - 1) app.runs.onPosition(i + 1); }
+    const r = await app.runs.completeRun(); return { id: r.id, n: r.steps.filter((x) => x.completed_at).length };
+  }, adv);
+  const canRestartAfter = await page.evaluate(() => { app.narrator.stop(); return app.seq.canRestart(); });
+  check(r4.n === 40 && canRestartAfter, `a second run completed through all ${r4.n} steps; with no run in progress the automatic restart is allowed again`);
+  // ------------------------------------------------------------- the dashboard (same device: same IndexedDB)
+  const steps = await page.evaluate(() => app.model.steps.map((s) => s.title));
+  const dash = await ctx.newPage(); const derr = []; dash.on('pageerror', (e) => derr.push(e.message));
+  await dash.route('**/step-targets.json', (route) => route.fulfill({ contentType: 'application/json',     // test targets (not shipped)
+    body: JSON.stringify({ version: 1, workflow: 'unit', targets: Object.fromEntries(steps.map((t, i) => [t, i === 3 ? 100 : 6])) }) }));
+  await dash.goto(`${BASE}/dashboard.html`);
+  await waitFor(dash, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
+  const d1 = await dash.evaluate(() => {
+    const opts = [...document.getElementById('sel-unit').options].map((o) => o.textContent);
+    const rows = [...document.querySelectorAll('#sum-body tr:not(.phase-row)')];
+    const kv = (id) => document.querySelector(`#${id} [data-v]`).textContent;
+    return { opts, rows: rows.length, statuses: rows.map((r) => r.lastElementChild.textContent), foot: document.getElementById('sum-foot').textContent,
+      build: kv('kpi-build'), target: kv('kpi-target'), bott: kv('kpi-bottleneck'), units: kv('kpi-units'), bars: document.querySelectorAll('#chart-bars .bar').length,
+      lines: document.querySelectorAll('#chart-trend .sline').length, tline: document.querySelectorAll('#chart-trend .tline').length, source: document.getElementById('src-chip').textContent };
+  });
+  const builtToday = await dash.evaluate(async () => {                                   // expected count from the stored records
+    const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return A.completedOn(await st.all(), A.localDate(new Date().toISOString(), tz), tz);
+  });
+  check(d1.opts.length === 2 && d1.opts.some((o) => /TEST-0002 · Completed/.test(o)) && d1.opts.some((o) => /No serial · Completed/.test(o)) && !d1.opts.some((o) => /Abandoned/.test(o)),
+    `unit selector: the completed runs (serial or "No serial"), never the abandoned one (${d1.opts.length} runs)`);
+  check(d1.rows === 40 && /Completed/.test(d1.foot) && /TOTAL/.test(d1.foot) && d1.source === 'Data: this device',
+    `summary table: one row per workflow step (${d1.rows}), TOTAL row with the completion time; source "this device"`);
+  check(/^\d[\d,]*\.\ds/.test(d1.build) && d1.target === '334.0s' && /^Step \d+: /.test(d1.bott) && d1.units === `${builtToday} Built` && builtToday >= 1,
+    `KPIs from the recorded runs: last build ${d1.build}, target ${d1.target} (Σ test targets), bottleneck "${d1.bott.slice(0, 40)}", units ${d1.units}`);
+  check(d1.bars === 2 && d1.lines >= 1 && d1.tline >= 1, `charts: ${d1.bars} stacked bars (completed runs), ${d1.lines} trend line(s) with dashed target lines`);
+  // bar click -> selected run synchronised (selector, table, KPIs); legend toggles; trend step picker
+  const firstId = await dash.evaluate(() => document.querySelector('#chart-bars .bar').dataset.run);
+  await dash.click('#chart-bars .bar >> nth=0');
+  await waitFor(dash, (id) => document.getElementById('sel-unit').value === id && document.getElementById('sum-meta').textContent.includes(id), firstId, 5000);
+  const d2 = await dash.evaluate((id) => ({ sel: document.getElementById('sel-unit').value === id, dim: document.querySelectorAll('#chart-bars .bar.is-dim').length,
+    url: location.search.includes(id) }), firstId);
+  const totalOf = () => dash.evaluate(() => document.querySelector('#chart-bars .bar').getAttribute('aria-label'));
+  const t0 = await totalOf();
+  await dash.click('#legend-bars .lg-step >> nth=0');
+  const t1 = await totalOf();
+  await dash.click('#legend-bars .lg-tools button >> nth=0');
+  const nSel = await dash.evaluate(() => document.querySelectorAll('#legend-trend .lg-sel').length);
+  await dash.click('#legend-trend .lg-sel button >> nth=0');
+  const nSel2 = await dash.evaluate(() => document.querySelectorAll('#legend-trend .lg-sel').length);
+  check(d2.sel && d2.dim === 1 && d2.url, 'clicking a bar selects its run by id: selector, summary table and KPIs follow; the other bars are dimmed');
+  check(t0 !== t1 && nSel >= 1 && nSel2 === nSel - 1, 'legend: a step can be hidden from the stacked bars (totals follow); trend steps can be removed / added');
+  check(errors.length === 0 && derr.length === 0, `no page errors in the app or the dashboard ${JSON.stringify(errors.concat(derr)).slice(0, 200)}`);
+  await ctx.close();
+
+  // ------------------------------------------------------------- empty and error states (fresh device)
+  const c2 = await browser.newContext({ viewport: { width: 1024, height: 768 } });
+  const e1 = await c2.newPage(); await e1.goto(`${BASE}/dashboard.html`);
+  await waitFor(e1, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
+  const em = await e1.evaluate(() => ({ banner: document.getElementById('banner').textContent, build: document.querySelector('#kpi-build [data-v]').textContent,
+    target: document.querySelector('#kpi-target [data-v]').textContent, units: document.querySelector('#kpi-units [data-v]').textContent,
+    table: document.getElementById('sum-table').hidden, bars: document.querySelectorAll('#chart-bars .bar').length, chart: document.getElementById('chart-bars').textContent }));
+  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === 'Not set' && em.units === '0 Built' && em.table && em.bars === 0 && /No completed runs/.test(em.chart),
+    'empty state: no runs recorded → clear message, no figures invented (build "—", target "Not set" — the shipped targets file has none), no bars');
+  const e2 = await c2.newPage(); await e2.addInitScript(() => { window.__MF550_API_BASE__ = 'http://127.0.0.1:9'; });
+  await e2.goto(`${BASE}/dashboard.html`);
+  await waitFor(e2, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
+  const er = await e2.evaluate(() => ({ banner: document.getElementById('banner').textContent, retry: !!document.querySelector('#banner button'),
+    build: document.querySelector('#kpi-build [data-v]').textContent, units: document.querySelector('#kpi-units [data-v]').textContent }));
+  check(/Data unavailable/.test(er.banner) && er.retry && er.build === '—' && er.units === '—', 'error state: API unreachable → message with Retry, no substitute data');
+  await c2.close();
+
+  // ------------------------------------------------------------- API mode (mock backend implementing the contract)
+  const api = await startMockApi();
+  const c3 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await c3.addInitScript(pinProfile('high')); await c3.addInitScript(pinTutorial('unit')); await c3.addInitScript(speechMock()); await c3.addInitScript(RUN_CLOCK);
+  await c3.addInitScript((u) => { window.__MF550_API_BASE__ = u; }, api.url);
+  const p3 = await c3.newPage();
+  await p3.goto(`${BASE}/`);
+  await waitFor(p3, () => window.app && app.runs && document.getElementById('loader').style.display === 'none', null, 120000);
+  await p3.evaluate(async (advSrc) => { const adv = eval(advSrc); app.seq.goTo(0, { animate: false }); app.runs.setSerial('API-0001');
+    for (let i = 0; i < 3; i++) { adv(6); app.runs.input(); app.runs.onPosition(i + 1); } await app.runs.completeRun(); }, adv);
+  await waitFor(p3, () => true, null, 100); await new Promise((r) => setTimeout(r, 800));
+  const sent = [...api.runs.values()];
+  const d3 = await c3.newPage(); await d3.goto(`${BASE}/dashboard.html`);
+  await waitFor(d3, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
+  const ap = await d3.evaluate(() => ({ source: document.getElementById('src-chip').textContent, opts: [...document.getElementById('sel-unit').options].map((o) => o.textContent),
+    rows: document.querySelectorAll('#sum-body tr:not(.phase-row)').length, done: document.getElementById('sum-foot').textContent }));
+  check(sent.length === 1 && sent[0].status === 'completed' && sent[0].unit_serial_number === 'API-0001' && api.log.some((l) => /^PUT \/api\/assemblies\//.test(l)),
+    `API mode: the recorder sends the run to PUT /api/assemblies/:id (kept locally as well) — ${api.log.filter((l) => l.startsWith('PUT')).length} PUT request(s)`);
+  check(ap.source === 'Data: assembly API' && ap.opts.length === 1 && /API-0001/.test(ap.opts[0]) && ap.rows === 40 && /3 of 40 steps completed/.test(ap.done)
+    && api.log.some((l) => l === 'GET /api/assemblies/analytics') && api.log.some((l) => /^GET \/api\/assemblies\/.+\/summary$/.test(l)),
+    'API mode: the dashboard reads GET /api/assemblies/analytics and GET /api/assemblies/:id/summary (contract shapes from analytics.js)');
+  await c3.close(); api.close();
+}
+
 (async () => {
   await startServer();
   const browser = await launch();
@@ -2211,6 +2402,7 @@ async function testUnit(browser) {
     if (run('voice')) await testVoiceAssets(browser);
     if (run('perf')) await testPerformance(browser);
     if (run('unit')) await testUnit(browser);
+    if (run('dashboard')) await testDashboard(browser);
   } finally {
     await browser.close();
     if (server) server.kill();
