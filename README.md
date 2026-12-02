@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.6** (inspection orbit, impeller guard screws, voice-synchronised labels, step calls to action — see [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.7** (Assembly & Performance Dashboard and assembly run timing — see [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -25,6 +25,32 @@ down, and an augmented-reality mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v27 What's new in version 2.7
+
+**Assembly & Performance Dashboard** (`dashboard.html`, header button *Dashboard*) and **assembly run timing** for the
+unit installation (40 steps). Full description, data model, API contract and limitations: [§ 11](#11-assembly--performance-dashboard).
+
+* **Run timing.** A run starts automatically when step 1 of the unit installation is shown and ends only with
+  **Complete run** (header chip → run panel, with the unit serial number). Each step's time is the visible, active
+  time on it (idle over 5 min and hidden-page time are left out); animation loops never count. Runs are recorded on
+  the device (IndexedDB) and, when an API base URL is configured, sent to the assembly API.
+* **Dashboard.** Unit selector, date and history range; four KPI cards (last build time ± variance, target cycle time,
+  bottleneck step, units built on the date); the active run / post-assembly summary table (every workflow step,
+  target, actual, variance, status, TOTAL row); *Build duration by date & timestamp* (stacked bars, one segment per
+  step, click a bar to select its run) and *Step time trend across runs* (lines with dashed targets), both with
+  interactive legends, tooltips and data-table twins. Loading, empty and error states; desktop, laptop and tablet.
+* **No invented data.** No backend existed: the dashboard reads the runs recorded on the device, or a backend that
+  implements the documented API. No target times exist yet: `assets/unit/step-targets.json` is empty, so targets,
+  variances and bottlenecks show *Not set* / *No target* / *Insufficient Data* until engineering fills it in.
+
+| Dashboard (test runs and test targets in a test browser — not shipped data) | Run panel in the assembly view |
+|---|---|
+| ![Dashboard](docs/screenshots/62-v27-dashboard.png) | ![Run panel](docs/screenshots/64-v27-run-panel.png) |
+
+| Charts: stacked step times per run, step trend with targets (test data) |
+|---|
+| ![Charts](docs/screenshots/63-v27-dashboard-charts.png) |
 
 ## 0.v26 What's new in version 2.6
 
@@ -925,7 +951,7 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3, v2.4, v2.5 and v2.6). **187 checks in v2.6** (v2.6 adds: the inspection orbit and its highlights, voice cues of
+v2.3, v2.4, v2.5 and v2.6); section 15 tests the v2.7 run timing and dashboard (20 checks), and `tests/analytics.test.mjs` runs 14 calculation checks first. **221 checks in v2.7** (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
 steps 1 and 17, the impeller guard screws and drill, the anchored step label, the step-16 reference view, the calls to
 action). 180 checks in v2.5 (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
 one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
@@ -1051,6 +1077,12 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **2.7** — Assembly & Performance Dashboard (see § 0.v27, § 11): run timing of the unit installation (RunRecorder:
+  auto-start at step 1, explicit Complete run, visible / active time per step visit, idle and rapid-navigation rules,
+  refresh resume), IndexedDB store, DataService (this device / assembly API with a configurable base URL, documented
+  contract), engineering targets file (empty), dashboard page with KPI cards, summary table and two SVG charts; run
+  chip and panel in the header, *Dashboard* button; no automatic restart while a run is timed; tests: 14 calculation
+  checks (`tests/analytics.test.mjs`) and section 15 (run timing, dashboard, empty / error states, API mode).
 * **2.6** — Targeted inspection and assembly improvements (see § 0.v26): 231 parts (four impeller guard machine screws
   added to the CAD at the guard's corner holes); step 1 inspection orbit with bend and rivet highlights; step 18 guard
   positioned, aligned and fastened with four screws and the drill; step 16 reference view for terminals 4–6; step 17
@@ -1151,3 +1183,95 @@ separately. The wire cutter / stripper is a generic model built in `pipeline/uni
 (https://sketchfab.com/pollymeowth42) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
 Changes: re-framed and scaled in `pipeline/unit/build_torque_wrench.py`, combined with the deep socket of the
 supplied drill model (`public/assets/unit/tools/torquewrench.glb`).
+
+## 11. Assembly & Performance Dashboard
+
+**Where.** `public/dashboard.html` (live: https://opinofaeroex.github.io/mf550-assembly/public/dashboard.html), opened
+with the *Dashboard* button in the header of the assembly view or the link in the run panel; *Back to assembly* returns
+to the step that was open. It is a separate, light page (no 3D model is loaded), so it never slows the assembly viewer.
+Workflow: the **unit installation** (40 steps, read from `assets/unit/assembly.json` — never a separate step list).
+
+### 11.1 Data architecture
+
+| Piece | File | Role |
+|---|---|---|
+| Run timing | `js/runs/RunRecorder.js` | Listens to the central navigation (Sequencer `change`) and operator input; writes one run record per assembly run. |
+| Store | `js/runs/RunStore.js` | IndexedDB `mf550-assembly-runs` / store `runs` on the device (in-memory fallback, reported as *not kept*, where IndexedDB is blocked). |
+| Data service | `js/runs/DataService.js` | `analytics()`, `summary(id)`: mode **local** (this device) or **api** (backend); `pusher()` sends runs to the API. |
+| Calculations | `js/runs/analytics.js` | Pure functions (no DOM): summaries, totals, bottleneck, units per day, history. A Node backend can import it. |
+| Targets | `assets/unit/step-targets.json` | Engineering target seconds per step title. **Empty in this release** (no approved targets exist). |
+| Dashboard | `dashboard.html`, `js/dashboard/main.js`, `js/dashboard/charts.js`, `css/dashboard.css` | Page, state, SVG charts; the app's tokens and components (`app.css`). |
+| Run controls | `js/ui/RunControls.js` | Header chip and run panel: serial number, live active time, Complete run / Abandon run. |
+
+**Configuration** (`js/config.js`, `CONFIG.dashboard`): `apiBaseUrl` (`''` = this device only), `idleMinutes` (5),
+`minStepSeconds` (1.5), `heartbeatMs` (5000), `targetsUrl`. No API key or credential is stored in the frontend.
+
+**Backend.** None existed, and GitHub Pages serves static files only: with `apiBaseUrl` empty every station sees only
+its own runs (one browser profile on one device), and clearing the browser's site data deletes them. Shared, multi-
+station history needs a backend that implements § 11.3, hosted elsewhere, with CORS allowing
+`https://opinofaeroex.github.io` (methods GET, PUT; header Content-Type) and its own authentication in front of it
+(network allow-list or an auth proxy — the static frontend cannot keep a secret). Set `apiBaseUrl` to its origin.
+
+### 11.2 Assembly timing (definitions)
+
+* **Run.** Starts automatically when **step 1** is shown and no run is in progress (opening a later step first records
+  nothing). Ends only with **Complete run** (status `completed`) or **Abandon run** (`abandoned`, never counted).
+  Reaching the final step completes nothing; while a run is timed the tutorial does not restart by itself.
+  One run in progress per device; the unit serial number can be entered while it is in progress.
+* **Step visit.** From the moment a step is shown until another position is shown. Time counts only while the page is
+  visible and the operator is active: after **5 min** without input (pointer, key, wheel, touch, gesture, navigation)
+  the rest of the gap is recorded as idle and not counted. A suspended timer never adds a jump (≤ 5 s per tick).
+* **Completed step.** Left forward to the next step (NEXT, → key, thumbs up), or the final step when the run is
+  completed on it, **and** at least 1.5 s of active time on it in total (otherwise it was passed through: rapid
+  navigation). Leaving backwards or jumping elsewhere ends the visit without completing it. Re-entering a step adds a
+  visit; the time adds to the same step — **one timing record per step per run** (actual = Σ of its visits).
+* **Interruptions.** The open visit is saved every 5 s. After a refresh or crash the run is resumed and that visit ends
+  at its last save (counted, `interrupted`); time while the page was closed is not counted.
+* **Animation loops**, narration and camera moves are not navigation: they never create, end or extend a visit.
+
+### 11.3 API (contract for a backend)
+
+| Method | Path | Body / response |
+|---|---|---|
+| `GET` | `/api/assemblies/analytics?workflow=unit` | `analytics()` shape: `{ workflow, time_zone, steps: [{ step_number, step_name, phase, phase_title, target_duration_sec }], runs: [completed runs in completion order: { id, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, total_duration_sec, steps_completed, steps_total, steps: [{ step_number, actual_duration_sec }] }], recent_runs: [{ id, unit_serial_number, status, started_at, completed_at }] }` |
+| `GET` | `/api/assemblies/:id/summary` | `summarize()` shape: `{ id, workflow, workflow_version, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, current_step_number, total_duration_sec, total_target_duration_sec, total_variance_sec, steps_completed, steps_total, targets_set, idle_excluded_sec, interrupted_visits, bottleneck: { state: "step" \| "none" \| "insufficient", step_number, step_name, variance_sec }, steps: [{ step_number, step_name, phase, target_duration_sec, actual_duration_sec, variance_sec, recorded_sec, started_at, completed_at, visits, idle_excluded_sec, interrupted_visits, status }] }` |
+| `PUT` | `/api/assemblies/:id` | The run record (create or replace) — `{ id, schema: 1, workflow: "unit", workflow_version, steps_total, unit_serial_number, status, started_at, completed_at, updated_at, time_zone, idle_limit_sec, min_step_sec, steps: [{ step_number, step_name, active_ms, idle_ms, visits, first_started_at, last_ended_at, completed_at, interrupted, passed_through }], open_visit }`; answers 2xx. |
+
+Durations in seconds (records: milliseconds), timestamps ISO 8601 UTC, dates `YYYY-MM-DD` in the station's time zone.
+`null` = no valid value (never zero). Status values: `on_target`, `bottleneck`, `no_target`, `pending`, `in_progress`.
+The test suite runs a mock backend built on `analytics.js` (`tests/smoke.cjs`, `startMockApi`) to check the contract.
+A failed request is shown with *Retry*; a failed `PUT` is kept on the device and sent again with the next update.
+
+### 11.4 Calculations
+
+| Figure | Rule |
+|---|---|
+| Step variance | `actual_duration_sec − target_duration_sec` — completed steps with a target only (positive = slower) |
+| Status | `in_progress` (open step of a run in progress) · `pending` (not completed) · `no_target` · `on_target` (variance ≤ 0) · `bottleneck` (variance > 0) |
+| Total actual | Σ actual of the **completed** steps (missing steps are not zero) |
+| Total target / target cycle time | Σ step targets — only when **every** step has a target, else *Not set (n/40)* |
+| Total variance / last build ± | total − target — only when every step is completed and has a target |
+| Bottleneck step | the completed step with the highest positive variance; a tie goes to the **lower step number**; *None (All On Target)* when every judged step is on target; *Insufficient Data* without a completed step that has a target |
+| Units today / on date | unique **completed** runs whose completion falls on the selected date (local time zone); in-progress, abandoned and duplicate records are not counted |
+| History (charts) | completed runs whose completion date is within the range (day / 7 / 30 days / all) ending on the selected date, in completion order |
+
+### 11.5 Interface
+
+Filters in one row (unit = run id, date, range); KPI cards (stat tiles, accent bar: green on / under target, orange
+over target — the app's colours; the operator UI has no red); summary table with phase rows, sticky header and TOTAL
+row; charts in plain SVG (no library): hue = phase (8 validated categorical hues + grey, dataviz validator, all checks
+pass on the panel surface), 2 px gaps, 4 px rounded bar ends, 2 px lines, ringed markers, hairline grid, one axis,
+legends (show / hide each step or phase; up to 4 trend steps by name), tooltips, keyboard focus on bars, a data-table
+twin per chart. Responsive: 4 → 2 → 1 KPI columns, charts stacked below 1100 px, table and charts scroll horizontally.
+The dashboard refreshes every 30 s while visible (the previous view stays, dimmed, while it reloads).
+
+### 11.6 Known limitations
+
+* No backend: without `apiBaseUrl` the history is per device and per browser profile; production-wide figures need §
+  11.3 implemented and hosted. Clearing site data deletes the local runs.
+* No target times: the targets file is empty, so variances, statuses against target, the bottleneck and the target
+  cycle time stay *not set* until engineering approves values.
+* Time is screen time with an idle rule: work done with no input for more than 5 min on a step is partly left out
+  (recorded as idle and shown); work on a step after leaving it is not attributed. Times depend on the operator using
+  NEXT when a step is done.
+* The 69-step parts assembly is not timed (decision for this release); the dashboard covers the unit installation.

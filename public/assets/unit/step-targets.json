@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "workflow": "unit",
+  "units": "s",
+  "source": "Engineering target durations per step (none approved yet)",
+  "note": "Key = the exact step title of the unit installation (assets/unit/assembly.json, steps[].title); value = target duration in seconds (positive number) or null while not set. Steps without a target show 'No target' in the dashboard; the target cycle time is shown only when every step has one.",
+  "targets": {}
+}

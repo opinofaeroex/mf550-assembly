@@ -1,0 +1,102 @@
+import { analytics, readTargets, summarize, validRun, workflowSteps } from './analytics.js';
+import { RunStore } from './RunStore.js';
+
+/**
+ * DataService (v2.7) — where the dashboard reads assembly runs from, and where the recorder sends them.
+ *
+ *   mode 'local'  (no API base URL configured): the runs recorded on THIS device (IndexedDB, RunStore); every
+ *                 figure is computed with analytics.js.
+ *   mode 'api'    (CONFIG.dashboard.apiBaseUrl set): a backend implementing the contract in README § Assembly &
+ *                 Performance Dashboard → API:
+ *                   GET  {base}/api/assemblies/analytics?workflow=unit   -> analytics() shape
+ *                   GET  {base}/api/assemblies/:id/summary              -> summarize() shape
+ *                   PUT  {base}/api/assemblies/:id                      <- run record (the recorder, create or update)
+ *                 No credentials are sent or stored by the frontend (the API is expected to authorise the station by
+ *                 its network / an auth proxy — README); responses are validated before use and never replaced by
+ *                 made-up data when the request fails (the error is shown with a retry).
+ */
+export class DataService {
+  constructor({ apiBaseUrl = '', stepsJson, targetsJson, tz = Intl.DateTimeFormat().resolvedOptions().timeZone, store = null,
+    fetchImpl = globalThis.fetch && globalThis.fetch.bind(globalThis), timeoutMs = 10000 } = {}) {
+    this.base = String(apiBaseUrl || '').replace(/\/+$/, '');
+    this.mode = this.base ? 'api' : 'local';
+    this.steps = workflowSteps(stepsJson);
+    this.targets = readTargets(targetsJson, this.steps);
+    this.tz = tz;
+    this.store = store || (this.mode === 'local' ? new RunStore() : null);
+    this.fetch = fetchImpl;
+    this.timeoutMs = timeoutMs;
+    this.cache = new Map();          // url -> { t, data } (short-lived, avoids duplicate requests)
+  }
+
+  get sourceLabel() { return this.mode === 'api' ? `API ${this.base}` : 'This device'; }
+
+  async #get(path, maxAgeMs = 3000) {
+    const url = `${this.base}${path}`;
+    const hit = this.cache.get(url);
+    if (hit && Date.now() - hit.t < maxAgeMs) return hit.data;
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), this.timeoutMs);
+    let res;
+    try {
+      res = await this.fetch(url, { headers: { Accept: 'application/json' }, signal: ctl.signal, credentials: 'omit' });
+    } catch (err) {
+      throw new DataError(`The assembly API at ${this.base} could not be reached`, { cause: err && err.message });
+    } finally { clearTimeout(to); }
+    if (!res.ok) throw new DataError(`The assembly API answered ${res.status} ${res.statusText || ''}`.trim(), { status: res.status });
+    let data;
+    try { data = await res.json(); } catch { throw new DataError('The assembly API returned something that is not JSON'); }
+    this.cache.set(url, { t: Date.now(), data });
+    return data;
+  }
+
+  /** Historical analytics + the runs for the selector (analytics() shape). */
+  async analytics() {
+    if (this.mode === 'local') {
+      await this.store.open();
+      return analytics(await this.store.all(), this.steps, this.targets, { tz: this.tz });
+    }
+    const d = await this.#get(`/api/assemblies/analytics?workflow=unit`);
+    if (!d || !Array.isArray(d.steps) || !Array.isArray(d.runs) || !Array.isArray(d.recent_runs)) throw new DataError('Unexpected analytics response (steps, runs, recent_runs expected)');
+    return d;
+  }
+
+  /** One run against the workflow and the targets (summarize() shape). */
+  async summary(id) {
+    if (this.mode === 'local') {
+      const run = await this.store.get(id);
+      if (!validRun(run)) return null;
+      return summarize(run, this.steps, this.targets, { tz: this.tz });
+    }
+    const d = await this.#get(`/api/assemblies/${encodeURIComponent(id)}/summary`);
+    if (!d || d.id !== id || !Array.isArray(d.steps)) throw new DataError('Unexpected summary response (id, steps expected)');
+    return d;
+  }
+
+  /** Recorder hook in API mode: send the run (throttled; immediately on start / complete / abandon). */
+  pusher({ minIntervalMs = 15000 } = {}) {
+    if (this.mode !== 'api') return null;
+    let last = 0, pending = null, busy = false;
+    const send = async (run) => {
+      busy = true;
+      try {
+        const res = await this.fetch(`${this.base}/api/assemblies/${encodeURIComponent(run.id)}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(run), credentials: 'omit' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        last = Date.now();
+      } catch (err) {
+        console.warn('[runs] could not send the run to the API (kept on this device, sent again with the next update):', err && err.message);
+        pending = pending || run;
+      } finally { busy = false; }
+      if (pending && pending !== run) { const p = pending; pending = null; send(p); }
+    };
+    return (run, force) => {
+      if (busy) { pending = run; return; }
+      if (force || Date.now() - last >= minIntervalMs) { pending = null; send(run); } else pending = run;
+    };
+  }
+}
+
+export class DataError extends Error {
+  constructor(message, info = {}) { super(message); this.name = 'DataError'; this.info = info; }
+}

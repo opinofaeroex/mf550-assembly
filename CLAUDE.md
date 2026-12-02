@@ -48,6 +48,11 @@ sessions.
 - **Manual control.** Preserve it: navigation is manual only (the v2.4 automatic restart after the final step is the
   one exception), and the user can always override the camera.
 - **Narration.** After changing a unit-tutorial text, run `npm run narration` so the natural voice matches.
+- **Dashboard and run timing (v2.7, README § 11).** Never invent production data: no sample runs, serial numbers,
+  target times or chart values in shipped code or assets (test records live in the tests only). Step definitions come
+  from `assets/unit/assembly.json`; targets only from `assets/unit/step-targets.json`; calculations only in
+  `public/js/runs/analytics.js` (shared with any backend). Timing hooks stay on the central navigation (Sequencer
+  `change`) — animation loops must never create time. Keep the API base URL in `CONFIG.dashboard`; no credentials.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -56,7 +61,7 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # 157 end-to-end checks (ONLY=unit for section 14)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15)
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps
 npm run unit:review -- --out /tmp/after --compare /tmp/base # prove a refactor changed nothing
 npm run camera:plans                                        # parts tutorial: after explode / model / camera changes

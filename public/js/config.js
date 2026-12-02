@@ -4,7 +4,7 @@
 export const CONFIG = {
   /** Product name shown in the interface (the CAD/internal identifier stays MF-550-210-B). */
   productName: 'Mist-Fit 550',
-  version: '2.6.0',
+  version: '2.7.0',
 
   assemblyUrl: 'assets/model/assembly.json',
   modelDir: 'assets/model/',
@@ -46,6 +46,21 @@ export const CONFIG = {
     minRadius: 0.07,         // never closer than a 7 cm sphere: keeps context around small hardware
     maxTravelShown: 0.22,    // part of the approach path kept in view (longer paths enter from off-screen)
     transition: [0.9, 1.6],  // seconds for a small / a half-turn camera move
+  },
+
+  /**
+   * v2.7 Assembly & Performance Dashboard (dashboard.html) and the run timing of the unit installation.
+   * apiBaseUrl: '' = runs are recorded and read on this device only (IndexedDB). Set it to the origin of a backend
+   * that implements the assembly API (README § Assembly & Performance Dashboard → API), e.g.
+   * 'https://assembly.example.com' — it must allow CORS from the GitHub Pages origin. No credentials belong here.
+   */
+  dashboard: {
+    apiBaseUrl: '',
+    idleMinutes: 5,                // no input for longer than this: the rest of the gap is not counted (recorded as idle)
+    minStepSeconds: 1.5,           // a step left forward with less active time than this was passed through, not completed
+    tickMs: 1000,
+    heartbeatMs: 5000,             // the open step visit is saved this often (survives a refresh / crash)
+    targetsUrl: 'assets/unit/step-targets.json',
   },
 
   /** Continuous animation of the current step (v1.2). Never changes the step. */

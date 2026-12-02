@@ -1,0 +1,166 @@
+/**
+ * Assembly run analytics (v2.7) — pure functions shared by the dashboard, the data service, the tests and (if one
+ * is built) a backend: they have no DOM or browser dependency, so a Node server can import this module and return
+ * exactly the values the dashboard computes locally.
+ *
+ * Units and formats: durations in SECONDS (one decimal) in every output; the recorder stores milliseconds.
+ * Timestamps ISO 8601 (UTC). Dates YYYY-MM-DD in the viewer's time zone (`tz`, IANA name).
+ *
+ * Definitions (README § Assembly & Performance Dashboard):
+ *   actual_duration_sec  time on the step while the page was visible and the operator active (idle over the
+ *                        idle limit left out), summed over every visit of the step in the run — only for a
+ *                        COMPLETED step (left forward with NEXT, or the final step when the run is completed)
+ *   variance_sec         actual_duration_sec − target_duration_sec (completed steps with a target only)
+ *   total_duration_sec   Σ actual_duration_sec of the completed steps
+ *   total_target_…       Σ target_duration_sec — only when every step has a target (else null: not set)
+ *   total_variance_sec   total − target — only when every step is completed AND every step has a target
+ *   bottleneck           the completed step with the highest positive variance; ties → the lower step number
+ */
+
+export const RUN_SCHEMA = 1;
+export const WORKFLOW = 'unit';
+export const STATUS = Object.freeze({
+  ON_TARGET: 'on_target', BOTTLENECK: 'bottleneck', NO_TARGET: 'no_target', PENDING: 'pending', IN_PROGRESS: 'in_progress',
+});
+
+const r1 = (x) => Math.round(x * 10) / 10;
+const sum = (a) => a.reduce((s, x) => s + x, 0);
+
+/** Workflow step definitions from the tutorial data (assembly.json steps) — never a separate list. */
+export function workflowSteps(stepsJson) {
+  return stepsJson.map((s, i) => ({ step_number: i + 1, step_name: s.title, phase: s.phase ?? null, phase_title: s.phaseTitle ?? null }));
+}
+
+/**
+ * Engineering targets (assets/unit/step-targets.json): { version, workflow, units: "s", targets: { "<step title>": seconds } }.
+ * Only positive finite numbers count; titles that are not steps of the workflow are reported, never used.
+ */
+export function readTargets(json, steps) {
+  const byName = new Map(), unknown = [], invalid = [];
+  const names = new Set(steps.map((s) => s.step_name));
+  const t = (json && json.targets) || {};
+  for (const [k, v] of Object.entries(t)) {
+    if (!names.has(k)) { unknown.push(k); continue; }
+    if (v === null || v === undefined || v === '') continue;                 // explicitly not set
+    if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) { invalid.push(k); continue; }
+    byName.set(k, r1(v));
+  }
+  return { byName, set: byName.size, total: steps.length, unknown, invalid, source: (json && json.source) || null };
+}
+
+/** Local calendar date (YYYY-MM-DD) and time (HH:MM) of an ISO timestamp in time zone tz. */
+export function localDate(iso, tz) {
+  if (!iso) return null;
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' })
+    .formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.year}-${p.month}-${p.day}`;
+}
+export function localTime(iso, tz) {
+  if (!iso) return null;
+  return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+}
+
+/** A run record is usable when it has the fields the calculations rely on. */
+export function validRun(run) {
+  return !!(run && typeof run.id === 'string' && run.id && run.workflow && Array.isArray(run.steps) && run.started_at
+    && ['in_progress', 'completed', 'abandoned'].includes(run.status));
+}
+
+/**
+ * Summary of one run against the workflow steps and the targets — the GET /api/assemblies/:id/summary contract.
+ * The open visit of an in-progress run (heartbeat) counts as the step IN PROGRESS, never as a completed time.
+ */
+export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
+  const rec = new Map((run.steps || []).map((s) => [s.step_name, s]));
+  const live = run.status === 'in_progress' && run.open_visit ? run.open_visit : null;
+  const rows = steps.map((st) => {
+    const r = rec.get(st.step_name);
+    const target = targets.byName.get(st.step_name) ?? null;
+    const isLive = !!(live && live.step_name === st.step_name);
+    const completed = !!(r && r.completed_at) && !isLive;
+    const recordedMs = (r ? r.active_ms || 0 : 0) + (isLive ? live.active_ms || 0 : 0);
+    const actual = completed ? r1(recordedMs / 1000) : null;
+    const variance = actual !== null && target !== null ? r1(actual - target) : null;
+    const status = isLive ? STATUS.IN_PROGRESS : !completed ? STATUS.PENDING
+      : target === null ? STATUS.NO_TARGET : variance <= 0 ? STATUS.ON_TARGET : STATUS.BOTTLENECK;
+    return {
+      step_number: st.step_number, step_name: st.step_name, phase: st.phase,
+      target_duration_sec: target, actual_duration_sec: actual, variance_sec: variance,
+      recorded_sec: recordedMs > 0 ? r1(recordedMs / 1000) : null,
+      started_at: (r && r.first_started_at) || (isLive ? live.started_at : null), completed_at: completed ? r.completed_at : null,
+      visits: (r ? r.visits || 0 : 0) + (isLive ? 1 : 0), idle_excluded_sec: r1(((r && r.idle_ms) || 0) / 1000 + (isLive ? (live.idle_ms || 0) / 1000 : 0)),
+      interrupted_visits: (r && r.interrupted) || 0, status,
+    };
+  });
+  const done = rows.filter((r) => r.actual_duration_sec !== null);
+  const withTarget = rows.filter((r) => r.target_duration_sec !== null);
+  const total = done.length ? r1(sum(done.map((r) => r.actual_duration_sec))) : null;
+  const totalTarget = withTarget.length === rows.length && rows.length ? r1(sum(rows.map((r) => r.target_duration_sec))) : null;
+  const allDone = done.length === rows.length && rows.length > 0;
+  return {
+    id: run.id, workflow: run.workflow, workflow_version: run.workflow_version || null,
+    unit_serial_number: run.unit_serial_number || null, status: run.status,
+    started_at: run.started_at, completed_at: run.status === 'completed' ? run.completed_at || null : null,
+    assembly_date: localDate(run.status === 'completed' && run.completed_at ? run.completed_at : run.started_at, tz),
+    completed_time: run.status === 'completed' ? localTime(run.completed_at, tz) : null,
+    current_step_number: live ? (steps.find((s) => s.step_name === live.step_name) || {}).step_number ?? null : null,
+    total_duration_sec: total, total_target_duration_sec: totalTarget,
+    total_variance_sec: allDone && totalTarget !== null && total !== null ? r1(total - totalTarget) : null,
+    steps_completed: done.length, steps_total: rows.length, targets_set: withTarget.length,
+    idle_excluded_sec: r1(sum(rows.map((r) => r.idle_excluded_sec))),
+    interrupted_visits: sum(rows.map((r) => r.interrupted_visits)),
+    bottleneck: bottleneckOf(rows),
+    steps: rows,
+  };
+}
+
+/** { state: 'step', step_number, step_name, variance_sec } | { state: 'none' } (all on target) | { state: 'insufficient' } */
+export function bottleneckOf(rows) {
+  const judged = rows.filter((r) => r.actual_duration_sec !== null && r.target_duration_sec !== null);
+  if (!judged.length) return { state: 'insufficient' };
+  let best = null;
+  for (const r of judged) if (r.variance_sec > 0 && (!best || r.variance_sec > best.variance_sec)) best = r;   // ties: the lower step number (first)
+  return best ? { state: 'step', step_number: best.step_number, step_name: best.step_name, variance_sec: best.variance_sec } : { state: 'none' };
+}
+
+/** Unique completed runs whose completion falls on `date` (YYYY-MM-DD) in time zone tz. */
+export function completedOn(runs, date, tz) {
+  const ids = new Set();
+  for (const r of runs) if (r && r.status === 'completed' && r.completed_at && localDate(r.completed_at, tz) === date) ids.add(r.id);
+  return ids.size;
+}
+
+/**
+ * Historical analytics — the GET /api/assemblies/analytics contract: the workflow steps with their targets, every
+ * completed run in completion order with its per-step actual durations (null = no valid measurement), and the
+ * recent / active runs for the unit selector.
+ */
+export function analytics(runs, steps, targets, { tz = 'UTC', recent = 200 } = {}) {
+  const good = runs.filter(validRun).filter((r) => r.workflow === WORKFLOW);
+  const uniq = [...new Map(good.map((r) => [r.id, r])).values()];
+  const completed = uniq.filter((r) => r.status === 'completed' && r.completed_at).sort((a, b) => a.completed_at.localeCompare(b.completed_at));
+  const sums = completed.map((r) => summarize(r, steps, targets, { tz }));
+  const listed = uniq.filter((r) => r.status !== 'abandoned')
+    .sort((a, b) => (b.status === 'in_progress') - (a.status === 'in_progress') || (b.completed_at || b.started_at).localeCompare(a.completed_at || a.started_at))
+    .slice(0, recent);
+  return {
+    workflow: WORKFLOW, time_zone: tz,
+    steps: steps.map((s) => ({ step_number: s.step_number, step_name: s.step_name, phase: s.phase, phase_title: s.phase_title,
+      target_duration_sec: targets.byName.get(s.step_name) ?? null })),
+    runs: sums.map((s) => ({
+      id: s.id, unit_serial_number: s.unit_serial_number, status: s.status, started_at: s.started_at, completed_at: s.completed_at,
+      assembly_date: s.assembly_date, completed_time: s.completed_time, total_duration_sec: s.total_duration_sec,
+      steps_completed: s.steps_completed, steps_total: s.steps_total,
+      steps: s.steps.map((x) => ({ step_number: x.step_number, actual_duration_sec: x.actual_duration_sec })),
+    })),
+    recent_runs: listed.map((r) => ({ id: r.id, unit_serial_number: r.unit_serial_number || null, status: r.status,
+      started_at: r.started_at, completed_at: r.status === 'completed' ? r.completed_at || null : null })),
+  };
+}
+
+/** Short, human label of a run for selectors and axes: its serial number, else "Run <time>". */
+export function runLabel(r, tz) {
+  if (r.unit_serial_number) return r.unit_serial_number;
+  const t = r.completed_at || r.started_at;
+  return `Run ${localDate(t, tz)} ${localTime(t, tz)}`;
+}

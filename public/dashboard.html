@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mist-Fit 550 · Assembly &amp; Performance Dashboard</title>
+  <meta name="description" content="Mist-Fit 550 unit installation: recorded assembly runs, step times against targets, bottlenecks and production history.">
+  <meta name="theme-color" content="#10151b">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/brand/apple-touch-icon.png">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+  <script type="module" src="js/dashboard/main.js"></script>
+</head>
+<body class="dash-page">
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="brand">
+      <img class="brand-logo" src="assets/brand/aeroex-symbol-white.png" width="309" height="246" alt="AEROEX Technologies">
+      <span class="brand-divider" aria-hidden="true"></span>
+      <div class="brand-text">
+        <h1 class="brand-title dash-title"><span>Mist-Fit 550</span><span class="dash-sep" aria-hidden="true">|</span><span class="dash-name">Assembly &amp; Performance Dashboard</span></h1>
+        <span class="brand-sub">Unit installation · recorded assembly runs</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <a class="btn btn-ghost" id="btn-back" href="./" aria-label="Back to assembly"><svg><use href="#i-back"/></svg><span class="hide-sm">Back to assembly</span></a>
+    </div>
+  </header>
+
+  <main class="dash" id="dash" aria-busy="true">
+    <!-- one filter row above everything it scopes -->
+    <section class="dash-filters" aria-label="Selection">
+      <label class="dfield"><span>Active unit</span>
+        <select id="sel-unit" aria-describedby="unit-hint"><option value="">Loading…</option></select>
+      </label>
+      <label class="dfield"><span>Date</span><input type="date" id="sel-date"></label>
+      <div class="dfield"><span id="range-label">History</span>
+        <div class="seg" id="sel-range" role="radiogroup" aria-labelledby="range-label">
+          <button type="button" role="radio" data-range="1">Day</button><button type="button" role="radio" data-range="7">7 days</button><button type="button" role="radio" data-range="30">30 days</button><button type="button" role="radio" data-range="0">All</button>
+        </div>
+      </div>
+      <div class="dsource">
+        <span class="chip" id="src-chip" title="Where the runs come from">—</span>
+        <span class="dtz" id="tz-label"></span>
+        <button class="btn btn-small" id="btn-refresh" type="button" title="Reload the data"><svg><use href="#i-refresh"/></svg><span class="hide-sm">Refresh</span></button>
+      </div>
+      <p class="dhint" id="unit-hint"></p>
+    </section>
+
+    <div class="dbanner" id="banner" role="alert" hidden></div>
+
+    <section class="kpis" aria-label="Key figures">
+      <article class="kpi" id="kpi-build"><h2>Last build time</h2><p class="kv" data-v>—</p><p class="ks" data-s></p></article>
+      <article class="kpi" id="kpi-target"><h2>Target cycle time</h2><p class="kv" data-v>—</p><p class="ks" data-s></p></article>
+      <article class="kpi" id="kpi-bottleneck"><h2>Bottleneck step</h2><p class="kv" data-v>—</p><p class="ks" data-s></p></article>
+      <article class="kpi" id="kpi-units"><h2 data-h>Units today</h2><p class="kv" data-v>—</p><p class="ks" data-s></p></article>
+    </section>
+
+    <section class="dpanel" aria-labelledby="sum-title">
+      <header class="dpanel-head">
+        <h2 id="sum-title">Active run / post-assembly summary table</h2>
+        <p class="dmeta" id="sum-meta"></p>
+      </header>
+      <div class="dtable-wrap" id="sum-wrap">
+        <table class="dtable" id="sum-table">
+          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Target (s)</th><th scope="col" class="num">Actual (s)</th><th scope="col" class="num">Variance (s)</th><th scope="col">Status</th></tr></thead>
+          <tbody id="sum-body"></tbody>
+          <tfoot id="sum-foot"></tfoot>
+        </table>
+        <p class="dstate" id="sum-state" hidden></p>
+      </div>
+    </section>
+
+    <section class="dcharts">
+      <article class="dpanel" aria-labelledby="bars-title">
+        <header class="dpanel-head"><h2 id="bars-title">Build duration by date &amp; timestamp</h2>
+          <p class="dmeta">Completed runs · seconds per step, stacked · click a bar to select the run</p></header>
+        <div class="chart" id="chart-bars"></div>
+        <div class="legend" id="legend-bars" aria-label="Steps shown in the stacked bars"></div>
+        <details class="dtwin"><summary>Data table</summary><div class="dtwin-body" id="twin-bars"></div></details>
+      </article>
+      <article class="dpanel" aria-labelledby="trend-title">
+        <header class="dpanel-head"><h2 id="trend-title">Step time trend across runs</h2>
+          <p class="dmeta">Completed runs in order · actual seconds per step · dashed = target</p></header>
+        <div class="chart" id="chart-trend"></div>
+        <div class="legend" id="legend-trend" aria-label="Steps shown in the trend"></div>
+        <details class="dtwin"><summary>Data table</summary><div class="dtwin-body" id="twin-trend"></div></details>
+      </article>
+    </section>
+
+    <footer class="dfoot" id="dfoot"></footer>
+  </main>
+
+  <div class="dtip" id="tip" role="tooltip" hidden></div>
+</body>
+</html>
