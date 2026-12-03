@@ -1,29 +1,34 @@
 import { CONFIG } from '../config.js';
 import { DataService } from '../runs/DataService.js';
-import { completedOn, localDate, localTime, runLabel } from '../runs/analytics.js';
-import { stackedBars, trend, makeTip, colourOf, fmtS, PHASE_COLOURS } from './charts.js';
+import { completedOn, localDate, localTime } from '../runs/analytics.js';
+import { stepUnitBars, unitsVsTime, makeTip, fmtMin, fmtMinSigned, UNIT_COLOURS, MAX_UNITS, DUR_COLOUR, COUNT_COLOUR, TARGET_COLOUR } from './charts.js';
 
 /**
- * Assembly & Performance Dashboard (v2.7) — dashboard.html. Reads the recorded runs of the unit installation through
- * DataService (this device, or the assembly API when CONFIG.dashboard.apiBaseUrl is set). Nothing is shown that was
- * not recorded: no sample runs, no invented targets; missing values are marked as such.
+ * Assembly & Performance Dashboard (v2.7, v2.8) — dashboard.html. Reads the recorded runs of the unit installation
+ * through DataService (this device, or the assembly API when CONFIG.dashboard.apiBaseUrl is set). Nothing is shown that
+ * was not recorded: no sample runs, no invented targets; missing values are marked as such.
+ * v2.8: every duration is shown in MINUTES (analytics.js stays in seconds); the overall target cycle time (3 h) is the
+ * reference of every total; the bottleneck is the longest completed step; charts STEP DURATION BY UNIT and UNITS
+ * DEVELOPED VS TIME PER UNIT.
  *
  * State: selectedUnitId (run id), selectedDate (YYYY-MM-DD, local), range (days of history up to selectedDate, 0 = all),
- * hidden steps of the stacked bars, the trend's selected steps.
+ * unitSel (units shown in the grouped bars: run id → colour slot), stepView ('all' or a phase number).
  */
 const $ = (id) => document.getElementById(id);
 const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = () => localDate(new Date().toISOString(), tz);
 const params = new URLSearchParams(location.search);
-const STATUS_TEXT = { on_target: 'On target', bottleneck: 'Bottleneck !', pending: 'Pending', in_progress: 'In progress', no_target: 'No target' };
+const STATUS_TEXT = { on_target: 'On target', over_target: 'Over target', bottleneck: 'Bottleneck !', pending: 'Pending', in_progress: 'In progress', no_target: 'No target' };
 const RUN_STATUS = { in_progress: 'In progress', completed: 'Completed', abandoned: 'Abandoned' };
 const num = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const signed = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${num(Math.abs(v))}`;
+const mins = (sec) => num(sec / 60);                                         // seconds → minutes, display only
+const signedMin = (sec) => `${sec > 0 ? '+' : sec < 0 ? '−' : '±'}${num(Math.abs(sec) / 60)}`;
+const DEFAULT_UNITS = 4;                                     // latest units shown first (up to MAX_UNITS by choice)
 
 const S = {
   ds: null, steps: null, data: null, summary: null, error: null, loading: true,
   selectedUnitId: params.get('run') || null, selectedDate: /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : today(),
-  range: 30, hidden: new Set(), trendSel: null,           // trendSel: [{ step_number, slot }] (null = not chosen yet)
+  range: 30, unitSel: null, stepView: 'all',               // unitSel: Map(run id → colour slot); null = the latest units
 };
 const tip = makeTip($('tip'));
 
@@ -55,6 +60,8 @@ async function boot() {
   await load();
   setInterval(() => { if (!document.hidden) load({ quiet: true }); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load({ quiet: true }); });
+  // v2.8: a run completed in the assembly view (another tab, same device) shows up at once
+  try { new BroadcastChannel('mf550-runs').onmessage = () => load({ quiet: true }); } catch { /* no BroadcastChannel: the 30 s refresh */ }
   new ResizeObserver(debounce(() => renderCharts(), 150)).observe($('chart-bars'));
 }
 
@@ -179,7 +186,7 @@ function kpi(id, { value, small = null, sub = '', tone = null, isText = false })
 function renderKpis() {
   const s = S.summary;
   const unavailable = { value: '—', sub: S.loading ? 'Loading…' : S.error ? 'Data unavailable' : 'No run selected' };
-  // 1 last build time (the selected run)
+  // 1 last build time (the selected run), in minutes, against the overall target cycle time
   if (!s || S.error) kpi('kpi-build', unavailable);
   else if (s.total_duration_sec === null) kpi('kpi-build', { value: '—', sub: s.status === 'in_progress' ? `In progress · no step completed yet` : 'No completed step' });
   else {
@@ -187,24 +194,31 @@ function renderKpis() {
     const sub = s.status === 'in_progress' ? `In progress · ${s.steps_completed} of ${s.steps_total} steps completed`
       : s.steps_completed < s.steps_total ? `Partial run · ${s.steps_completed} of ${s.steps_total} steps timed`
         : v === null ? `Completed ${s.completed_time} · no target to compare` : `Completed ${s.completed_time} · ${v > 0 ? 'over' : 'on or under'} target`;
-    kpi('kpi-build', { value: `${num(s.total_duration_sec)}s`, small: v === null ? null : `(${v >= 0 ? '+' : ''}${num(v)}s)`, sub, tone: v === null ? null : v > 0 ? 'over' : 'good' });
+    kpi('kpi-build', { value: `${mins(s.total_duration_sec)} min`, small: v === null ? null : `(${signedMin(v)} min)`, sub, tone: v === null ? null : v > 0 ? 'over' : 'good' });
   }
-  // 2 target cycle time = Σ step targets (the workflow steps of the data source); 'Not set' unless every step has one
+  // 2 target cycle time: the overall target (targets file cycle_target_sec, 3 h); without it Σ step targets
   if (!S.data || S.error) kpi('kpi-target', { value: '—', sub: S.loading ? 'Loading…' : 'Data unavailable' });
   else {
     const st = S.data.steps, set = st.filter((x) => x.target_duration_sec !== null && x.target_duration_sec !== undefined).length, n = st.length;
-    const total = set === n && n ? Math.round(st.reduce((a, x) => a + x.target_duration_sec, 0) * 10) / 10 : null;
-    kpi('kpi-target', total === null
-      ? { value: 'Not set', sub: `${set} of ${n} steps have a target${S.ds.mode === 'local' && !S.targetsLoaded ? ' (targets file unavailable)' : ''}` }
-      : { value: `${num(total)}s`, sub: `Sum of ${n} step targets` });
+    const sumSteps = set === n && n ? st.reduce((a, x) => a + x.target_duration_sec, 0) : null;
+    const cycle = S.data.cycle_target_sec ?? null;
+    if (cycle !== null) {
+      const h = cycle / 3600;
+      const extra = sumSteps !== null && Math.abs(sumSteps - cycle) >= 30 ? ` · step targets add up to ${mins(sumSteps)} min` : '';
+      kpi('kpi-target', { value: `${mins(cycle)} min`, sub: `Overall assembly target${Number.isInteger(h) ? ` (${h} h)` : ''}${extra}` });
+    } else if (sumSteps !== null) kpi('kpi-target', { value: `${mins(sumSteps)} min`, sub: `Sum of ${n} step targets` });
+    else kpi('kpi-target', { value: 'Not set', sub: `No overall target; ${set} of ${n} steps have a target${S.ds.mode === 'local' && !S.targetsLoaded ? ' (targets file unavailable)' : ''}` });
   }
-  // 3 bottleneck step (the selected run)
+  // 3 bottleneck step (the selected run): the completed step with the longest actual time
   if (!s || S.error) kpi('kpi-bottleneck', unavailable);
   else {
     const b = s.bottleneck;
-    if (b.state === 'step') kpi('kpi-bottleneck', { value: `Step ${b.step_number}: ${b.step_name}`, sub: `${signed(b.variance_sec)} s over its target`, tone: 'over', isText: true });
-    else if (b.state === 'none') kpi('kpi-bottleneck', { value: 'None (All On Target)', sub: `${s.steps.filter((x) => x.status === 'on_target').length} completed steps judged against a target`, tone: 'good', isText: true });
-    else kpi('kpi-bottleneck', { value: 'Insufficient Data', sub: s.targets_set ? 'No completed step with a target yet' : 'No step targets set', isText: true });
+    if (b.state === 'step') {
+      const vs = b.target_duration_sec !== null && b.target_duration_sec !== undefined
+        ? ` · target ${mins(b.target_duration_sec)} min (${signedMin(b.variance_sec)} min, ${b.variance_pct > 0 ? '+' : ''}${num(b.variance_pct)}%)` : ' · no step target';
+      kpi('kpi-bottleneck', { value: `Step ${b.step_number}: ${b.step_name}`, sub: `${mins(b.actual_duration_sec)} min actual, the longest step${vs}`,
+        tone: b.variance_sec !== null && b.variance_sec !== undefined && b.variance_sec <= 0 ? null : 'over', isText: true });
+    } else kpi('kpi-bottleneck', { value: 'Insufficient Data', sub: s.status === 'in_progress' ? 'No step completed yet in this run' : 'No completed step with a valid time', isText: true });
   }
   // 4 units built on the selected date (unique completed runs)
   const isToday = S.selectedDate === today();
@@ -225,7 +239,7 @@ function renderTable() {
   $('sum-table').hidden = false; st.hidden = true;
   const add = (label, value) => { const b = document.createElement('b'); b.textContent = value; meta.append(label, b, '   '); };
   add('Unit ', s.unit_serial_number || 'no serial'); add('· Run ', s.id); add('· Started ', `${localDate(s.started_at, tz)} ${localTime(s.started_at, tz)}`);
-  if (s.idle_excluded_sec > 0) add('· Idle not counted ', fmtS(s.idle_excluded_sec));
+  if (s.idle_excluded_sec > 0) add('· Idle not counted ', fmtMin(s.idle_excluded_sec));
   if (s.interrupted_visits > 0) add('· Interrupted visits ', String(s.interrupted_visits));
   let phase = null;
   for (const r of s.steps) {
@@ -239,34 +253,75 @@ function renderTable() {
     if (r.status === 'in_progress') tr.className = 'is-live';
     td(tr, String(r.step_number).padStart(2, '0'), 'sn');
     td(tr, r.step_name, 'name');
-    td(tr, r.target_duration_sec === null ? '—' : num(r.target_duration_sec), 'num' + (r.target_duration_sec === null ? ' muted-val' : ''));
-    const act = r.actual_duration_sec !== null ? num(r.actual_duration_sec) : r.status === 'in_progress' && r.recorded_sec !== null ? `${num(r.recorded_sec)} …` : '—';
+    td(tr, r.target_duration_sec === null ? '—' : mins(r.target_duration_sec), 'num' + (r.target_duration_sec === null ? ' muted-val' : ''));
+    const act = r.actual_duration_sec !== null ? mins(r.actual_duration_sec) : r.status === 'in_progress' && r.recorded_sec !== null ? `${mins(r.recorded_sec)} …` : '—';
     td(tr, act, 'num' + (r.actual_duration_sec === null ? ' muted-val' : ''));
-    td(tr, r.variance_sec === null ? '—' : signed(r.variance_sec), 'num ' + (r.variance_sec === null ? 'muted-val' : r.variance_sec > 0 ? 'var-over' : 'var-under'));
+    td(tr, r.variance_sec === null ? '—' : signedMin(r.variance_sec), 'num ' + (r.variance_sec === null ? 'muted-val' : r.variance_sec > 0 ? 'var-over' : 'var-under'));
     td(tr, '').appendChild(badge(r.status, STATUS_TEXT[r.status]));
     body.appendChild(tr);
   }
   const ft = document.createElement('tr');
   td(ft, ''); td(ft, `TOTAL · ${s.steps_completed} of ${s.steps_total} steps completed`);
-  td(ft, s.total_target_duration_sec === null ? `Not set (${s.targets_set}/${s.steps_total})` : num(s.total_target_duration_sec), 'num' + (s.total_target_duration_sec === null ? ' muted-val' : ''));
-  td(ft, s.total_duration_sec === null ? '—' : num(s.total_duration_sec), 'num');
+  const tt = td(ft, s.total_target_duration_sec === null ? `Not set (${s.targets_set}/${s.steps_total})` : mins(s.total_target_duration_sec), 'num' + (s.total_target_duration_sec === null ? ' muted-val' : ''));
+  if (s.total_target_source === 'cycle') tt.title = 'Overall target cycle time (the whole assembly)';
+  td(ft, s.total_duration_sec === null ? '—' : mins(s.total_duration_sec), 'num');
   const v = s.total_variance_sec;
-  td(ft, v === null ? '—' : signed(v), 'num ' + (v === null ? 'muted-val' : v > 0 ? 'var-over' : 'var-under'));
+  td(ft, v === null ? '—' : signedMin(v), 'num ' + (v === null ? 'muted-val' : v > 0 ? 'var-over' : 'var-under'));
   const last = td(ft, '');
   last.appendChild(s.status === 'completed' ? badge('completed', `Completed ${s.completed_time}`) : s.status === 'in_progress' ? badge('in_progress', 'In progress') : badge('abandoned', 'Abandoned'));
   foot.appendChild(ft);
 }
 
+/** First day (YYYY-MM-DD) of the history window ending on selectedDate (null = all). */
+function windowStart() {
+  return S.range ? localDate(new Date(Date.parse(`${S.selectedDate}T12:00:00Z`) - (S.range - 1) * 86400000).toISOString(), 'UTC') : null;
+}
+
 /** Completed runs inside the history window ending on selectedDate, in completion order, ready for the charts. */
 function chartRuns() {
   if (!S.data) return [];
-  const end = S.selectedDate;
-  const start = S.range ? localDate(new Date(Date.parse(`${end}T12:00:00Z`) - (S.range - 1) * 86400000).toISOString(), 'UTC') : null;
+  const end = S.selectedDate, start = windowStart();
   return S.data.runs.filter((r) => r.assembly_date <= end && (!start || r.assembly_date >= start)).map((r, i) => ({
-    id: r.id, label: runLabel(r, tz), short: r.unit_serial_number || `Run #${i + 1}`,
-    when: `${r.assembly_date} ${r.completed_time}`, dateShort: r.assembly_date.slice(5), time: r.completed_time,
+    id: r.id, label: r.unit_serial_number || `Run ${r.assembly_date} ${r.completed_time}`, serial: r.unit_serial_number,
+    when: `${r.assembly_date} ${r.completed_time}`, date: r.assembly_date, time: r.completed_time, total_sec: r.total_duration_sec,
+    steps_completed: r.steps_completed, steps_total: r.steps_total, n: i + 1,
     byStep: new Map(r.steps.map((x) => [x.step_number, x.actual_duration_sec])),
   }));
+}
+
+/** Units shown in the grouped bars: keep each shown unit's colour slot; default = the latest units of the window. */
+function shownUnits(runs) {
+  const ids = new Set(runs.map((r) => r.id));
+  if (S.unitSel) for (const id of [...S.unitSel.keys()]) if (!ids.has(id)) S.unitSel.delete(id);
+  if (!S.unitSel || !S.unitSel.size) {
+    S.unitSel = new Map(runs.slice(-DEFAULT_UNITS).map((r, k) => [r.id, k]));
+  }
+  return runs.filter((r) => S.unitSel.has(r.id)).map((r) => ({ ...r, slot: S.unitSel.get(r.id), colour: UNIT_COLOURS[S.unitSel.get(r.id)] }));
+}
+
+function toggleUnit(id) {
+  if (S.unitSel.has(id)) { if (S.unitSel.size > 1) S.unitSel.delete(id); }
+  else if (S.unitSel.size < MAX_UNITS) {
+    const used = new Set(S.unitSel.values()); let slot = 0; while (used.has(slot)) slot++;
+    S.unitSel.set(id, slot);
+  }
+  renderCharts();
+}
+
+/** One entry per calendar day of the window (days without production included), each with its completed units. */
+function chartDays(runs) {
+  const end = S.selectedDate;
+  const start = windowStart() || (runs.length ? runs[0].date : end);
+  const out = [];
+  for (let t = Date.parse(`${start}T12:00:00Z`), e = Date.parse(`${end}T12:00:00Z`); t <= e; t += 86400000) {
+    const date = new Date(t).toISOString().slice(0, 10);
+    out.push({ date, units: runs.filter((r) => r.date === date && r.total_sec !== null && r.total_sec !== undefined) });
+  }
+  return out;
+}
+
+function stepsInView(steps) {
+  return S.stepView === 'all' ? steps : steps.filter((s) => s.phase === S.stepView);
 }
 
 function renderCharts() {
@@ -275,87 +330,85 @@ function renderCharts() {
     const msg = S.loading ? 'Loading…' : 'Chart unavailable — no data.';
     for (const h of [hostB, hostT]) { const p = document.createElement('p'); p.className = 'dstate'; p.textContent = msg; h.replaceChildren(p); }
     $('legend-bars').replaceChildren(); $('legend-trend').replaceChildren(); $('twin-bars').replaceChildren(); $('twin-trend').replaceChildren();
+    $('trend-meta').textContent = '';
     return;
   }
   const runs = chartRuns(), steps = S.data.steps;
-  const empty = S.data.runs.length ? `No completed run in this period (${S.range ? `${S.range} day${S.range > 1 ? 's' : ''} to ${S.selectedDate}` : `up to ${S.selectedDate}`}).`
-    : 'No completed runs yet — completed runs appear here.';
-  stackedBars(hostB, { runs, steps, hidden: S.hidden, selectedId: S.selectedUnitId, onSelect: (id) => selectRun(id), tip, emptyText: empty });
-  if (S.trendSel === null && runs.length) S.trendSel = defaultTrend(runs, steps);
-  trend(hostT, { runs, steps, selection: S.trendSel || [], tip, emptyText: empty });
-  renderLegendBars(steps);
-  renderLegendTrend(steps);
-  renderTwins(runs, steps);
+  const period = S.range ? `${S.range} day${S.range > 1 ? 's' : ''} to ${S.selectedDate}` : `up to ${S.selectedDate}`;
+  const empty = S.data.runs.length ? `No completed unit in this period (${period}).` : 'No completed units yet — completed units appear here.';
+  const units = runs.length ? shownUnits(runs) : [];
+  const view = stepsInView(steps);
+  stepUnitBars(hostB, { units, steps: view, selectedId: S.selectedUnitId, onSelect: (id) => selectRun(id), tip, emptyText: empty });
+  const days = chartDays(runs);
+  const cycle = S.data.cycle_target_sec ?? null;
+  unitsVsTime(hostT, { days, target: cycle, selectedId: S.selectedUnitId, onSelect: (id) => selectRun(id), tip, emptyText: empty });
+  const timed = runs.filter((r) => r.total_sec !== null && r.total_sec !== undefined);
+  $('trend-meta').textContent = timed.length
+    ? `${timed.length} unit${timed.length > 1 ? 's' : ''} completed · average ${fmtMin(timed.reduce((a, r) => a + r.total_sec, 0) / timed.length)} per unit · ${period}`
+    : `Completed units · minutes per unit and units per day · ${period}`;
+  renderLegendBars(runs, steps);
+  renderLegendTrend(cycle);
+  renderTwins(units, view, days, cycle);
 }
 
-/** Default trend: the (up to) four steps with the longest mean time over the shown runs. */
-function defaultTrend(runs, steps) {
-  const mean = steps.map((s) => { const v = runs.map((r) => r.byStep.get(s.step_number)).filter((x) => x !== null && x !== undefined); return [s.step_number, v.length ? v.reduce((a, b) => a + b, 0) / v.length : -1]; });
-  return mean.filter(([, m]) => m >= 0).sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 4).map(([n], i) => ({ step_number: n, slot: i }));
-}
-
-function renderLegendBars(steps) {
+function renderLegendBars(runs, steps) {
   const L = $('legend-bars'); L.replaceChildren();
+  if (!runs.length) return;
   const tools = document.createElement('div'); tools.className = 'lg-tools';
-  const all = document.createElement('button'); all.type = 'button'; all.className = 'btn btn-small'; all.textContent = 'Show all steps';
-  all.addEventListener('click', () => { S.hidden.clear(); renderCharts(); });
-  const none = document.createElement('button'); none.type = 'button'; none.className = 'btn btn-small'; none.textContent = 'Hide all';
-  none.addEventListener('click', () => { steps.forEach((s) => S.hidden.add(s.step_number)); renderCharts(); });
-  const note = document.createElement('span'); note.className = 'dmeta'; note.textContent = 'Colour = phase · click a phase or a step number to show / hide it';
-  tools.append(all, none, note); L.appendChild(tools);
-  const phases = [...new Set(steps.map((s) => s.phase))];
-  for (const ph of phases) {
+  const lab = document.createElement('label'); lab.className = 'lg-view';
+  const sp = document.createElement('span'); sp.textContent = 'Steps';
+  const pick = document.createElement('select'); pick.setAttribute('aria-label', 'Steps shown in the chart');
+  const add = (value, text) => { const o = document.createElement('option'); o.value = value; o.textContent = text; pick.appendChild(o); };
+  add('all', `All ${steps.length} steps`);
+  for (const ph of [...new Set(steps.map((s) => s.phase))]) {
     const ps = steps.filter((s) => s.phase === ph);
-    const row = document.createElement('div'); row.className = 'lg-phase';
-    const pb = document.createElement('button'); pb.type = 'button'; pb.className = 'lg-ph';
-    const shown = ps.some((s) => !S.hidden.has(s.step_number));
-    pb.setAttribute('aria-pressed', String(shown));
-    const k = document.createElement('i'); k.className = 'lg-key'; k.style.background = PHASE_COLOURS[Math.min(PHASE_COLOURS.length - 1, (ph || 1) - 1)];
-    const t = document.createElement('span'); t.textContent = `Phase ${ph} · ${ps[0].phase_title}`;
-    pb.append(k, t); pb.title = shown ? 'Hide this phase' : 'Show this phase';
-    pb.addEventListener('click', () => { ps.forEach((s) => (shown ? S.hidden.add(s.step_number) : S.hidden.delete(s.step_number))); renderCharts(); });
-    row.appendChild(pb);
-    for (const s of ps) {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'lg-step';
-      b.textContent = String(s.step_number).padStart(2, '0'); b.title = `Step ${s.step_number} · ${s.step_name}`;
-      b.setAttribute('aria-pressed', String(!S.hidden.has(s.step_number)));
-      b.setAttribute('aria-label', `Step ${s.step_number}, ${s.step_name}`);
-      b.addEventListener('click', () => { S.hidden.has(s.step_number) ? S.hidden.delete(s.step_number) : S.hidden.add(s.step_number); renderCharts(); });
-      row.appendChild(b);
-    }
-    L.appendChild(row);
+    add(String(ph), `Phase ${ph} · ${ps[0].phase_title} (steps ${ps[0].step_number}${ps.length > 1 ? `–${ps.at(-1).step_number}` : ''})`);
   }
+  pick.value = String(S.stepView);
+  pick.addEventListener('change', () => { S.stepView = pick.value === 'all' ? 'all' : +pick.value; renderCharts(); });
+  lab.append(sp, pick);
+  const latest = document.createElement('button'); latest.type = 'button'; latest.className = 'btn btn-small'; latest.textContent = `Latest ${Math.min(DEFAULT_UNITS, runs.length)} units`;
+  latest.addEventListener('click', () => { S.unitSel = null; renderCharts(); });
+  const note = document.createElement('span'); note.className = 'dmeta';
+  note.textContent = `Colour = unit · click a unit to show / hide it (up to ${MAX_UNITS}) · click a bar to select that unit`;
+  tools.append(lab, latest, note); L.appendChild(tools);
+  const row = document.createElement('div'); row.className = 'lg-units';
+  for (const r of runs) {
+    const on = S.unitSel.has(r.id);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lg-unit' + (r.id === S.selectedUnitId ? ' is-sel' : '');
+    b.setAttribute('aria-pressed', String(on));
+    b.disabled = !on && S.unitSel.size >= MAX_UNITS;
+    const k = document.createElement('i'); k.className = 'lg-key';
+    if (on) k.style.background = UNIT_COLOURS[S.unitSel.get(r.id)];
+    const t = document.createElement('span'); t.textContent = r.label;
+    b.title = `${r.label} · completed ${r.when}${b.disabled ? ` · at most ${MAX_UNITS} units at once` : on ? ' · click to hide' : ' · click to show'}`;
+    b.append(k, t);
+    b.addEventListener('click', () => toggleUnit(r.id));
+    row.appendChild(b);
+  }
+  L.appendChild(row);
 }
 
-function renderLegendTrend(steps) {
+function renderLegendTrend(cycle) {
   const L = $('legend-trend'); L.replaceChildren();
-  const sel = S.trendSel || [];
-  const tools = document.createElement('div'); tools.className = 'lg-tools';
-  for (const x of sel) {
-    const s = steps.find((q) => q.step_number === x.step_number); if (!s) continue;
-    const chip = document.createElement('span'); chip.className = 'lg-sel';
-    const k = document.createElement('i'); k.className = 'lg-key line'; k.style.background = colourOf(s);
-    const t = document.createElement('span'); t.textContent = `S${s.step_number} · ${s.step_name}${s.target_duration_sec === null ? ' · no target' : ''}`; t.title = t.textContent;
-    const rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.setAttribute('aria-label', `Remove step ${s.step_number} from the trend`);
-    rm.addEventListener('click', () => { S.trendSel = sel.filter((y) => y !== x); renderCharts(); });
-    chip.append(k, t, rm); tools.appendChild(chip);
-  }
-  const pick = document.createElement('select'); pick.setAttribute('aria-label', 'Add a step to the trend');
-  const o0 = document.createElement('option'); o0.value = ''; o0.textContent = sel.length >= 4 ? 'Up to 4 steps — remove one to add another' : 'Add a step…'; pick.appendChild(o0);
-  pick.disabled = sel.length >= 4;
-  let og = null, ph = null;
-  for (const s of steps) {
-    if (s.phase !== ph) { ph = s.phase; og = document.createElement('optgroup'); og.label = `Phase ${ph} · ${s.phase_title}`; pick.appendChild(og); }
-    if (sel.some((x) => x.step_number === s.step_number)) continue;
-    const o = document.createElement('option'); o.value = String(s.step_number); o.textContent = `${s.step_number} · ${s.step_name}`; og.appendChild(o);
-  }
-  pick.addEventListener('change', () => {
-    const n = +pick.value; if (!n) return;
-    const used = new Set(sel.map((x) => x.slot)); let slot = 0; while (used.has(slot)) slot++;
-    S.trendSel = [...sel, { step_number: n, slot }]; renderCharts();
-  });
-  tools.appendChild(pick);
-  L.appendChild(tools);
+  const row = document.createElement('div'); row.className = 'lg-tools';
+  // keys drawn like their marks: a ringed dot, a bar, a dashed line
+  const NS = 'http://www.w3.org/2000/svg';
+  const item = (kind, colour, text) => {
+    const s = document.createElement('span'); s.className = 'lg-item';
+    const k = document.createElementNS(NS, 'svg'); k.setAttribute('width', '18'); k.setAttribute('height', '12'); k.setAttribute('aria-hidden', 'true'); k.classList.add('lg-svg');
+    const m = document.createElementNS(NS, kind === 'dot' ? 'circle' : kind === 'bar' ? 'rect' : 'line');
+    const set = (o) => { for (const [a, v] of Object.entries(o)) m.setAttribute(a, String(v)); };
+    if (kind === 'dot') set({ cx: 9, cy: 6, r: 4.5, fill: colour });
+    else if (kind === 'bar') set({ x: 4, y: 1, width: 10, height: 11, rx: 2, fill: colour });
+    else set({ x1: 0, x2: 18, y1: 6, y2: 6, stroke: colour, 'stroke-width': 2, 'stroke-dasharray': '5 4' });
+    k.appendChild(m);
+    const t = document.createElement('span'); t.textContent = text; s.append(k, t); row.appendChild(s);
+  };
+  item('dot', DUR_COLOUR, 'Minutes per unit (one dot per completed unit)');
+  item('bar', COUNT_COLOUR, 'Units completed per day');
+  if (cycle) item('dash', TARGET_COLOUR, `Target cycle time ${mins(cycle)} min`);
+  L.appendChild(row);
 }
 
 function table(headers, rows) {
@@ -367,27 +420,31 @@ function table(headers, rows) {
   t.appendChild(tb); return t;
 }
 
-function renderTwins(runs, steps) {
-  const v = (x) => (x === null || x === undefined ? '—' : num(x));
-  $('twin-bars').replaceChildren(table(['Run', 'Completed', 'Total (s)', ...steps.map((s) => `S${s.step_number}`)],
-    runs.map((r) => [r.label, r.when, num([...r.byStep.values()].reduce((a, x) => a + (x || 0), 0)), ...steps.map((s) => v(r.byStep.get(s.step_number)))])));
-  const sel = (S.trendSel || []).map((x) => steps.find((s) => s.step_number === x.step_number)).filter(Boolean);
-  $('twin-trend').replaceChildren(table(['Run', 'Completed', ...sel.flatMap((s) => [`S${s.step_number} (s)`, `S${s.step_number} target`])],
-    runs.map((r) => [r.short, r.when, ...sel.flatMap((s) => [v(r.byStep.get(s.step_number)), v(s.target_duration_sec)])])));
+function renderTwins(units, steps, days, cycle) {
+  const v = (x) => (x === null || x === undefined ? '—' : mins(x));
+  $('twin-bars').replaceChildren(table(['Step', 'Step name', 'Target (min)', ...units.map((u) => `${u.label} (min)`)],
+    steps.map((s) => [String(s.step_number), s.step_name, v(s.target_duration_sec), ...units.map((u) => v(u.byStep.get(s.step_number)))])));
+  $('twin-trend').replaceChildren(table(['Date', 'Units completed', 'Unit', 'Completed', 'Minutes per unit', 'vs target (min)'],
+    days.flatMap((d) => (d.units.length ? d.units.map((u, k) => [d.date, k ? '' : String(d.units.length), u.label, u.time, v(u.total_sec),
+      cycle ? signedMin(u.total_sec - cycle) : '—']) : []))));
 }
 
+let diagLogged = false;
 function renderFoot() {
   const f = $('dfoot'); f.replaceChildren();
   if (!S.ds) return;
   const item = (label, value) => { const s = document.createElement('span'); const b = document.createElement('b'); b.textContent = value; s.append(label, b); f.appendChild(s); };
   item('Workflow: ', `Unit installation · ${S.ds.steps.length} steps`);
-  if (S.ds.mode === 'local') {
-    item('Targets: ', `${S.ds.targets.set} of ${S.ds.steps.length} steps set (assets/unit/step-targets.json)`);
-    if (S.ds.targets.unknown.length) item('Ignored target keys (not a step title): ', S.ds.targets.unknown.join(', '));
-    if (S.ds.targets.invalid.length) item('Ignored target values (not a positive number): ', S.ds.targets.invalid.join(', '));
-  } else if (S.data) item('Targets: ', `${S.data.steps.filter((x) => x.target_duration_sec !== null).length} of ${S.data.steps.length} steps set (assembly API)`);
-  item('Step time: ', `visible, active time on the step; idle over ${CONFIG.dashboard.idleMinutes} min not counted`);
   item('Version: ', CONFIG.version);
+  // v2.8: technical details (targets file, timing rule) are not shown to users; they stay available to developers
+  if (!diagLogged) {
+    diagLogged = true;
+    const t = S.ds.targets;
+    console.info(`[dashboard] targets: ${S.ds.mode === 'local' ? `${t.set} of ${S.ds.steps.length} steps set, cycle ${t.cycle ?? 'not set'} s (${CONFIG.dashboard.targetsUrl})` : 'assembly API'}; `
+      + `step time = visible, active time on the step, idle over ${CONFIG.dashboard.idleMinutes} min not counted`);
+    if (t.unknown.length) console.warn('[dashboard] ignored target keys (not a step title):', t.unknown.join(', '));
+    if (t.invalid.length) console.warn('[dashboard] ignored target values (not a positive number):', t.invalid.join(', '));
+  }
 }
 
 function debounce(fn, ms) { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms); }; }

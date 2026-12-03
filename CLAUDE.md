@@ -53,6 +53,12 @@ sessions.
   from `assets/unit/assembly.json`; targets only from `assets/unit/step-targets.json`; calculations only in
   `public/js/runs/analytics.js` (shared with any backend). Timing hooks stay on the central navigation (Sequencer
   `change`) — animation loops must never create time. Keep the API base URL in `CONFIG.dashboard`; no credentials.
+  v2.8: the operator view shows the run as a dot only — never an elapsed time; durations are seconds in records,
+  analytics and the API and minutes only on screen; the 3 h cycle target is the single `cycle_target_sec` value; a run
+  is completed only by an explicit click (gestures and NEXT open the window, never confirm it).
+- **Gestures (v2.8).** Both hands are equal: one `GestureTrigger` for every hand, symmetric classifier rules, the
+  handedness label is display only. Every gesture action goes through the central `App.next()` / `App.prev()` /
+  `seq.replay()`. One camera at a time: the camera overlay's stream is shared (`useSource`), never a second stream.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 

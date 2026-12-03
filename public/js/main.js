@@ -428,6 +428,13 @@ class App {
   prev(source = 'button') { return this.#navigate(-1, source); }
 
   #navigate(dir, source) {
+    // v2.8: NEXT on the final step of a timed run finishes it — the Assembly Run window opens to review and confirm
+    // (it never confirms by itself: a click does). Same for every input (button, key, AR button, either hand).
+    if (dir > 0 && this.#canFinish()) {
+      this.runControls.openFinish();
+      this.state.set({ lastNavigation: { dir, source, ok: true, finish: true, pos: this.seq.pos, t: Date.now() } });
+      return 'finish';
+    }
     const ok = dir > 0 ? this.seq.canNext : this.seq.canPrev;
     if (ok) {
       if (dir > 0) this.seq.next(); else this.seq.prev();
@@ -461,9 +468,31 @@ class App {
       recorder: this.runs, toast: (m) => this.#toast(m),
       els: { root: $('run-ctl'), chip: $('run-chip'), chipText: $('run-chip-text'), pop: $('run-pop') },
       dashboardHref: () => this.#dashboardHref(),
+      afterComplete: () => this.#resetForNextUnit(),
+      startNext: () => { if (this.seq.pos !== 0) this.seq.goTo(0); },      // step 1: the next run starts with a new record
     });
+    this.runs.addEventListener('change', () => this.#renderNavigation());   // FINISH RUN on the final step while a run is timed
+    this.#renderNavigation();
     const link = $('btn-dashboard');
     if (link) link.addEventListener('click', () => { link.href = this.#dashboardHref(); });
+    // v2.8: the dashboard (another tab) refreshes as soon as a run is completed
+    try { this.runChannel = new BroadcastChannel('mf550-runs'); } catch { this.runChannel = null; }
+    this.runs.addEventListener('complete', (e) => { try { this.runChannel && this.runChannel.postMessage({ type: 'complete', id: e.detail && e.detail.id }); } catch { /* closed */ } });
+  }
+
+  /** The final step can be finished: unit installation, a run being timed, the final step on screen. */
+  #canFinish() {
+    return !!(this.runs && this.runs.active && this.runControls && this.seq && this.seq.isStep && this.seq.pos === this.seq.last);
+  }
+
+  /**
+   * v2.8, after a run was completed AND saved: the workflow goes back to its starting position (overview, same reset as
+   * Restart: positions, animation, camera, progress), transient gesture state is cleared; the history is untouched.
+   * The next run starts — with a new id — when step 1 is shown.
+   */
+  #resetForNextUnit() {
+    if (this.gestures) this.gestures.trigger.reset();
+    this.seq.restart();
   }
 
   /** The dashboard, with the way back to the current step. */
@@ -497,12 +526,24 @@ class App {
         meter: $('gp-meter'), meterFill: $('gp-meter-fill'), msg: $('gp-msg'),
         showPreview: $('gp-show-preview'), swap: $('gp-swap'),
         chip: $('gesture-chip'), chipText: $('gesture-chip-text'), toast: $('gesture-toast'),
+        overlayCanvas: $('overlay-hands'), overlayVideo: $('overlay-video'),
       },
     });
+    // v2.8: either hand; 👍 / 👎 go through the same App.next() / App.prev() as the buttons (👍 on the final step of a
+    // timed run opens the run window to finish it); ☝ replays the step animation like the Replay button / P key
     this.gestures.addEventListener('trigger', (e) => {
-      const up = e.detail.gesture === 'up';
-      const ok = up ? this.next('gesture') : this.prev('gesture');
-      this.gesturePanel.feedback(e.detail.gesture, ok);
+      const { gesture, hand } = e.detail;
+      let ok;
+      if (gesture === 'point') { ok = !!(this.seq && this.seq.isStep); if (ok) this.seq.replay(); }
+      else ok = gesture === 'up' ? this.next('gesture') : this.prev('gesture');
+      this.gesturePanel.feedback(gesture, ok, hand);
+    });
+    // a hand in front of the camera is operator activity for the run timing (hands-free work is not idle)
+    let seen = 0;
+    this.gestures.addEventListener('frame', (e) => {
+      if (!this.runs || !e.detail.hands.length) return;
+      const t = performance.now();
+      if (t - seen >= 1000) { seen = t; this.runs.input(); }
     });
     this.gestures.addEventListener('status', (e) => this.state.set({ gesture: e.detail.phase }));
     document.addEventListener('visibilitychange', () => {
@@ -538,12 +579,20 @@ class App {
   /** Enable/disable PREVIOUS / NEXT (step card, transport and AR overlay) from the state. */
   #renderNavigation() {
     const { seq } = this;
+    const finish = this.#canFinish();
     for (const id of ['btn-prev', 'ar-prev']) $(id).disabled = !seq.canPrev;
-    for (const id of ['btn-next', 'ar-next']) $(id).disabled = !seq.canNext;
+    $('btn-next').disabled = !seq.canNext && !finish;
+    $('ar-next').disabled = !seq.canNext;                 // in WebXR AR the run window is not shown: finish after leaving AR
     const N = this.model.stepCount;
-    $('btn-next').setAttribute('aria-label', seq.canNext
-      ? `Next step (${seq.isStep ? `step ${seq.pos + 2} of ${N}` : seq.pos === ASSEMBLED ? 'parts kit' : `step 1 of ${N}`})`
-      : 'Next step (final step reached)');
+    const nb = $('btn-next');
+    if (nb.classList.contains('is-finish') !== finish) {
+      nb.classList.toggle('is-finish', finish);
+      nb.querySelector('span').innerHTML = finish ? 'Finish<b> run</b>' : 'Next<b> step</b>';
+      nb.title = finish ? 'Finish the assembly run: review and confirm (→)' : 'Next step (→)';
+    }
+    nb.setAttribute('aria-label', finish ? `Finish the assembly run (step ${N} of ${N} done): open the Assembly Run window to confirm`
+      : seq.canNext ? `Next step (${seq.isStep ? `step ${seq.pos + 2} of ${N}` : seq.pos === ASSEMBLED ? 'parts kit' : `step 1 of ${N}`})`
+        : 'Next step (final step reached)');
     $('btn-prev').setAttribute('aria-label', seq.canPrev ? 'Previous step' : 'Previous step (first position)');
   }
 
@@ -901,7 +950,8 @@ class App {
     this.cameraView.addEventListener('state', (e) => {
       const on = e.detail.active;
       $('overlay-banner').hidden = !on;
-      if (!on) this.gestures.resume('overlay');
+      // v2.8: gestures analyse the overlay's own picture (one camera, one stream) and return to their camera after
+      this.gestures.useSource(on ? $('overlay-video') : null);
       if (e.detail.error) this.#toast(e.detail.error.name === 'NotAllowedError'
         ? 'Camera permission denied: the camera overlay needs the camera. The 3D viewer keeps working.'
         : `Camera overlay unavailable: ${e.detail.error.message || e.detail.error.name}`);
@@ -941,8 +991,11 @@ class App {
 
   async #startCameraView() {
     $('ar-dialog').close();
-    this.gestures.suspend('overlay');          // one camera user at a time
+    // v2.8: one camera user at a time — the gesture camera is released first; once the overlay runs, gestures
+    // analyse its picture (useSource in the 'state' listener). A failed start leaves gestures on their own camera.
+    this.gestures.suspend('overlay');
     try { await this.cameraView.start(); } catch { /* reported through the 'state' event */ }
+    this.gestures.resume('overlay');
   }
 
   async #startWebXR() {
@@ -984,9 +1037,10 @@ class App {
         },
       });
     }
-    // release the gesture camera / camera overlay before ARCore opens the camera (one camera user at a time)
-    if (this.cameraView && this.cameraView.active) this.cameraView.stop();
+    // release the gesture camera / camera overlay before ARCore opens the camera (one camera user at a time);
+    // gestures are suspended FIRST so that closing the overlay does not reopen the gesture camera
     this.gestures.suspend('ar');
+    if (this.cameraView && this.cameraView.active) this.cameraView.stop();
     try {
       await this.xr.start();
       this.xr.onScale(this.xr.scale);

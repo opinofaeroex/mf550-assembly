@@ -1,9 +1,12 @@
 /**
- * v2.7 dashboard calculations (public/js/runs/analytics.js) — data-validation scenarios on synthetic TEST records
- * (built here, never shipped). Run: node tests/analytics.test.mjs (part of npm test).
+ * v2.7/v2.8 dashboard calculations (public/js/runs/analytics.js) — data-validation scenarios on synthetic TEST records
+ * (built here, never shipped) — plus (v2.8) the minute formatting of the dashboard and the RunRecorder's completion
+ * rules (idempotent, saved before closing, replay is not a visit). Run: node tests/analytics.test.mjs (part of npm test).
  */
 import { readFileSync } from 'node:fs';
 import { analytics, bottleneckOf, completedOn, localDate, readTargets, summarize, workflowSteps, STATUS } from '../public/js/runs/analytics.js';
+import { fmtMin, fmtMinSigned } from '../public/js/dashboard/charts.js';
+import { RunRecorder } from '../public/js/runs/RunRecorder.js';
 
 let failures = 0, n = 0;
 const check = (ok, msg) => { n++; console.log(`${ok ? '  ✓' : '  ✗'} ${msg}`); if (!ok) failures++; };
@@ -45,8 +48,10 @@ check(a0.runs.length === 0 && a0.recent_runs.length === 0 && a0.steps.length ===
 // 2 one completed run, no targets
 const r1 = run('r1', { secs: full(30) });
 const s1 = summarize(r1, steps, noTargets, { tz });
-check(s1.total_duration_sec === 30 * N && s1.total_target_duration_sec === null && s1.total_variance_sec === null && s1.steps.every((x) => x.status === STATUS.NO_TARGET)
-  && s1.bottleneck.state === 'insufficient' && s1.steps_completed === N, '2 one completed run without targets: total = Σ steps, target / variance null, status "no target", bottleneck insufficient');
+check(s1.total_duration_sec === 30 * N && s1.total_target_duration_sec === null && s1.total_variance_sec === null
+  && s1.steps.filter((x) => x.status === STATUS.NO_TARGET).length === N - 1 && s1.steps[0].status === STATUS.BOTTLENECK
+  && s1.bottleneck.state === 'step' && s1.bottleneck.step_number === 1 && s1.bottleneck.target_duration_sec === null && s1.steps_completed === N,
+  '2 one completed run without targets: total = Σ steps, target / variance null, status "no target"; bottleneck = longest step (all equal → step 1)');
 
 // 3 multiple completed runs: chronological order, units per local day
 const r2 = run('r2', { secs: full(31), start: T0 + 86400000 });
@@ -73,15 +78,25 @@ check(a5.runs.length === 0 && a5.recent_runs.length === 0 && completedOn([ab], '
 // 6 faster than target / 7 slower than target
 const fast = summarize(run('f', { secs: full(50) }), steps, allTargets, { tz });
 const slow = summarize(run('s', { secs: full((i) => (i === 7 ? 75 : 60)) }), steps, allTargets, { tz });
-check(fast.steps.every((x) => x.variance_sec === -10 && x.status === STATUS.ON_TARGET) && fast.total_variance_sec === -10 * N && fast.bottleneck.state === 'none',
-  '6 faster than target: variance −10 s per step, ON TARGET, total variance negative, bottleneck "None (All On Target)"');
+check(fast.steps.every((x) => x.variance_sec === -10) && fast.steps.slice(1).every((x) => x.status === STATUS.ON_TARGET) && fast.total_variance_sec === -10 * N
+  && fast.bottleneck.state === 'step' && fast.bottleneck.step_number === 1 && fast.bottleneck.variance_sec === -10,
+  '6 faster than target: variance −10 s per step, ON TARGET, total variance negative; the longest step is still the bottleneck (v2.8)');
 check(slow.steps[7].variance_sec === 15 && slow.steps[7].status === STATUS.BOTTLENECK && slow.steps[6].status === STATUS.ON_TARGET && slow.bottleneck.step_number === 8
-  && slow.total_variance_sec === 15, '7 slower than target: +15 s, BOTTLENECK, it is the bottleneck step; variance = 0 counts as on target');
+  && slow.bottleneck.actual_duration_sec === 75 && slow.bottleneck.variance_pct === 25 && slow.total_variance_sec === 15,
+  '7 slower than target: +15 s (+25 %), the longest step is the bottleneck; variance = 0 counts as on target');
 
-// 8 several bottleneck steps, equal variance: the lower step number wins
+// 8 equal longest steps: the lower step number wins; other steps over target are OVER TARGET, not bottlenecks
 const tie = summarize(run('t', { secs: full((i) => (i === 20 || i === 9 ? 70 : i === 30 ? 65 : 60)) }), steps, allTargets, { tz });
-check(tie.bottleneck.step_number === 10 && tie.bottleneck.variance_sec === 10 && tie.steps.filter((x) => x.status === STATUS.BOTTLENECK).length === 3,
-  '8 several bottlenecks: the highest positive variance; a tie goes to the lower step number (10 before 21)');
+check(tie.bottleneck.step_number === 10 && tie.bottleneck.actual_duration_sec === 70 && tie.steps.filter((x) => x.status === STATUS.BOTTLENECK).length === 1
+  && tie.steps[20].status === STATUS.OVER_TARGET && tie.steps[30].status === STATUS.OVER_TARGET,
+  '8 equal longest steps: a tie goes to the lower step number (10 before 21); one bottleneck, the others over target');
+
+// 8b the brief's example: the bottleneck is the LONGEST step (B), not the largest variance (A)
+const abc = readTargets({ targets: { [steps[0].step_name]: 300, [steps[1].step_name]: 900, [steps[2].step_name]: 480 } }, steps);
+const sAbc = summarize(run('abc', { secs: full((i) => (i === 0 ? 720 : i === 1 ? 1080 : i === 2 ? 600 : null)) }), steps, abc, { tz });
+check(sAbc.bottleneck.step_number === 2 && sAbc.bottleneck.actual_duration_sec === 1080 && sAbc.bottleneck.variance_sec === 180 && sAbc.bottleneck.variance_pct === 20
+  && sAbc.steps[0].variance_sec === 420 && sAbc.steps[0].status === STATUS.OVER_TARGET,
+  '8b A 5→12 min, B 15→18 min, C 8→10 min: bottleneck B (18 min, +20 %), although A has the larger variance');
 
 // 9 missing targets (some steps): variances only where a target exists; no target cycle time
 const some = readTargets({ targets: { [steps[0].step_name]: 25, [steps[1].step_name]: null, 'Not a step': 9, [steps[2].step_name]: -3 } }, steps);
@@ -106,12 +121,67 @@ check(a11.runs.length === 1 && a11.runs[0].id === 'r1', '11 missing timestamps /
 // 12 historical runs with incomplete measurements: visited but not completed steps are not results
 const partial = run('p', { secs: full(30), done: full((i) => i !== 5) });
 const s12 = summarize(partial, steps, allTargets, { tz });
+const partial2 = run('p2', { secs: full((i) => (i === 5 ? 500 : 30)), done: full((i) => i !== 5) });
+const s12b = summarize(partial2, steps, noTargets, { tz });
 check(s12.steps[5].actual_duration_sec === null && s12.steps[5].recorded_sec === 30 && s12.steps[5].status === STATUS.PENDING && s12.steps_completed === N - 1
-  && bottleneckOf(s12.steps).state === 'none', '12 incomplete measurement (visited, never completed): recorded time kept aside, not an actual result');
+  && s12b.steps[5].recorded_sec === 500 && s12b.bottleneck.step_number === 1 && bottleneckOf([]).state === 'insufficient',
+  '12 incomplete measurement (visited, never completed): recorded time kept aside, never an actual result nor the bottleneck (500 s pending step ignored)');
 
 // date handling: the local day of a run completed late in the evening (UTC next day)
 const late = run('late', { secs: full(1), start: Date.parse('2026-12-02T04:00:00Z') - N * 1000 });
 check(localDate(late.completed_at, tz) === '2026-12-01' && completedOn([late], '2026-12-01', tz) === 1, 'units per day use the local date of the completion (23:00 Toronto = next day UTC)');
+
+// 13 v2.8 overall target cycle time (3 h): authoritative for totals, never split over the steps
+const cyc = readTargets({ cycle_target_sec: 10800, targets: {} }, steps);
+const runC = run('c', { secs: full(270) });                                         // 40 × 4.5 min = 180 min
+const runD = run('d', { secs: full((i) => (i === 3 ? 870 : 270)) });                 // + 10 min on step 4
+const sC = summarize(runC, steps, cyc, { tz }), sD = summarize(runD, steps, cyc, { tz });
+const both = readTargets({ cycle_target_sec: 10800, targets: Object.fromEntries(steps.map((x) => [x.step_name, 60])) }, steps);
+const sBoth = summarize(runC, steps, both, { tz });
+const bad1 = readTargets({ cycle_target_sec: -5, targets: {} }, steps), bad2 = readTargets({ cycle_target_sec: '3h', targets: {} }, steps);
+check(cyc.cycle === 10800 && sC.total_target_duration_sec === 10800 && sC.total_target_source === 'cycle' && sC.total_variance_sec === 270 * N - 10800
+  && sD.total_variance_sec === 600 && sD.steps.every((x) => x.target_duration_sec === null) && analytics([runC], steps, cyc, { tz }).cycle_target_sec === 10800
+  && sBoth.total_target_duration_sec === 10800 && sBoth.steps_target_total_sec === 60 * N && bad1.cycle === null && bad1.invalid.includes('cycle_target_sec') && bad2.cycle === null,
+  `13 target cycle time 10 800 s: total target of every run (variance ${sD.total_variance_sec} s = +10 min), steps keep their own targets (none), Σ step targets never overrides it, invalid values reported`);
+
+// 14 the shipped targets file: the 3 h cycle target, no step target invented
+const shipped = readTargets(JSON.parse(readFileSync(new URL('../public/assets/unit/step-targets.json', import.meta.url))), steps);
+check(shipped.cycle === 10800 && shipped.set === 0 && !shipped.invalid.length && !shipped.unknown.length,
+  '14 shipped step-targets.json: cycle_target_sec 10 800 s (180 min), 0 step targets (none approved yet), nothing ignored');
+
+// 15 minutes for display only (seconds stay the canonical unit)
+const mm = [fmtMin(180), fmtMin(90), fmtMin(45), fmtMin(3600), fmtMin(10800), fmtMinSigned(-60), fmtMinSigned(270), fmtMinSigned(0)].join(' | ');
+check(mm === '3.0 min | 1.5 min | 0.8 min | 60.0 min | 180.0 min | −1.0 min | +4.5 min | ±0.0 min' && sC.total_duration_sec === 10800,
+  `15 seconds → minutes (display): ${mm}; calculations stay in seconds`);
+
+// 16 v2.8 RunRecorder completion rules (memory store, fake clock)
+{
+  const rows = new Map(); let failPut = false, puts = 0;
+  const store = { persistent: true, open: async () => {}, all: async () => [...rows.values()], get: async (id) => rows.get(id),
+    put: async (r) => { puts++; if (failPut && r.status === 'completed') throw new Error('disk full'); rows.set(r.id, JSON.parse(JSON.stringify(r))); } };
+  let T = T0;
+  const rec = new RunRecorder({ store, steps, version: 'test', now: () => T, tickMs: 60000, tz });
+  await rec.ready;
+  const adv = (s) => { for (let k = 0; k < s; k++) { T += 1000; rec.input(); rec.stats(); } };
+  rec.onPosition(0); adv(5); rec.onPosition(0); adv(5);                              // replay of step 1: same visit
+  const visits1 = rec.run.open_visit === null ? null : 1;
+  for (let i = 1; i < N; i++) { rec.onPosition(i); adv(3); }
+  failPut = true;
+  let failed = null;
+  try { await rec.completeRun(); } catch (e) { failed = e.message; }
+  const stillActive = rec.active && rec.run.status === 'in_progress' && !rows.get(rec.run.id).completed_at;
+  failPut = false;
+  const [c1, c2] = await Promise.all([rec.completeRun(), rec.completeRun()]);        // a double click / repeated gesture
+  const c3 = await rec.completeRun();
+  const stored = [...rows.values()].filter((r) => r.status === 'completed');
+  const st1 = stored[0] && stored[0].steps.find((x) => x.step_number === 1);
+  rec.onPosition(0);                                                                // next unit: a new run, a new id
+  const second = rec.run && rec.run.id;
+  clearInterval(rec.timer);
+  check(visits1 === 1 && st1 && st1.visits === 1 && Math.abs(st1.active_ms - 10000) <= 1000 && /could not be saved/.test(failed || '') && stillActive
+    && c1 && c1 === c2 && c3 === null && stored.length === 1 && stored[0].steps.filter((x) => x.completed_at).length === N && second && second !== c1.id && rec.lastCompleted === null,
+    '16 recorder: a replay of the step is not a new visit; a failed save keeps the run in progress (no restart); two completions at once save ONE record; the next unit starts a new run id');
+}
 
 console.log(failures ? `\n${failures} of ${n} calculation check(s) failed` : `\n${n} calculation checks passed`);
 process.exit(failures ? 1 : 0);

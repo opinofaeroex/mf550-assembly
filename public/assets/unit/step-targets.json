@@ -1,8 +1,9 @@
 {
-  "version": 1,
+  "version": 2,
   "workflow": "unit",
   "units": "s",
-  "source": "Engineering target durations per step (none approved yet)",
-  "note": "Key = the exact step title of the unit installation (assets/unit/assembly.json, steps[].title); value = target duration in seconds (positive number) or null while not set. Steps without a target show 'No target' in the dashboard; the target cycle time is shown only when every step has one.",
+  "cycle_target_sec": 10800,
+  "source": "Overall target cycle time: 3 h (v2.8). Engineering target durations per step: none approved yet",
+  "note": "cycle_target_sec = the overall target cycle time of the whole unit installation in seconds (10800 s = 180 min = 3 h); it is the reference for the total of every run and is never split over the steps. targets: key = the exact step title of the unit installation (assets/unit/assembly.json, steps[].title); value = target duration in seconds (positive number) or null while not set. Steps without a target show 'No target' in the dashboard.",
   "targets": {}
 }

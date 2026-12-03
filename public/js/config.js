@@ -4,7 +4,7 @@
 export const CONFIG = {
   /** Product name shown in the interface (the CAD/internal identifier stays MF-550-210-B). */
   productName: 'Mist-Fit 550',
-  version: '2.7.0',
+  version: '2.8.0',
 
   assemblyUrl: 'assets/model/assembly.json',
   modelDir: 'assets/model/',
@@ -88,10 +88,11 @@ export const CONFIG = {
     // fps, camera size, worker, analysisWidth and delegate are overridden by the performance
     // profile (perf/Profiles.js) — e.g. Raspberry Pi 4: 8 Hz, 320 px analysis, CPU in a worker
     detection: { minHandDetectionConfidence: 0.6, minHandPresenceConfidence: 0.6, minTrackingConfidence: 0.5 },
-    minHandScore: 0.7,            // handedness confidence required to accept a hand as left/right
+    minHandScore: 0.7,            // handedness confidence required to accept a hand (v2.8: left and right hands are equal)
     inputMirrored: false,         // raw camera frames are analysed; the preview is mirrored by CSS only
     // v2.0: time-based, smoothed trigger (gesture/GestureTrigger.js): ≈0.25 s hold, short neutral re-arm
-    trigger: { tauMs: 110, fireLevel: 0.6, margin: 0.3, minHoldMs: 120, minFrames: 2, neutralLevel: 0.6, neutralMs: 250, cooldownMs: 600, minConfidence: 0.5 },
+    // v2.8: ☝ (replay the step animation) needs a longer, deliberate hold
+    trigger: { tauMs: 110, fireLevel: 0.6, margin: 0.3, minHoldMs: 120, minFrames: 2, neutralLevel: 0.6, neutralMs: 250, cooldownMs: 600, minConfidence: 0.5, holdMs: { point: 400 } },
     classifier: {},               // overrides of DEFAULT_CLASSIFIER (gesture/GestureClassifier.js)
   },
 
