@@ -1,12 +1,13 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.7** (Assembly & Performance Dashboard and assembly run timing — see [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.8** (green-dot background timing, Step 40 completion and restart, gestures with either hand and in the camera overlay, dashboard v2 in minutes with the 3-hour target — see [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
 moves close to the components of every step, step-by-step assembly sequence explained by voice, a
-Bill of Materials synchronised with the 3D view, hands-free navigation with a right-hand thumbs up /
-down, and an augmented-reality mode for phones and tablets.
+Bill of Materials synchronised with the 3D view, hands-free navigation with a thumbs up / down of either hand
+(also over the camera overlay), assembly timing with an Assembly & Performance Dashboard, and an augmented-reality
+mode for phones and tablets.
 
 ![Overview](docs/screenshots/01-overview.png)
 
@@ -25,6 +26,58 @@ down, and an augmented-reality mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v28 What's new in version 2.8
+
+Production-oriented update of the unit installation (40 steps), its gestures and the dashboard. Nothing was rebuilt:
+the same RunRecorder, central navigation, MediaPipe pipeline and dashboard are extended. Details: [§ 11](#11-assembly--performance-dashboard),
+[Gesture recognition](#gesture-recognition--how-it-works).
+
+* **Background timing, green dot only.** The run indicator in the header is a dot: grey = no run timed, **green** = the
+  assembly is being timed, green ring with a tick = the run was completed and saved (until the next one starts). No
+  elapsed time, clock, minutes or seconds appear anywhere in the assembly view; the recorder keeps measuring every step
+  in the background exactly as in v2.7 (visible, active time; idle and rapid-navigation rules unchanged). Replaying the
+  current step (Replay, P, ☝) is no longer counted as a new visit, and a hand seen by gesture tracking counts as
+  operator activity (hands-free work is not idle).
+* **Step 40 → Assembly Run window → confirm → save → restart.** Step 40 is the last step of the unit installation (the
+  69-step parts assembly is a separate tutorial, unchanged and not timed). On step 40, NEXT becomes **FINISH RUN**;
+  it, the → key or a thumbs up (either hand) opens the existing run window in *finish* mode: serial number, steps
+  completed / pending, **Confirm completion** (a click — a gesture can never confirm). The completed record must be
+  stored before anything else happens (a failed save keeps the run in progress with *Retry*; double clicks and repeated
+  gestures save one record). Then the workflow returns to its starting position (overview, same reset as Restart) and
+  the window offers **Start next unit**; the next run gets a new id when step 1 is shown. History is never touched.
+* **Gestures with either hand.** 👍 thumbs up = next, 👎 thumbs down = previous, and new **☝ index finger up = replay the
+  current step animation** — with the left or the right hand (the classifier is symmetric; handedness is only shown).
+  Both hands showing the same gesture = one action; two different gestures at once = nothing; holding a gesture never
+  repeats it; a hand leaving the picture re-arms like a neutral pose. ☝ needs a deliberate 0.4 s hold.
+* **Gestures in the camera overlay.** The overlay's own camera stream is analysed (no second camera, no conflict): the
+  hand skeleton is drawn on the camera picture, under the 3D model, with the same toasts (*NEXT STEP ACTIVATED · left
+  hand*). Gestures return to their own camera when the overlay closes. WebXR AR gives the page no camera picture:
+  gestures pause there and resume afterwards (unchanged).
+* **Cleaner dashboard footer.** *Targets: … (assets/unit/step-targets.json)* and *Step time: …* are no longer shown
+  (still logged to the browser console for developers).
+* **Dashboard in minutes.** Every duration (KPIs, table, axes, tooltips, data tables) is shown in minutes with one
+  decimal (`seconds / 60`); seconds stay the unit of the records, the calculations and the API.
+* **Target cycle time 3 h.** `cycle_target_sec: 10800` in `assets/unit/step-targets.json` (one central value) is the
+  overall target of every run: *Target cycle time 180.0 min*, last build ± variance, TOTAL row. It is never split over
+  the steps; step targets stay per step (none approved yet).
+* **Bottleneck = the longest step.** The completed step with the highest actual duration (ties → lower step number),
+  with its minutes and — where a step target exists — target, variance and %. *Insufficient Data* without a completed
+  step.
+* **New charts.** *Step duration by unit* (grouped bars: one group per step in workflow order, one bar per unit, unit
+  legend with stable colours, up to 8 units, step view by phase, horizontal scroll, dashed step targets) replaces
+  *Build duration by date & timestamp*. *Units developed vs time per unit* (two plots on one date axis — minutes per
+  unit with the 180-min target line above, units completed per day below; days without production kept) replaces
+  *Step time trend across runs*. A dual-axis chart was deliberately not used: two y-scales on one plot invent
+  correlations (dataviz rule), so each measure has its own axis.
+
+| Assembly Run window on step 40 (green dot in the header) | Dashboard v2 (test records in a test browser — not shipped data) |
+|---|---|
+| ![Finish](docs/screenshots/65-v28-finish-run.png) | ![Dashboard](docs/screenshots/66-v28-dashboard.png) |
+
+| Gestures over the camera overlay (fake camera and scripted hands in the test browser) |
+|---|
+| ![Overlay gestures](docs/screenshots/67-v28-overlay-gestures.png) |
 
 ## 0.v27 What's new in version 2.7
 
@@ -540,15 +593,22 @@ All camera features need HTTPS (the GitHub Pages site is HTTPS).
   is used.
 * **Classification** (`public/js/gesture/GestureClassifier.js`) uses several landmarks, never one:
   ≥ 3 of the 4 fingers curled (3D world landmarks), thumb extended and straight, thumb within 65° of
-  vertical, and the thumb tip the highest (up) / lowest (down) point of the hand. Thresholds were tuned
-  on real Hand Landmarker output (`tests/fixtures/hand-landmarks.json`).
-* **Right hand only, mirroring-safe:** the raw camera frames are analysed (the preview is mirrored with
-  CSS only), and MediaPipe ≥ 1.2 labels the *subject's* hands for non-mirrored frames — verified with
-  MediaPipe's own `right_hands.jpg` / `thumb_up.jpg` test images. `inputMirrored` in `config.js` and the
-  panel option *Swap left / right* cover cameras that deliver mirrored frames.
-* **One action per gesture** (`public/js/gesture/GestureTrigger.js`): the same gesture for ≥ 5 frames and
-  ≥ 300 ms → one NEXT / PREVIOUS → locked until the hand has been neutral for 4 frames and ≥ 1 s has
-  passed. Holding the thumb up never advances twice.
+  vertical, and the thumb tip the highest (up) / lowest (down) point of the hand. v2.8 adds **☝ index finger
+  up** (replay the step animation): index extended and straight, middle / ring / pinky curled, index within 40° of
+  vertical and its tip the highest point. Thresholds were tuned on real Hand Landmarker output
+  (`tests/fixtures/hand-landmarks.json`: `thumb_up`, `pointing_up`, `fist`, `victory`, open hand).
+* **Either hand (v2.8), mirroring-safe:** every rule uses only the image vertical, so a left and a right hand — and
+  a mirrored or a non-mirrored camera — classify the same. Up to two hands are analysed per frame; both showing the
+  same gesture feed ONE observation (one action), two different gestures at once count as neutral. The handedness
+  label (MediaPipe ≥ 1.2 labels the *subject's* hands for the raw, non-mirrored frames; *Swap left / right labels*
+  for cameras that mirror) is only displayed. Until v2.7 the left hand was ignored.
+* **One action per gesture** (`public/js/gesture/GestureTrigger.js`, v2.0 time-based): the smoothed evidence of one
+  gesture must lead every other gesture and neutral for ≈ 0.12 s (☝: 0.4 s) → one NEXT / PREVIOUS / replay → locked
+  until the hand has been neutral (or out of the picture) for 0.25 s and 0.6 s have passed. Holding a gesture never
+  repeats it; one trigger serves both hands.
+* **Camera overlay (v2.8):** `GestureController.useSource(video)` analyses the overlay's live video instead of opening
+  a second camera; the landmarks are drawn on the camera picture (`#overlay-hands`), the toasts name the hand. The own
+  camera is reopened when the overlay closes.
 * **Configuration:** `CONFIG.gestures` in `public/js/config.js` (URLs, frame rate, confidence, trigger and
   classifier thresholds).
 * **Camera lifecycle** (`public/js/gesture/CameraManager.js`, `GestureController.js`): the camera starts
@@ -562,7 +622,7 @@ All camera features need HTTPS (the GitHub Pages site is HTTPS).
 | Gesture control | Works with |
 |---|---|
 | Desktop | Chrome / Edge 90+, Firefox 115+, Safari 16.4+ with a webcam (HTTPS or localhost) |
-| Android | Chrome 90+ (front camera). Not while a WebXR AR session runs (camera in use by ARCore) |
+| Android | Chrome 90+ (front camera; the rear camera when the camera overlay is on). Not while a WebXR AR session runs (camera in use by ARCore) |
 | iPhone / iPad | Safari 16.4+ (front camera). Paused while AR Quick Look is open |
 | Performance | GPU (WebGL) inference, CPU fallback; ≈ 15 analysed frames/s; the 3D view keeps its own frame rate |
 
@@ -951,7 +1011,7 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3, v2.4, v2.5 and v2.6); section 15 tests the v2.7 run timing and dashboard (20 checks), and `tests/analytics.test.mjs` runs 14 calculation checks first. **221 checks in v2.7** (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
+v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8: 24 checks), and `tests/analytics.test.mjs` runs 19 calculation checks first. **234 checks in v2.8** (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
 steps 1 and 17, the impeller guard screws and drill, the anchored step label, the step-16 reference view, the calls to
 action). 180 checks in v2.5 (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
 one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
@@ -1077,6 +1137,18 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **2.8** — Production update (see § 0.v28, § 11): green-dot-only run indicator (no elapsed time in the operator view;
+  background timing unchanged; replay is not a new visit; a hand in view is activity); Step 40 → FINISH RUN → Assembly
+  Run window in finish mode → explicit Confirm completion (idempotent, saved before anything else, retry on failure)
+  → back to the overview → Start next unit (new run id); gestures with either hand (symmetric classifier, one action for
+  both hands, opposite gestures ignored) plus ☝ index finger up = replay the step animation; gestures on the camera
+  overlay's own stream (no second camera) with the hand skeleton on the picture; dashboard: minutes everywhere,
+  3 h target cycle time (`cycle_target_sec` in the targets file), bottleneck = longest step, charts *Step duration by
+  unit* and *Units developed vs time per unit*, technical footer lines removed (console only), live refresh after a
+  completion (BroadcastChannel); tests: calculation checks 14 → 19 (cycle target, brief example, minutes, recorder
+  completion rules), section 8 (left hand, both hands, ☝), section 10 (gestures in the overlay, one camera), section 15
+  (finish flow, minutes, new charts, footer).
+
 * **2.7** — Assembly & Performance Dashboard (see § 0.v27, § 11): run timing of the unit installation (RunRecorder:
   auto-start at step 1, explicit Complete run, visible / active time per step visit, idle and rapid-navigation rules,
   refresh resume), IndexedDB store, DataService (this device / assembly API with a configurable base URL, documented
@@ -1199,9 +1271,9 @@ Workflow: the **unit installation** (40 steps, read from `assets/unit/assembly.j
 | Store | `js/runs/RunStore.js` | IndexedDB `mf550-assembly-runs` / store `runs` on the device (in-memory fallback, reported as *not kept*, where IndexedDB is blocked). |
 | Data service | `js/runs/DataService.js` | `analytics()`, `summary(id)`: mode **local** (this device) or **api** (backend); `pusher()` sends runs to the API. |
 | Calculations | `js/runs/analytics.js` | Pure functions (no DOM): summaries, totals, bottleneck, units per day, history. A Node backend can import it. |
-| Targets | `assets/unit/step-targets.json` | Engineering target seconds per step title. **Empty in this release** (no approved targets exist). |
+| Targets | `assets/unit/step-targets.json` | v2.8: `cycle_target_sec` = the overall target cycle time (**10 800 s = 180 min = 3 h**, the one central value); `targets` = engineering target seconds per step title — **none approved yet**. |
 | Dashboard | `dashboard.html`, `js/dashboard/main.js`, `js/dashboard/charts.js`, `css/dashboard.css` | Page, state, SVG charts; the app's tokens and components (`app.css`). |
-| Run controls | `js/ui/RunControls.js` | Header chip and run panel: serial number, live active time, Complete run / Abandon run. |
+| Run controls | `js/ui/RunControls.js` | v2.8: the header dot (grey / green / completed) and the Assembly Run window: serial number, steps completed, Complete run / Abandon run, *finish* mode after step 40 (Confirm completion → saved → Start next unit). No time is shown. |
 
 **Configuration** (`js/config.js`, `CONFIG.dashboard`): `apiBaseUrl` (`''` = this device only), `idleMinutes` (5),
 `minStepSeconds` (1.5), `heartbeatMs` (5000), `targetsUrl`. No API key or credential is stored in the frontend.
@@ -1215,12 +1287,16 @@ station history needs a backend that implements § 11.3, hosted elsewhere, with 
 ### 11.2 Assembly timing (definitions)
 
 * **Run.** Starts automatically when **step 1** is shown and no run is in progress (opening a later step first records
-  nothing). Ends only with **Complete run** (status `completed`) or **Abandon run** (`abandoned`, never counted).
-  Reaching the final step completes nothing; while a run is timed the tutorial does not restart by itself.
-  One run in progress per device; the unit serial number can be entered while it is in progress.
+  nothing). Ends only with an explicit **Confirm completion** / **Complete run** (status `completed`) or **Abandon run**
+  (`abandoned`, never counted). v2.8: NEXT on step 40 (FINISH RUN, → key, thumbs up) opens the run window to confirm;
+  the completed record is stored first (idempotent: one record however often it is confirmed), then the workflow goes
+  back to the overview and the next run starts — with a new id — at step 1. While a run is timed the tutorial does not
+  restart by itself. One run in progress per device; the unit serial number can be entered while it is in progress.
+  The operator sees only the indicator dot, never a time.
 * **Step visit.** From the moment a step is shown until another position is shown. Time counts only while the page is
-  visible and the operator is active: after **5 min** without input (pointer, key, wheel, touch, gesture, navigation)
-  the rest of the gap is recorded as idle and not counted. A suspended timer never adds a jump (≤ 5 s per tick).
+  visible and the operator is active: after **5 min** without input (pointer, key, wheel, touch, gesture, navigation;
+  v2.8: also a hand seen by gesture tracking) the rest of the gap is recorded as idle and not counted. A suspended timer
+  never adds a jump (≤ 5 s per tick). Showing the same step again (Replay, P key, ☝) continues the visit (v2.8).
 * **Completed step.** Left forward to the next step (NEXT, → key, thumbs up), or the final step when the run is
   completed on it, **and** at least 1.5 s of active time on it in total (otherwise it was passed through: rapid
   navigation). Leaving backwards or jumping elsewhere ends the visit without completing it. Re-entering a step adds a
@@ -1233,12 +1309,13 @@ station history needs a backend that implements § 11.3, hosted elsewhere, with 
 
 | Method | Path | Body / response |
 |---|---|---|
-| `GET` | `/api/assemblies/analytics?workflow=unit` | `analytics()` shape: `{ workflow, time_zone, steps: [{ step_number, step_name, phase, phase_title, target_duration_sec }], runs: [completed runs in completion order: { id, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, total_duration_sec, steps_completed, steps_total, steps: [{ step_number, actual_duration_sec }] }], recent_runs: [{ id, unit_serial_number, status, started_at, completed_at }] }` |
-| `GET` | `/api/assemblies/:id/summary` | `summarize()` shape: `{ id, workflow, workflow_version, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, current_step_number, total_duration_sec, total_target_duration_sec, total_variance_sec, steps_completed, steps_total, targets_set, idle_excluded_sec, interrupted_visits, bottleneck: { state: "step" \| "none" \| "insufficient", step_number, step_name, variance_sec }, steps: [{ step_number, step_name, phase, target_duration_sec, actual_duration_sec, variance_sec, recorded_sec, started_at, completed_at, visits, idle_excluded_sec, interrupted_visits, status }] }` |
+| `GET` | `/api/assemblies/analytics?workflow=unit` | `analytics()` shape: `{ workflow, time_zone, cycle_target_sec, steps: [{ step_number, step_name, phase, phase_title, target_duration_sec }], runs: [completed runs in completion order: { id, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, total_duration_sec, steps_completed, steps_total, steps: [{ step_number, actual_duration_sec }] }], recent_runs: [{ id, unit_serial_number, status, started_at, completed_at }] }` |
+| `GET` | `/api/assemblies/:id/summary` | `summarize()` shape: `{ id, workflow, workflow_version, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, current_step_number, total_duration_sec, total_target_duration_sec, total_target_source, steps_target_total_sec, total_variance_sec, steps_completed, steps_total, targets_set, idle_excluded_sec, interrupted_visits, bottleneck: { state: "step" \| "insufficient", step_number, step_name, actual_duration_sec, target_duration_sec, variance_sec, variance_pct }, steps: [{ step_number, step_name, phase, target_duration_sec, actual_duration_sec, variance_sec, recorded_sec, started_at, completed_at, visits, idle_excluded_sec, interrupted_visits, status }] }` |
 | `PUT` | `/api/assemblies/:id` | The run record (create or replace) — `{ id, schema: 1, workflow: "unit", workflow_version, steps_total, unit_serial_number, status, started_at, completed_at, updated_at, time_zone, idle_limit_sec, min_step_sec, steps: [{ step_number, step_name, active_ms, idle_ms, visits, first_started_at, last_ended_at, completed_at, interrupted, passed_through }], open_visit }`; answers 2xx. |
 
 Durations in seconds (records: milliseconds), timestamps ISO 8601 UTC, dates `YYYY-MM-DD` in the station's time zone.
-`null` = no valid value (never zero). Status values: `on_target`, `bottleneck`, `no_target`, `pending`, `in_progress`.
+`null` = no valid value (never zero). Status values: `on_target`, `over_target` (v2.8), `bottleneck`, `no_target`, `pending`,
+`in_progress`. v2.8 additions are backwards compatible (new fields; the dashboard converts seconds to minutes itself).
 The test suite runs a mock backend built on `analytics.js` (`tests/smoke.cjs`, `startMockApi`) to check the contract.
 A failed request is shown with *Retry*; a failed `PUT` is kept on the device and sent again with the next update.
 
@@ -1247,31 +1324,48 @@ A failed request is shown with *Retry*; a failed `PUT` is kept on the device and
 | Figure | Rule |
 |---|---|
 | Step variance | `actual_duration_sec − target_duration_sec` — completed steps with a target only (positive = slower) |
-| Status | `in_progress` (open step of a run in progress) · `pending` (not completed) · `no_target` · `on_target` (variance ≤ 0) · `bottleneck` (variance > 0) |
+| Status | `in_progress` (open step of a run in progress) · `pending` (not completed) · `no_target` · `on_target` (variance ≤ 0) · `over_target` (variance > 0) · `bottleneck` (the bottleneck step) |
 | Total actual | Σ actual of the **completed** steps (missing steps are not zero) |
-| Total target / target cycle time | Σ step targets — only when **every** step has a target, else *Not set (n/40)* |
-| Total variance / last build ± | total − target — only when every step is completed and has a target |
-| Bottleneck step | the completed step with the highest positive variance; a tie goes to the **lower step number**; *None (All On Target)* when every judged step is on target; *Insufficient Data* without a completed step that has a target |
+| Total target / target cycle time | v2.8: the overall target cycle time `cycle_target_sec` (10 800 s = **180.0 min**), authoritative; without it Σ step targets when **every** step has one, else *Not set* |
+| Total variance / last build ± | total − total target — only when every step is completed and a total target exists |
+| Bottleneck step | v2.8: the completed step with the **longest actual duration** (not the largest variance); a tie goes to the **lower step number**; shown with its minutes and, where a step target exists, target, variance and %; *Insufficient Data* without a completed step |
+| Display | every duration in **minutes**, one decimal (`seconds / 60`, rounded only for display: 45 s → 0.8 min, 3 600 s → 60.0 min) |
 | Units today / on date | unique **completed** runs whose completion falls on the selected date (local time zone); in-progress, abandoned and duplicate records are not counted |
 | History (charts) | completed runs whose completion date is within the range (day / 7 / 30 days / all) ending on the selected date, in completion order |
 
 ### 11.5 Interface
 
 Filters in one row (unit = run id, date, range); KPI cards (stat tiles, accent bar: green on / under target, orange
-over target — the app's colours; the operator UI has no red); summary table with phase rows, sticky header and TOTAL
-row; charts in plain SVG (no library): hue = phase (8 validated categorical hues + grey, dataviz validator, all checks
-pass on the panel surface), 2 px gaps, 4 px rounded bar ends, 2 px lines, ringed markers, hairline grid, one axis,
-legends (show / hide each step or phase; up to 4 trend steps by name), tooltips, keyboard focus on bars, a data-table
-twin per chart. Responsive: 4 → 2 → 1 KPI columns, charts stacked below 1100 px, table and charts scroll horizontally.
-The dashboard refreshes every 30 s while visible (the previous view stays, dimmed, while it reloads).
+over target — the app's colours; the operator UI has no red); summary table in minutes with phase rows, sticky header
+and TOTAL row; charts in plain SVG (no library), full width (v2.8):
+
+* **Step duration by unit** — grouped bars: one group per workflow step (workflow order, step numbers on the axis, names
+  in the tooltip), one bar per completed unit (chronological), minutes on the y axis, dashed step targets where set.
+  Unit legend: the latest 4 units at first; click a unit to show / hide it (up to 8 at once, the validated categorical
+  palette — a unit keeps its colour while shown); *Steps* view: all 40 or one phase; the chart scrolls horizontally
+  when the groups need more room. Hover a step: every shown unit's minutes + the step target; click a bar: select that
+  unit.
+* **Units developed vs time per unit** — two plots on one date axis (no dual y axis): minutes per unit (one dot per
+  completed unit on its completion day, the 180-min target as a dashed line) above, units completed per day (bars)
+  below; every day of the range is shown, days without production stay empty. Hover a day: count, each unit's minutes,
+  the day's average, the target; click a dot: select that unit. The header gives the units and the average of the period.
+
+2 px surface gaps, 4 px rounded bar ends, ringed markers, hairline grid, tooltips, keyboard focus on bars and dots, a
+data-table twin per chart. Responsive: 4 → 2 → 1 KPI columns, table and charts scroll horizontally. The dashboard
+refreshes every 30 s while visible and at once when a run is completed in another tab of the same browser
+(BroadcastChannel).
 
 ### 11.6 Known limitations
 
 * No backend: without `apiBaseUrl` the history is per device and per browser profile; production-wide figures need §
   11.3 implemented and hosted. Clearing site data deletes the local runs.
-* No target times: the targets file is empty, so variances, statuses against target, the bottleneck and the target
-  cycle time stay *not set* until engineering approves values.
+* No step targets: only the overall 3 h cycle target exists, so step variances and statuses against a step target
+  stay *No target* until engineering approves step values (the bottleneck — the longest step — needs none).
 * Time is screen time with an idle rule: work done with no input for more than 5 min on a step is partly left out
-  (recorded as idle and shown); work on a step after leaving it is not attributed. Times depend on the operator using
-  NEXT when a step is done.
+  (recorded as idle and shown in the summary); work on a step after leaving it is not attributed. Times depend on the
+  operator using NEXT / FINISH RUN when a step is done. With a 3 h target (≈ 4.5 min per step on average) hands-free
+  steps longer than 5 min lose time unless the operator's hand is seen by gesture tracking (v2.8) — consider raising
+  `CONFIG.dashboard.idleMinutes` (e.g. 15) if steps are done without touching the screen and without gestures.
+* Gestures: not during WebXR AR (the browser gives the page no camera picture); the camera overlay uses the device's
+  default rear camera, so on a tablet the hands must be in front of the rear camera.
 * The 69-step parts assembly is not timed (decision for this release); the dashboard covers the unit installation.

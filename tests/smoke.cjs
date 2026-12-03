@@ -28,11 +28,13 @@
  *     and the gesture camera being released during the AR session.
  * [7] New STEP integration: names from MF-550-210-B_MIST_FIT_550_FINAL_NAMED.STEP, structure
  *     map provenance, concise step instructions (card text == spoken text), step loop.
- * [8] Right-hand gestures: classifier on real MediaPipe landmarks (tests/fixtures), trigger
- *     state machine, and end-to-end with a fake camera + scripted tracker: thumbs up / down
- *     navigate exactly once, left hand ignored, boundaries, disable, permission denied.
+ * [8] Gestures with either hand (v2.8): classifier on real MediaPipe landmarks (tests/fixtures),
+ *     trigger state machine, and end-to-end with a fake camera + scripted tracker: thumbs up /
+ *     down navigate exactly once with the right OR left hand, both hands at once = one action,
+ *     opposite gestures = none, ☝ replays the step animation, boundaries, disable, permission denied.
  *     (The real MediaPipe model is checked on the live site, see README § Tests.)
- * [9] Automatic step camera. [10] AR capability detection. [11] Branding and BOM (v1.3)
+ * [9] Automatic step camera. [10] AR capability detection + camera overlay with gestures on its
+ *     picture (one camera stream, v2.8). [11] Branding and BOM (v1.3)
  *     + AEROEX symbol, favicon and loading screen (v1.4).
  * [12] Natural-voice recordings: manifest covers every position with the exact spoken script,
  *     every MP3 decodes in the browser with the listed duration, consistent loudness metadata.
@@ -594,7 +596,7 @@ async function testIntegration(browser) {
 }
 
 async function testGestures(browser) {
-  console.log('\n[8] right-hand gesture navigation');
+  console.log('\n[8] gesture navigation with either hand (v2.8: bilateral, ☝ replay)');
   // ---- pure modules on real MediaPipe landmarks ---------------------------------
   const { page, errors } = await openApp(browser, speechMock({ msPerChar: 60 }) + fakeTracker);
   const cases = {
@@ -606,8 +608,12 @@ async function testGestures(browser) {
     'left-hand thumbs up (mirrored)': [hand('thumb_up.jpg', { mirror: true }), 'up'],
     'fist': [hand('fist.jpg'), 'none'],
     'fist rotated 90°': [hand('fist.jpg', { rot: 90 }), 'none'],
-    'pointing up': [hand('pointing_up.jpg'), 'none'],
+    'pointing up (v2.8 ☝)': [hand('pointing_up.jpg'), 'point'],
+    'left hand pointing up (mirrored)': [hand('pointing_up.jpg', { mirror: true }), 'point'],
+    'pointing up tilted 20°': [hand('pointing_up.jpg', { rot: 20 }), 'point'],
+    'pointing sideways (60°)': [hand('pointing_up.jpg', { rot: 60 }), 'none'],
     'pointing down': [hand('pointing_up.jpg', { rot: 180 }), 'none'],
+    'left-hand thumbs down (mirrored)': [hand('thumb_up.jpg', { mirror: true, rot: 180 }), 'down'],
     'victory': [hand('victory.jpg'), 'none'],
     'open hand': [hand('right_hands.jpg'), 'none'],
     'open hand upside down': [hand('right_hands.jpg', { rot: 180 }), 'none'],
@@ -647,7 +653,13 @@ async function testGestures(browser) {
     };
     const r15 = run(15), r8 = run(8);
     const ok = (r) => r.single === 0 && r.blip === 0 && r.held === 1 && r.otherWhileLocked === 1 && r.rearmed === 2 && r.gap === 3 && r.lowConf === 3;
+    // v2.8 ☝ 'point': a deliberate 0.4 s hold; a 0.25 s point never fires, a held point fires once
+    const P = new GestureTrigger(); let pt = 0; const pf = [];
+    const pfeed = (g, n) => { for (let i = 0; i < n; i++) { pt += 1000 / 15; const r = P.update(g, pt, 1); if (r.fire) pf.push([r.fire, pt]); } };
+    pfeed(null, 10); pfeed('point', 4); const shortPoint = pf.length; pfeed('none', 10);
+    const p0 = pt; pfeed('point', 30); const heldPoint = pf.length; const pLat = pf.length ? Math.round(pf.at(-1)[1] - p0) : null;
     return {
+      point: shortPoint === 0 && heldPoint === 1 && pf[0][0] === 'point' && pLat >= 400 && pLat <= 560, pLat,
       ok15: ok(r15), ok8: ok(r8), lat15: r15.latency, lat8: r8.latency, fires: r15.fires + ' | ' + r8.fires,
       hands: [physicalHand('Right'), physicalHand('Right', { inputMirrored: true }), physicalHand('Right', { swap: true }),
         physicalHand('Right', { inputMirrored: true, swap: true }), physicalHand('Left')].join(','),
@@ -656,6 +668,7 @@ async function testGestures(browser) {
   check(unit.ok15 && unit.ok8 && unit.lat15 <= 280 && unit.lat8 <= 280,
     `trigger (v2.0, smoothed): 1 frame / 0.13 s blips never fire, a 3 s hold fires once after ${unit.lat15} ms at 15 Hz / ${unit.lat8} ms at 8 Hz (v1.x: 333 / 625 ms), opposite gesture ignored until neutral, 1-frame drop-out tolerated, low-confidence frames ignored (${unit.fires})`);
   check(unit.hands === 'Right,Left,Left,Right,Left', `handedness: raw frames = physical hand, mirrored input or swap option invert it (${unit.hands})`);
+  check(unit.point, `☝ trigger (v2.8): a 0.25 s point never fires, a held point fires once after ${unit.pLat} ms (deliberate 0.4 s hold)`);
 
   // ---- end to end: fake camera (Chromium) + scripted tracker -----------------------
   const set = (h) => page.evaluate((h) => { window.__fakeHands = h; }, h);
@@ -714,24 +727,49 @@ async function testGestures(browser) {
   const back = await waitFor(page, () => app.seq.pos === 5, null, 30000);
   const toast2 = await page.textContent('#gesture-toast');
   check(second && back && toast2.includes('PREVIOUS STEP ACTIVATED'), `after returning to neutral: thumbs up → step 7, thumbs down → step 6 ("${toast2}")`);
+  // v2.8: the LEFT hand has the same gestures
   await neutral();
   await set(LEFT_UP);
-  await frames(20);
-  const leftHand = await page.evaluate(() => ({ pos: app.seq.pos, hand: app.gestures.status.hand }));
+  const leftNext = await waitFor(page, () => app.seq.pos === 6, null, 30000);
+  const leftToast = await page.textContent('#gesture-toast');
+  const leftHand = await page.evaluate(() => app.gestures.status.hand);
+  await neutral();
   await set(LEFT_DOWN);
-  await frames(20);
-  const leftDown = await pos();
-  await set([...LEFT_UP, ...OPEN]);
-  await frames(15);
+  const leftPrev = await waitFor(page, () => app.seq.pos === 5, null, 30000);
+  check(leftNext && leftPrev && leftHand === 'left' && /left hand/.test(leftToast), `left hand (v2.8): thumbs up → NEXT (step 7), thumbs down → PREVIOUS (step 6); feedback "${leftToast}"`);
+  // both hands at once: one action; two different gestures: none
+  await neutral();
+  await set([...UP, ...LEFT_UP]);
+  const bothMoved = await waitFor(page, () => app.seq.pos === 6, null, 30000);
+  await frames(30);                                      // both hands keep the thumbs up ~2 s
   const both = await page.evaluate(() => ({ pos: app.seq.pos, hand: app.gestures.status.hand }));
-  check(leftHand.pos === 5 && leftHand.hand === 'left' && leftDown === 5 && both.pos === 5 && both.hand === 'both',
-    'left-hand thumbs up / down never navigate (also with the right hand in view)');
+  await neutral();
+  await set([...UP, ...LEFT_DOWN]);
+  await frames(25);
+  const conflict = await page.evaluate(() => ({ pos: app.seq.pos, c: app.gestures.status.conflict }));
+  await set([...LEFT_UP, ...OPEN]);                      // a gesture with one hand, the other hand relaxed
+  const mixed = await waitFor(page, () => app.seq.pos === 7, null, 30000);
+  check(bothMoved && both.pos === 6 && both.hand === 'both' && conflict.pos === 6 && conflict.c && mixed,
+    'both hands: the same thumbs up with both hands → ONE step (held 2 s: step 7 only); 👍 + 👎 at once → nothing; one hand gesturing beside a relaxed hand → works');
+  // ☝ index finger up (either hand): replays the step animation like the Replay button — no navigation, no new visit
+  await neutral();
+  await page.evaluate(() => { window.__changes = 0; app.seq.addEventListener('change', () => window.__changes++); });
+  await set([hand('pointing_up.jpg')]);
+  const rep1 = await waitFor(page, () => window.__changes >= 1, null, 30000);
+  const repToast = await page.textContent('#gesture-toast');
+  await neutral();
+  await set([hand('pointing_up.jpg', { mirror: true })]);
+  const rep2 = await waitFor(page, () => window.__changes >= 2, null, 30000);
+  const rp = await page.evaluate(() => ({ pos: app.seq.pos, n: window.__changes, animating: app.seq.animating }));
+  check(rep1 && rep2 && rp.pos === 7 && rp.n === 2 && /ANIMATION REPLAYED/.test(repToast),
+    `☝ index finger up, right then left hand → the current step's animation replays twice, the step stays ${rp.pos + 1} ("${repToast}")`);
   await page.check('#gp-swap');
   await neutral();
   await set(LEFT_UP);
-  const swapped = await waitFor(page, () => app.seq.pos === 6, null, 30000);
+  const swapped = await waitFor(page, () => app.seq.pos === 8, null, 30000);
+  const swapHand = await page.evaluate(() => app.gestures.status.hand);
   await page.uncheck('#gp-swap');
-  check(swapped, '"Swap left / right" option: a hand labelled Left is then treated as the right hand');
+  check(swapped && swapHand === 'right', '"Swap left / right labels" option: a hand labelled Left is shown as the right hand (both hands work either way)');
   await neutral();
 
   // during an animation, and at the boundaries
@@ -1021,7 +1059,9 @@ async function testCamera(browser) {
 
 async function testARCapabilities(browser) {
   console.log('\n[10] AR capability detection (Chrome) and camera overlay');
-  const { page, errors } = await openApp(browser, speechMock() + fakeTracker);
+  const gumSpy = `(() => { const md = navigator.mediaDevices; if (!md) return; const o = md.getUserMedia.bind(md); window.__gum = [];
+    md.getUserMedia = (c) => { window.__gum.push(JSON.stringify((c && c.video && c.video.facingMode) || null)); return o(c); }; })();`;
+  const { page, errors } = await openApp(browser, speechMock() + fakeTracker + gumSpy);
   const det = await page.evaluate(async () => {
     const { detectAR, arErrorText } = await import('./js/ar/ARSupport.js');
     const nav = (o) => ({
@@ -1061,23 +1101,36 @@ async function testARCapabilities(browser) {
   check(ui.state === 'unavailable' && ui.label !== 'View in AR' && /no AR tracking|no WebXR AR/.test(ui.title) && /not available here/.test(dlg.text) && dlg.overlay,
     `unsupported browser: button "${ui.label}" (grey) with the reason; dialog explains and offers the camera overlay`);
 
-  // camera overlay fallback: labelled "not AR", pauses gesture tracking, resumes after
+  // camera overlay fallback: labelled "not AR"; v2.8: gestures keep working on the overlay's own picture (one camera)
   await page.click('#ar-dialog [value=close]');
   await page.click('#btn-gestures'); await page.click('#gp-toggle');
   await waitFor(page, () => app.gestures.status.phase === 'on', null, 15000);
+  const gum0 = await page.evaluate(() => window.__gum.length);
   await page.click('#btn-ar'); await page.waitForSelector('#ar-dialog[open]');
   await page.click('#ar-overlay-start');
   const ov = await waitFor(page, () => app.cameraView.active && !document.getElementById('overlay-video').paused, null, 30000);
+  const onOverlay = await waitFor(page, () => app.gestures.status.phase === 'on' && app.gestures.status.source === 'overlay' && !app.gestures.camera.stream, null, 15000);
   const o = await page.evaluate(() => ({
     banner: document.getElementById('overlay-banner').innerText, btn: document.getElementById('btn-ar').dataset.ar,
-    g: app.gestures.status.phase + '/' + app.gestures.status.reason, xr: app.viewer.renderer.xr.isPresenting,
+    g: app.gestures.status.phase + '/' + app.gestures.status.source, xr: app.viewer.renderer.xr.isPresenting, gum: window.__gum.slice(),
+    cam: document.getElementById('gp-camera').textContent,
   }));
   await page.click('#btn-next');
   const nav = await page.evaluate(() => app.seq.pos);
+  // a gesture while the overlay is on: analysed from the overlay video, same central navigation, hands drawn on the picture
+  const calls0 = await page.evaluate(() => window.__detectCalls);
+  await page.evaluate((h) => { window.__fakeHands = h; }, [hand('thumb_up.jpg', { mirror: true })]);
+  const gNav = await waitFor(page, () => app.seq.pos === 0, null, 30000);
+  const og = await page.evaluate((c0) => ({ calls: window.__detectCalls - c0, src: app.state.get('lastNavigation').source, canvas: !document.getElementById('overlay-hands').hidden,
+    toast: document.getElementById('gesture-toast').textContent }), calls0);
+  await page.evaluate(() => { window.__fakeHands = []; });
   await page.click('#overlay-exit');
-  const back = await waitFor(page, () => !app.cameraView.active && app.gestures.status.phase === 'on', null, 15000);
-  check(ov && /not AR/.test(o.banner) && o.btn === 'overlay' && o.g === 'paused/overlay' && !o.xr && nav === -1 && back,
-    `camera overlay: camera picture behind the 3D view, labelled "not AR", gestures paused and resumed, navigation works (${JSON.stringify({ ov, banner: o.banner.slice(0, 40), btn: o.btn, g: o.g, xr: o.xr, nav, back })})`);
+  const back = await waitFor(page, () => !app.cameraView.active && app.gestures.status.phase === 'on' && app.gestures.status.source === 'camera' && !!app.gestures.camera.stream, null, 15000);
+  const gum = await page.evaluate(() => window.__gum.slice());
+  check(ov && onOverlay && /not AR/.test(o.banner) && o.btn === 'overlay' && o.g === 'on/overlay' && !o.xr && nav === -1 && back && /camera overlay picture/.test(o.cam),
+    `camera overlay: camera picture behind the 3D view, labelled "not AR"; gestures stay ON using the overlay picture (${o.cam}) and return to their own camera after; buttons work`);
+  check(o.gum.length === gum0 + 1 && JSON.parse(o.gum.at(-1)).ideal === 'environment' && gum.length === gum0 + 2 && gNav && og.calls > 0 && og.src === 'gesture' && og.canvas && /NEXT STEP/.test(og.toast),
+    `one camera at a time: the overlay opens the only stream (getUserMedia ${o.gum.length - gum0}× for the overlay, no second gesture camera); a left-hand thumbs up on the overlay picture → NEXT ("${og.toast}"), hands drawn on the picture`);
   check(errors.length === 0, `no page errors ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
   await page.close();
 }
@@ -2225,7 +2278,7 @@ async function startMockApi() {
 }
 
 async function testDashboard(browser) {
-  console.log('\n[15] assembly run timing and the Assembly & Performance Dashboard (v2.7)');
+  console.log('\n[15] assembly run timing and the Assembly & Performance Dashboard (v2.7, v2.8)');
   const ctx = await browser.newContext({ viewport: { width: 1400, height: 860 } });
   await ctx.addInitScript(pinProfile('high')); await ctx.addInitScript(pinTutorial('unit')); await ctx.addInitScript(speechMock()); await ctx.addInitScript(RUN_CLOCK);
   const page = await ctx.newPage();
@@ -2275,21 +2328,43 @@ async function testDashboard(browser) {
   const r2 = await page.evaluate(() => ({ id: app.runs.run && app.runs.run.id, last: app.runs.run.steps.find((x) => x.step_number === app.model.stepCount) }));
   check(r2.id === r1.id && r2.last && r2.last.interrupted === 1 && !r2.last.completed_at && Math.abs(r2.last.active_ms - 15000) < 2001,
     `after a refresh the run in progress is resumed; the open final-step visit is closed at its last heartbeat (interrupted, ${r2.last && r2.last.active_ms} ms)`);
-  // explicit completion in the run panel (pending steps -> confirmation)
+  // v2.8: Step 40 → Assembly Run window → explicit confirmation → saved record → restart (the old "Complete run" path below)
   await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(app.model.stepCount - 1, { animate: false }); adv(8); }, adv);
+  const TIME = /\b\d{1,2}:\d{2}\b|\d+(\.\d+)?\s?(s|sec|secs|min|mins|h)\b/i;
+  const fin0 = await page.evaluate(() => ({ label: document.getElementById('btn-next').innerText.replace(/\s+/g, ' ').trim().toLowerCase(), dis: document.getElementById('btn-next').disabled,
+    top: document.querySelector('.topbar').innerText, chip: document.getElementById('run-ctl').dataset.state }));
+  await page.click('#btn-next');
+  await page.waitForSelector('#run-pop.is-finish:not([hidden])');
+  const fin1 = await page.evaluate(() => { const g = app.next('gesture'); const k = app.next('key');
+    return { g, k, active: app.runs.active, open: !document.getElementById('run-pop').hidden, text: document.getElementById('run-pop').innerText }; });
+  check(fin0.label === 'finish run' && !fin0.dis && fin0.chip === 'active' && !TIME.test(fin0.top) && fin1.g === 'finish' && fin1.k === 'finish' && fin1.active && fin1.open
+    && /Confirm completion/.test(fin1.text) && /pending/.test(fin1.text) && !TIME.test(fin1.text),
+    'final step: NEXT becomes FINISH RUN and opens the Assembly Run window (pending steps listed); NEXT / a gesture again never confirms; no elapsed time anywhere (green dot only)');
+  await page.click('#run-pop [data-act="complete"]');
+  await waitFor(page, () => !app.runs.active && app.seq.pos === -2, null, 30000);
+  const fin2 = await page.evaluate(async () => { const st = new (await import('./js/runs/RunStore.js')).RunStore();
+    return { all: await st.all(), dot: document.getElementById('run-ctl').dataset.state, pop: document.getElementById('run-pop').innerText,
+      label: document.getElementById('btn-next').innerText.replace(/\s+/g, ' ').trim().toLowerCase() }; });
+  const done = fin2.all.find((x) => x.id === r1.id);
+  check(done && done.status === 'completed' && done.completed_at && done.steps.find((x) => x.step_number === done.steps_total).completed_at
+    && fin2.all.filter((x) => x.status === 'completed').length === 1 && fin2.dot === 'done' && /saved/i.test(fin2.pop) && /Start next unit/.test(fin2.pop) && fin2.label === 'next step',
+    'Confirm completion (a click) → one completed record saved (final step completed with it), then back to the overview; tick indicator, "Start next unit" offered');
+  await page.click('#run-pop [data-act="next-unit"]');
+  const nu = await page.evaluate(() => ({ pos: app.seq.pos, active: app.runs.active, id: app.runs.run && app.runs.run.id, dot: document.getElementById('run-ctl').dataset.state }));
+  check(nu.pos === 0 && nu.active && nu.id && nu.id !== r1.id && nu.dot === 'active', 'Start next unit → step 1: a new run with a new id starts (green dot); the completed record stays in the history');
+  // abandoned run (the run panel's Abandon run, with its confirmation)
+  await page.evaluate((advSrc) => { const adv = eval(advSrc); adv(12); app.next(); }, adv);
+  await page.click('#run-chip'); await page.click('#run-pop [data-act="abandon"]'); await page.click('#run-pop [data-act="abandon"]');
+  await waitFor(page, () => !app.runs.active, null, 5000);
+  // the panel's Complete run (not on the final step): pending steps → confirmation first
+  await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(0, { animate: false }); adv(6); app.next(); adv(6); }, adv);
   await page.click('#run-chip');
   await page.click('#run-pop [data-act="complete"]');
   const confirmShown = await page.isVisible('#run-pop .run-confirm');
-  await page.click('#run-pop [data-act="complete"]');
+  await page.click('#run-pop [data-act="cancel"]');
+  await page.click('#run-pop [data-act="abandon"]'); await page.click('#run-pop [data-act="abandon"]');
   await waitFor(page, () => !app.runs.active, null, 5000);
-  const r3 = await page.evaluate(async () => { const st = new (await import('./js/runs/RunStore.js')).RunStore(); return (await st.all()); });
-  const done = r3.find((x) => x.id === r1.id);
-  check(confirmShown && done && done.status === 'completed' && done.completed_at && done.steps.find((x) => x.step_number === 40 || x.step_number === done.steps_total).completed_at,
-    'Complete run: a confirmation lists the pending steps; the run becomes completed only then, the final step completed with it');
-  // abandoned run
-  await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(0, { animate: false }); adv(12); app.next(); }, adv);
-  await page.click('#run-chip'); await page.click('#run-pop [data-act="abandon"]'); await page.click('#run-pop [data-act="abandon"]');
-  await waitFor(page, () => !app.runs.active, null, 5000);
+  check(confirmShown, 'run panel: Complete run before the final step asks for confirmation (pending steps listed); cancel keeps the run');
   // a second completed run (central navigation, quick) for the history charts
   const r4 = await page.evaluate(async (advSrc) => {
     const adv = eval(advSrc), N = app.model.stepCount;
@@ -2302,17 +2377,20 @@ async function testDashboard(browser) {
   // ------------------------------------------------------------- the dashboard (same device: same IndexedDB)
   const steps = await page.evaluate(() => app.model.steps.map((s) => s.title));
   const dash = await ctx.newPage(); const derr = []; dash.on('pageerror', (e) => derr.push(e.message));
-  await dash.route('**/step-targets.json', (route) => route.fulfill({ contentType: 'application/json',     // test targets (not shipped)
-    body: JSON.stringify({ version: 1, workflow: 'unit', targets: Object.fromEntries(steps.map((t, i) => [t, i === 3 ? 100 : 6])) }) }));
+  await dash.route('**/step-targets.json', (route) => route.fulfill({ contentType: 'application/json',     // test step targets (not shipped)
+    body: JSON.stringify({ version: 2, workflow: 'unit', cycle_target_sec: 10800, targets: Object.fromEntries(steps.map((t, i) => [t, i === 3 ? 100 : 6])) }) }));
   await dash.goto(`${BASE}/dashboard.html`);
   await waitFor(dash, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
   const d1 = await dash.evaluate(() => {
     const opts = [...document.getElementById('sel-unit').options].map((o) => o.textContent);
     const rows = [...document.querySelectorAll('#sum-body tr:not(.phase-row)')];
     const kv = (id) => document.querySelector(`#${id} [data-v]`).textContent;
+    const ks = (id) => document.querySelector(`#${id} [data-s]`).textContent;
     return { opts, rows: rows.length, statuses: rows.map((r) => r.lastElementChild.textContent), foot: document.getElementById('sum-foot').textContent,
-      build: kv('kpi-build'), target: kv('kpi-target'), bott: kv('kpi-bottleneck'), units: kv('kpi-units'), bars: document.querySelectorAll('#chart-bars .bar').length,
-      lines: document.querySelectorAll('#chart-trend .sline').length, tline: document.querySelectorAll('#chart-trend .tline').length, source: document.getElementById('src-chip').textContent };
+      build: kv('kpi-build'), target: kv('kpi-target'), targetSub: ks('kpi-target'), bott: kv('kpi-bottleneck'), bottSub: ks('kpi-bottleneck'), units: kv('kpi-units'),
+      head: document.querySelector('#sum-table thead').textContent, bars: document.querySelectorAll('#chart-bars .ubar').length, groups: document.querySelectorAll('#chart-bars .sgroup').length,
+      dots: document.querySelectorAll('#chart-trend .udot').length, cbars: document.querySelectorAll('#chart-trend .cbar').length, tline: document.querySelectorAll('#chart-trend .tline').length,
+      titles: [...document.querySelectorAll('.dcharts h2')].map((h) => h.textContent), dfoot: document.getElementById('dfoot').textContent, source: document.getElementById('src-chip').textContent };
   });
   const builtToday = await dash.evaluate(async () => {                                   // expected count from the stored records
     const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
@@ -2322,25 +2400,36 @@ async function testDashboard(browser) {
     `unit selector: the completed runs (serial or "No serial"), never the abandoned one (${d1.opts.length} runs)`);
   check(d1.rows === 40 && /Completed/.test(d1.foot) && /TOTAL/.test(d1.foot) && d1.source === 'Data: this device',
     `summary table: one row per workflow step (${d1.rows}), TOTAL row with the completion time; source "this device"`);
-  check(/^\d[\d,]*\.\ds/.test(d1.build) && d1.target === '334.0s' && /^Step \d+: /.test(d1.bott) && d1.units === `${builtToday} Built` && builtToday >= 1,
-    `KPIs from the recorded runs: last build ${d1.build}, target ${d1.target} (Σ test targets), bottleneck "${d1.bott.slice(0, 40)}", units ${d1.units}`);
-  check(d1.bars === 2 && d1.lines >= 1 && d1.tline >= 1, `charts: ${d1.bars} stacked bars (completed runs), ${d1.lines} trend line(s) with dashed target lines`);
-  // bar click -> selected run synchronised (selector, table, KPIs); legend toggles; trend step picker
-  const firstId = await dash.evaluate(() => document.querySelector('#chart-bars .bar').dataset.run);
-  await dash.click('#chart-bars .bar >> nth=0');
-  await waitFor(dash, (id) => document.getElementById('sel-unit').value === id && document.getElementById('sum-meta').textContent.includes(id), firstId, 5000);
-  const d2 = await dash.evaluate((id) => ({ sel: document.getElementById('sel-unit').value === id, dim: document.querySelectorAll('#chart-bars .bar.is-dim').length,
-    url: location.search.includes(id) }), firstId);
-  const totalOf = () => dash.evaluate(() => document.querySelector('#chart-bars .bar').getAttribute('aria-label'));
-  const t0 = await totalOf();
-  await dash.click('#legend-bars .lg-step >> nth=0');
-  const t1 = await totalOf();
-  await dash.click('#legend-bars .lg-tools button >> nth=0');
-  const nSel = await dash.evaluate(() => document.querySelectorAll('#legend-trend .lg-sel').length);
-  await dash.click('#legend-trend .lg-sel button >> nth=0');
-  const nSel2 = await dash.evaluate(() => document.querySelectorAll('#legend-trend .lg-sel').length);
-  check(d2.sel && d2.dim === 1 && d2.url, 'clicking a bar selects its run by id: selector, summary table and KPIs follow; the other bars are dimmed');
-  check(t0 !== t1 && nSel >= 1 && nSel2 === nSel - 1, 'legend: a step can be hidden from the stacked bars (totals follow); trend steps can be removed / added');
+  const bottExpected = await dash.evaluate(async () => {                               // longest completed step of the selected run, from the record
+    const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
+    const id = document.getElementById('sel-unit').value; const run = await st.get(id);
+    const done = run.steps.filter((x) => x.completed_at).sort((a, b) => b.active_ms - a.active_ms || a.step_number - b.step_number);
+    return done.length ? done[0].step_number : null;
+  });
+  check(/^\d[\d,]*\.\d min/.test(d1.build) && d1.target === '180.0 min' && /Overall assembly target \(3 h\)/.test(d1.targetSub) && /step targets add up to 5\.6 min/.test(d1.targetSub)
+    && d1.bott.startsWith(`Step ${bottExpected}: `) && /min actual, the longest step/.test(d1.bottSub) && d1.units === `${builtToday} Built` && builtToday >= 1 && /Target \(min\).*Actual \(min\).*Variance \(min\)/.test(d1.head),
+    `KPIs in minutes: last build ${d1.build}, target ${d1.target} (3 h, authoritative over Σ step targets 5.6 min), bottleneck = the longest step "${d1.bott.slice(0, 40)}" (${d1.bottSub.slice(0, 40)}), units ${d1.units}`);
+  check(d1.titles.join('|') === 'Step duration by unit|Units developed vs time per unit' && d1.groups === 40 && d1.bars >= 41 && d1.dots === 2 && d1.cbars >= 1 && d1.tline >= 1,
+    `charts: STEP DURATION BY UNIT (${d1.groups} step groups, ${d1.bars} unit bars) and UNITS DEVELOPED VS TIME PER UNIT (${d1.dots} unit dots, ${d1.cbars} day bar(s), dashed 180 min target)`);
+  check(!/Targets:|Step time:|step-targets\.json|idle over/.test(d1.dfoot) && /Version: 2\.8\.0/.test(d1.dfoot), `footer without technical details: "${d1.dfoot.trim()}"`);
+  // bar click -> selected unit synchronised (selector, table, KPIs); unit legend toggles; step view (phase)
+  const other = await dash.evaluate(() => { const sel = document.getElementById('sel-unit').value;
+    const b = [...document.querySelectorAll('#chart-bars .ubar')].find((x) => x.dataset.run !== sel); return b ? b.dataset.run : null; });
+  await dash.click(`#chart-bars .ubar[data-run="${other}"] >> nth=0`);
+  await waitFor(dash, (id) => document.getElementById('sel-unit').value === id && document.getElementById('sum-meta').textContent.includes(id), other, 5000);
+  const d2 = await dash.evaluate((id) => ({ sel: document.getElementById('sel-unit').value === id, url: location.search.includes(id),
+    marked: document.querySelectorAll(`#chart-bars .ubar.is-sel[data-run="${id}"]`).length > 0 }), other);
+  const counts = () => dash.evaluate(() => ({ bars: document.querySelectorAll('#chart-bars .ubar').length, groups: document.querySelectorAll('#chart-bars .sgroup').length,
+    units: document.querySelectorAll('#legend-bars .lg-unit[aria-pressed="true"]').length, colour: document.querySelector('#legend-bars .lg-unit[aria-pressed="true"] .lg-key').style.background }));
+  const k0 = await counts();
+  await dash.click('#legend-bars .lg-unit[aria-pressed="true"] >> nth=1');                 // hide the second unit: the first keeps its colour
+  const k1 = await counts();
+  await dash.selectOption('#legend-bars select', '1');
+  const k2 = await counts();
+  const phase1 = await dash.evaluate(() => document.querySelectorAll('#twin-bars tbody tr').length);
+  check(d2.sel && d2.url && d2.marked, 'clicking a unit\'s bar selects that unit by id: selector, summary table and KPIs follow; its bars are outlined');
+  check(k0.units === 2 && k1.units === 1 && k1.bars < k0.bars && k1.colour === k0.colour && k2.groups === phase1 && k2.groups < 40,
+    `legend: a unit can be hidden (${k0.bars} → ${k1.bars} bars, the other keeps its colour); the step view shows one phase (${k2.groups} steps) — every step stays reachable`);
   check(errors.length === 0 && derr.length === 0, `no page errors in the app or the dashboard ${JSON.stringify(errors.concat(derr)).slice(0, 200)}`);
   await ctx.close();
 
@@ -2350,9 +2439,10 @@ async function testDashboard(browser) {
   await waitFor(e1, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
   const em = await e1.evaluate(() => ({ banner: document.getElementById('banner').textContent, build: document.querySelector('#kpi-build [data-v]').textContent,
     target: document.querySelector('#kpi-target [data-v]').textContent, units: document.querySelector('#kpi-units [data-v]').textContent,
-    table: document.getElementById('sum-table').hidden, bars: document.querySelectorAll('#chart-bars .bar').length, chart: document.getElementById('chart-bars').textContent }));
-  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === 'Not set' && em.units === '0 Built' && em.table && em.bars === 0 && /No completed runs/.test(em.chart),
-    'empty state: no runs recorded → clear message, no figures invented (build "—", target "Not set" — the shipped targets file has none), no bars');
+    table: document.getElementById('sum-table').hidden, bars: document.querySelectorAll('#chart-bars .ubar').length, chart: document.getElementById('chart-bars').textContent,
+    bott: document.querySelector('#kpi-bottleneck [data-v]').textContent }));
+  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '180.0 min' && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart),
+    'empty state: no runs recorded → clear message, no figures invented (build "—", target 180.0 min from the shipped targets file, no step targets), no bars');
   const e2 = await c2.newPage(); await e2.addInitScript(() => { window.__MF550_API_BASE__ = 'http://127.0.0.1:9'; });
   await e2.goto(`${BASE}/dashboard.html`);
   await waitFor(e2, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);

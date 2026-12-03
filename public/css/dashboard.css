@@ -92,7 +92,7 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .s-abandoned { background: rgba(169, 181, 194, .10); color: var(--text-3); }
 
 /* ---------- charts ---------- */
-.dcharts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.dcharts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }   /* v2.8: full width — 40 step groups need the room */
 .chart { position: relative; padding: 4px 12px 0; min-height: 300px; overflow-x: auto; overflow-y: hidden; }
 .chart svg { display: block; width: auto; height: auto; overflow: visible; }
 .chart .axis text { fill: var(--text-3); font: 11px var(--sans); font-variant-numeric: tabular-nums; }
@@ -108,6 +108,12 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .chart .tline { stroke-width: 1.5; stroke-dasharray: 5 4; fill: none; }
 .chart .sline { stroke-width: 2; fill: none; stroke-linejoin: round; stroke-linecap: round; }
 .chart .cross { stroke: var(--line-2); stroke-width: 1; }
+/* v2.8 */
+.chart .ubar, .chart .udot { cursor: pointer; }
+.chart .ubar:focus, .chart .udot:focus { outline: none; }
+.chart .ubar:focus-visible, .chart .udot:focus-visible, .chart .ubar.is-sel, .chart .udot.is-sel { stroke: var(--text); stroke-width: 1.5; }
+.chart .gband { fill: rgba(255, 255, 255, .045); pointer-events: none; }
+.chart .axis-note { fill: var(--text-3); font: 11px var(--sans); }
 .chart .dstate { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; }
 
 .legend { padding: 6px 16px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--text-2); }
@@ -126,6 +132,19 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .lg-sel span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lg-sel button { border: 0; background: transparent; color: var(--text-3); cursor: pointer; padding: 0 4px; font-size: 14px; line-height: 1; }
 .lg-sel button:hover { color: var(--text); }
+.legend-top { padding: 2px 16px 6px; }
+.lg-view { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); }
+.lg-units { display: flex; flex-wrap: wrap; gap: 6px; }
+.lg-unit { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 99px; border: 1px solid var(--line-2);
+  background: var(--panel-2); color: var(--text-2); font-size: 12px; cursor: pointer; max-width: 220px; }
+.lg-unit span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-unit[aria-pressed="false"] { opacity: .55; }
+.lg-unit[aria-pressed="false"] .lg-key { background: transparent; box-shadow: inset 0 0 0 1px var(--line-2); }
+.lg-unit:disabled { cursor: not-allowed; opacity: .35; }
+.lg-unit.is-sel { border-color: var(--text-3); color: var(--text); }
+.lg-unit:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lg-item { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; }
+.lg-svg { flex: none; display: block; }
 
 .dtwin { border-top: 1px solid var(--line); }
 .dtwin summary { padding: 8px 16px; font-size: 12px; color: var(--text-3); cursor: pointer; }

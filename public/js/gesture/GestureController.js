@@ -5,19 +5,24 @@ import { classifyGesture } from './GestureClassifier.js';
 import { GestureTrigger } from './GestureTrigger.js';
 
 /**
- * GestureController — right-hand thumbs-up / thumbs-down → 'trigger' events.
+ * GestureController — thumbs up / thumbs down / ☝ with EITHER hand → 'trigger' events (v2.8: bilateral).
  *
- *   camera frame ─► HandTracker (MediaPipe) ─► physicalHand() ─► right hand only
- *                ─► classifyGesture() ─► GestureTrigger (stable, once, cooldown, neutral)
- *                ─► 'trigger' {gesture: 'up' | 'down'}   → App.next() / App.prev()
+ *   camera frame ─► HandTracker (MediaPipe, up to 2 hands) ─► physicalHand() (label for the display only)
+ *                ─► classifyGesture() for every hand (symmetric rules: a left and a right hand are equal)
+ *                ─► one observation per frame: the gesture shown (both hands showing the SAME gesture = one
+ *                   observation; two DIFFERENT gestures at once = neutral, nothing fires)
+ *                ─► GestureTrigger (stable, once, cooldown, neutral) — ONE trigger for both hands
+ *                ─► 'trigger' {gesture: 'up' | 'down' | 'point', hand}   → App.next() / App.prev() / replay
  *
- * The controller never navigates by itself: the app maps triggers onto the same
- * NEXT / PREVIOUS functions as the buttons. Lifecycle:
+ * The controller never navigates by itself: the app maps triggers onto the same NEXT / PREVIOUS / Replay functions
+ * as the buttons. Lifecycle:
  *   enable()  — explicit user action: camera permission → model download → tracking
  *   disable() — releases the camera and stops processing
  *   suspend(reason) / resume(reason) — e.g. 'ar' (WebXR owns the camera), 'hidden' (tab hidden)
+ *   useSource(video|null) — v2.8: analyse another feature's live <video> (the camera overlay) instead of opening a
+ *               second camera; null returns to the controller's own camera. One camera, one stream, no conflict.
  *
- * Events: 'status' (detail: snapshot), 'trigger' (detail: {gesture}), 'frame' (detail: {hands, frame})
+ * Events: 'status' (detail: snapshot), 'trigger' (detail: {gesture, hand}), 'frame' (detail: {hands, active, frame, source})
  */
 export class GestureController extends EventTarget {
   constructor(cfg, { video, createTracker } = {}) {
@@ -34,9 +39,11 @@ export class GestureController extends EventTarget {
     this.enabled = false;
     this.running = false;
     this.suspended = new Set();
+    this.source = null;              // v2.8: a <video> owned by another feature (camera overlay), or null = own camera
+    this.lastActive = null;          // the hand that showed the last gesture ('Left' | 'Right')
     this.lastRun = 0;
     this.lastTs = 0;
-    this.status = { phase: 'off', reason: null, hand: 'none', gesture: null, state: 'ready', progress: 0, delegate: null };
+    this.status = { phase: 'off', reason: null, hand: 'none', active: null, gesture: null, state: 'ready', progress: 0, delegate: null, source: 'camera', conflict: false };
     this.loop = this.loop.bind(this);
   }
 
@@ -83,15 +90,35 @@ export class GestureController extends EventTarget {
     this.trigger.reset();
   }
 
+  /**
+   * v2.8: analyse frames from `video` (a live <video> another feature owns — the camera overlay) instead of the own
+   * camera, or go back to the own camera (null). The own stream is released while a shared source is used, so the
+   * device camera is opened once; the shared stream is never stopped here (its owner does that).
+   */
+  useSource(video) {
+    const v = video || null;
+    if (v === this.source) return;
+    this.source = v;
+    this.trigger.reset();
+    this.#set({ source: v ? 'overlay' : 'camera' });
+    if (!this.enabled || this.suspended.size) return;
+    this.#stopLoop();
+    this.#start();
+  }
+
   async #start() {
     const token = (this.startToken = (this.startToken || 0) + 1);
     const stale = () => token !== this.startToken || !this.enabled || this.suspended.size > 0;
     try {
       this.#set({ phase: 'starting', reason: null });
-      await this.camera.start(this.cfg.camera);
-      if (stale()) { if (!this.enabled || this.suspended.size) this.camera.stop(); return false; }
-      const track = this.camera.stream.getVideoTracks()[0];
-      if (track) track.addEventListener('ended', () => { if (this.enabled && !this.suspended.size) this.#fail('busy'); }, { once: true });
+      if (this.source) {
+        this.camera.stop();                          // v2.8: the camera overlay's stream is analysed — no second camera
+      } else {
+        await this.camera.start(this.cfg.camera);
+        if (stale()) { if (!this.enabled || this.suspended.size) this.camera.stop(); return false; }
+        const track = this.camera.stream.getVideoTracks()[0];
+        if (track) track.addEventListener('ended', () => { if (this.enabled && !this.suspended.size && !this.source) this.#fail('busy'); }, { once: true });
+      }
       if (!this.tracker || !this.tracker.landmarker) {
         this.#set({ phase: 'loading' });
         this.tracker = this.tracker || this.createTracker(this.cfg);
@@ -144,7 +171,7 @@ export class GestureController extends EventTarget {
   loop() {
     if (!this.running) return;
     const now = performance.now();
-    const v = this.camera.video;
+    const v = this.source || this.camera.video;
     if (!this.inflight && now - this.lastRun >= 1000 / this.cfg.fps && v.readyState >= 2 && v.videoWidth > 0) {
       this.lastRun = now;
       const ts = Math.max(Math.round(now), this.lastTs + 1);   // MediaPipe needs increasing timestamps
@@ -199,42 +226,49 @@ export class GestureController extends EventTarget {
     };
   }
 
-  /** Classify the user's right hand and feed the trigger. Exposed for tests. */
+  /**
+   * v2.8: classify EVERY hand in view and feed the one trigger. Exposed for tests.
+   *  - left and right hands are equal (the label is shown, never used to accept or reject a gesture);
+   *  - both hands showing the same gesture → one observation (the more confident hand) → at most one event;
+   *  - two different gestures at once (e.g. 👍 + 👎) → neutral: nothing fires until the intent is clear;
+   *  - no hand → null: the trigger decays to neutral (a hand leaving the picture re-arms like a neutral pose).
+   */
   process(res, now, frame) {
     const c = this.cfg;
     const hands = (res.hands || []).map((h) => ({
       ...h, hand: physicalHand(h.label, { inputMirrored: c.inputMirrored, swap: this.swap }),
     })).filter((h) => h.hand && h.score >= c.minHandScore);
-    const area = (h) => {
-      let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
-      for (const p of h.landmarks) { x0 = Math.min(x0, p.x ?? p[0]); y0 = Math.min(y0, p.y ?? p[1]); x1 = Math.max(x1, p.x ?? p[0]); y1 = Math.max(y1, p.y ?? p[1]); }
-      return (x1 - x0) * (y1 - y0);
-    };
-    const right = hands.filter((h) => h.hand === 'Right').sort((a, b) => area(b) - area(a))[0] || null;
-    const hasLeft = hands.some((h) => h.hand === 'Left');
-    let cls = null;
-    if (right) {
-      cls = classifyGesture(right.landmarks, right.world, { aspect: frame.width / frame.height }, c.classifier);
-      right.gesture = cls.gesture;
-    }
-    // v2.0: confidence = handedness score × thumb verticality (feeds the smoothed trigger)
-    let conf = 0;
-    if (right) {
+    const maxTilt = (c.classifier && c.classifier.maxTiltDeg) || 65;
+    for (const h of hands) {
+      const cls = classifyGesture(h.landmarks, h.world, { aspect: frame.width / frame.height }, c.classifier);
+      h.gesture = cls.gesture;
+      // confidence = handedness score × verticality of the thumb / index finger (feeds the smoothed trigger)
       const tilt = cls.metrics && Number.isFinite(cls.metrics.tiltDeg) ? cls.metrics.tiltDeg : 0;
-      const maxTilt = (c.classifier && c.classifier.maxTiltDeg) || 65;
-      conf = Math.max(0, Math.min(1, (right.score ?? 1) * (1 - 0.4 * Math.min(1, tilt / maxTilt))));
+      h.conf = h.gesture === 'none' ? 0 : Math.max(0, Math.min(1, (h.score ?? 1) * (1 - 0.4 * Math.min(1, tilt / maxTilt))));
     }
-    const r = this.trigger.update(right ? cls.gesture : null, now, conf);
-    this.dispatchEvent(new CustomEvent('frame', { detail: { hands, right, frame } }));
+    const shown = hands.filter((h) => h.gesture !== 'none');
+    const kinds = new Set(shown.map((h) => h.gesture));
+    let obs = hands.length ? 'none' : null, conf = 0, active = null;
+    const conflict = kinds.size > 1;
+    if (kinds.size === 1) {
+      active = shown.reduce((a, h) => (h.conf > a.conf ? h : a), shown[0]);
+      obs = active.gesture; conf = active.conf;
+    }
+    if (active) this.lastActive = active.hand;
+    const r = this.trigger.update(obs, now, conf);
+    const L = hands.some((h) => h.hand === 'Left'), R = hands.some((h) => h.hand === 'Right');
+    this.dispatchEvent(new CustomEvent('frame', { detail: { hands, active, frame, source: this.source ? 'overlay' : 'camera' } }));
     this.#set({
-      hand: right && hasLeft ? 'both' : right ? 'right' : hasLeft ? 'left' : 'none',
-      gesture: right ? cls.gesture : null,
+      hand: L && R ? 'both' : R ? 'right' : L ? 'left' : 'none',
+      active: active ? active.hand.toLowerCase() : null,
+      gesture: hands.length ? (active ? active.gesture : 'none') : null,
+      conflict,
       reason: null,
       state: r.state,
       candidate: r.candidate,
       progress: r.progress,
     });
-    if (r.fire) this.dispatchEvent(new CustomEvent('trigger', { detail: { gesture: r.fire } }));
+    if (r.fire) this.dispatchEvent(new CustomEvent('trigger', { detail: { gesture: r.fire, hand: (this.lastActive || '').toLowerCase() || null } }));
     return r;
   }
 

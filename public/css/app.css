@@ -97,6 +97,7 @@ svg { width: 20px; height: 20px; flex: none; }
 /* camera overlay fallback (v1.3) — the camera picture behind the transparent canvas; not AR */
 .overlay-video { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; background: #000; }
 .overlay-video.mirrored { transform: scaleX(-1); }
+.view-area .overlay-hands { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }  /* v2.8: hands on the camera picture, under the 3D model */
 .view-area.camera-overlay-on { background: #000; }
 .overlay-banner {
   position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 4; width: min(560px, calc(100% - 24px));
@@ -588,12 +589,15 @@ html[data-tutorial="unit"] #step-components { max-height: 32vh; overflow: auto; 
 /* ---------- v2.7 assembly run timing (header chip + panel, js/ui/RunControls.js) ---------- */
 a.btn { color: inherit; text-decoration: none; }
 .run-ctl { position: relative; flex: none; }
-.run-chip { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font: inherit; font-size: 12px; color: var(--text-3); }
+/* v2.8: the indicator is the dot only — no elapsed time in the operator interface */
+.run-chip { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; cursor: pointer; font: inherit; }
 .run-chip:hover { background: var(--panel-3); }
 .run-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.run-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-2); flex: none; }
-.run-ctl.is-active .run-chip { color: var(--text); font-family: var(--mono); }
-.run-ctl.is-active .run-dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(60, 207, 142, .18); }
+.run-chip .sr-only, .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.run-dot { position: relative; width: 10px; height: 10px; border-radius: 50%; background: var(--line-2); flex: none; }
+.run-ctl[data-state="active"] .run-dot { background: var(--ok); box-shadow: 0 0 0 3px rgba(60, 207, 142, .2); }
+.run-ctl[data-state="done"] .run-dot { width: 14px; height: 14px; background: transparent; box-shadow: inset 0 0 0 2px var(--ok); }
+.run-ctl[data-state="done"] .run-dot::after { content: ""; position: absolute; left: 4.5px; top: 2.5px; width: 3px; height: 6px; border: solid var(--ok); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .run-pop {
   position: absolute; top: calc(100% + 10px); left: 0; z-index: 20; width: 300px;
   padding: 14px; border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel); box-shadow: var(--shadow);
@@ -612,5 +616,9 @@ a.btn { color: inherit; text-decoration: none; }
 .run-note { margin: 10px 0 0; font-size: 11.5px; color: var(--text-3); }
 .run-link { display: inline-block; margin-top: 8px; font-size: 12.5px; color: var(--accent-2); text-decoration: none; }
 .run-link:hover { text-decoration: underline; }
+.run-pop.is-finish { width: 340px; border-color: var(--ok); }
+.run-done { margin: 0 0 12px; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
+.run-warn { margin: 0 0 10px; font-size: 12px; color: var(--text-2); padding: 6px 8px; border-radius: var(--radius-s); background: var(--panel-2); }
+.run-state.is-done { background: rgba(60, 207, 142, .18); }
 @media (max-width: 1400px) { .hide-md { display: none; } }
 @media (max-width: 860px) { .run-pop { left: auto; right: -60px; } }

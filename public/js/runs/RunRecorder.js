@@ -17,6 +17,9 @@ import { RUN_SCHEMA, WORKFLOW } from './analytics.js';
  *    Re-entering a step adds a visit; its time adds to the same step (one record per step per run).
  *  - The open visit is saved every `heartbeatMs`; after a refresh or crash the run in progress is resumed and that
  *    visit is closed at its last heartbeat (counted, marked interrupted). Time while the page was closed is not counted.
+ *  - v2.8: the same step shown again (Replay, P, ☝) continues its visit. completeRun() is idempotent and stores the
+ *    completed record BEFORE the run is closed (a failed save keeps the run in progress). Nothing here is shown to the
+ *    operator as a time: the interface shows only that a run is being timed (the green dot).
  */
 export class RunRecorder extends EventTarget {
   constructor({ store, steps, version, idleMs = 5 * 60 * 1000, minStepMs = 1500, tickMs = 1000, heartbeatMs = 5000, maxTickGap = 5000,
@@ -24,6 +27,8 @@ export class RunRecorder extends EventTarget {
     super();
     Object.assign(this, { store, steps, version, idleMs, minStepMs, tickMs, heartbeatMs, maxTickGap, now, tz, sync });
     this.run = null;                 // the run in progress (or null)
+    this.lastCompleted = null;       // v2.8: the run completed last in this session, until the next run starts
+    this.completing = null;          // v2.8: the completion being saved (idempotent completeRun)
     this.visit = null;               // { idx, step_number, step_name, started_at, active_ms, idle_ms }
     this.visible = typeof document === 'undefined' ? true : !document.hidden;
     this.lastInput = now();
@@ -71,6 +76,8 @@ export class RunRecorder extends EventTarget {
   onPosition(pos) {
     const t = this.now();
     const prev = this.visit;
+    // v2.8: the same step shown again (Replay button, P key, ☝ replay gesture) is not a new visit
+    if (prev && pos === prev.idx) { this.#tick(t); this.lastInput = t; this.#emit('change'); return; }
     if (prev) this.#closeVisit(pos === prev.idx + 1, t);
     this.lastInput = t;                                   // navigating is operator activity
     if (!(pos >= 0 && pos < this.steps.length)) { this.#persist(); this.#emit('change'); return; }
@@ -91,19 +98,40 @@ export class RunRecorder extends EventTarget {
     this.#emit('change');
   }
 
-  /** Explicit completion (the only way a run becomes 'completed'). */
-  async completeRun() {
-    if (!this.run) return null;
-    const t = this.now();
-    if (this.visit) this.#closeVisit(this.visit.idx === this.steps.length - 1, t);
-    this.run.status = 'completed';
-    this.run.completed_at = new Date(t).toISOString();
-    const done = this.run;
-    await this.#persist(true);
-    this.run = null;
-    this.#emit('complete', done);
-    this.#emit('change');
-    return done;
+  /**
+   * Explicit completion (the only way a run becomes 'completed'). v2.8: idempotent — a second call while the first is
+   * saving returns the same promise, and a call without a run returns null — and safe: the completed record must be
+   * SAVED before the run is closed. If the store refuses it, the run stays in progress (nothing is lost) and the
+   * promise rejects, so the interface can offer a retry instead of restarting.
+   */
+  completeRun() {
+    if (this.completing) return this.completing;
+    if (!this.run) return Promise.resolve(null);
+    this.completing = (async () => {
+      const t = this.now();
+      this.#tick(t);
+      const before = JSON.parse(JSON.stringify(this.run)), visitBefore = this.visit ? { ...this.visit } : null;
+      if (this.visit) this.#closeVisit(this.visit.idx === this.steps.length - 1, t);
+      const run = this.run;
+      run.status = 'completed';
+      run.completed_at = new Date(t).toISOString();
+      run.updated_at = run.completed_at;
+      run.open_visit = null;
+      const snap = JSON.parse(JSON.stringify(run));
+      try {
+        await this.store.put(snap);
+      } catch (err) {
+        this.run = before; this.visit = visitBefore; this.lastTick = this.now();   // exactly as before: timing goes on
+        throw Object.assign(new Error(`The completed run could not be saved: ${err && err.message ? err.message : err}`), { cause: err });
+      }
+      if (this.sync) this.sync(snap, true);
+      this.run = null;
+      this.lastCompleted = snap;
+      this.#emit('complete', snap);
+      this.#emit('change');
+      return snap;
+    })().finally(() => { this.completing = null; });
+    return this.completing;
   }
 
   async abandonRun() {
@@ -129,7 +157,10 @@ export class RunRecorder extends EventTarget {
     this.#tick();
     const st = this.run.steps;
     const vis = this.visit ? this.visit.active_ms : 0;
+    const cur = this.visit ? st.find((x) => x.step_name === this.visit.step_name) : null;
     return {
+      // v2.8: the step on screen is not completed yet but would be if it were finished now (minimum time reached)
+      current_done: !!this.visit && !(cur && cur.completed_at) && (cur ? cur.active_ms : 0) + vis >= this.minStepMs,
       id: this.run.id, serial: this.run.unit_serial_number, started_at: this.run.started_at,
       active_ms: st.reduce((s, x) => s + x.active_ms, 0) + vis,
       idle_ms: st.reduce((s, x) => s + x.idle_ms, 0) + (this.visit ? this.visit.idle_ms : 0),
@@ -148,6 +179,7 @@ export class RunRecorder extends EventTarget {
       unit_serial_number: null, status: 'in_progress', started_at: d.toISOString(), completed_at: null, updated_at: d.toISOString(),
       time_zone: this.tz, idle_limit_sec: this.idleMs / 1000, min_step_sec: this.minStepMs / 1000, steps: [], open_visit: null,
     };
+    this.lastCompleted = null;
     this.#emit('start', this.run);
   }
 

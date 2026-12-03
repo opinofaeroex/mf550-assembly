@@ -1,6 +1,8 @@
 /**
  * GesturePanel — Gesture Control section, status chip, live preview and feedback toast.
  * Renders GestureController status; never navigates itself.
+ * v2.8: both hands are equal (the hand that gestured is named in the feedback); with the camera overlay on, the
+ * overlay's own picture is analysed and the hand landmarks are drawn on it (els.overlayCanvas) instead of the preview.
  */
 const CAMERA_TEXT = {
   off: 'Off',
@@ -8,6 +10,7 @@ const CAMERA_TEXT = {
   loading: 'Loading hand tracking (first time only)…',
   on: 'On',
 };
+const GESTURE_TEXT = { up: '👍 Thumbs up', down: '👎 Thumbs down', point: '☝ Index finger up' };
 const PAUSE_TEXT = {
   ar: 'Paused while AR uses the camera',
   overlay: 'Paused while the camera overlay uses the camera',
@@ -66,22 +69,24 @@ export class GesturePanel {
     e.toggle.setAttribute('aria-pressed', String(enabled));
     e.toggle.classList.toggle('btn-accent', !enabled);
     e.panel.dataset.phase = s.phase;
+    const shared = s.source === 'overlay';
     e.camera.textContent = s.phase === 'paused' ? (PAUSE_TEXT[s.reason] || 'Paused')
       : s.phase === 'error' ? 'Unavailable'
-        : s.phase === 'on' ? `On${s.delegate ? ` · ${s.delegate === 'GPU' ? 'GPU' : 'CPU'} tracking` : ''}`
+        : s.phase === 'on' ? `On${shared ? ' · camera overlay picture' : ''}${s.delegate ? ` · ${s.delegate === 'GPU' ? 'GPU' : 'CPU'} tracking` : ''}`
           : CAMERA_TEXT[s.phase] || s.phase;
     const live = s.phase === 'on';
     e.hand.textContent = !live ? '—'
-      : { none: 'No hand in view', left: 'Left hand only (ignored)', right: 'Right hand ✓', both: 'Right hand ✓ · left ignored' }[s.hand];
-    e.gesture.textContent = !live || !(s.hand === 'right' || s.hand === 'both') ? '—'
+      : { none: 'No hand in view', left: 'Left hand ✓', right: 'Right hand ✓', both: 'Both hands ✓' }[s.hand];
+    const who = s.active ? ` (${s.active} hand)` : '';
+    e.gesture.textContent = !live || s.hand === 'none' ? '—'
       : s.state === 'locked' ? 'Done · return hand to neutral'
-        : s.gesture === 'up' ? '👍 Thumbs up — hold…'
-          : s.gesture === 'down' ? '👎 Thumbs down — hold…' : 'Neutral · ready';
+        : s.conflict ? 'Two different gestures · show one'
+          : GESTURE_TEXT[s.gesture] ? `${GESTURE_TEXT[s.gesture]}${who} — hold…` : 'Neutral · ready';
     e.meterFill.style.width = `${live && s.state === 'arming' ? Math.round(s.progress * 100) : s.state === 'locked' && live ? 100 : 0}%`;
     e.meter.dataset.state = live ? s.state : 'off';
     if (s.phase === 'error') this.message(`${ERROR_TEXT[s.reason] || ERROR_TEXT.error} The NEXT / PREVIOUS buttons keep working.`);
     else if (!e.toggle.disabled) this.message(null);
-    const show = live && e.showPreview.checked;
+    const show = live && e.showPreview.checked && !shared;          // with the overlay the picture is already full screen
     e.preview.hidden = !show;
     // the <video> stays in the page (1 px, invisible) when the preview is off: some mobile
     // browsers pause videos that are display:none; moving it keeps it playing
@@ -92,18 +97,35 @@ export class GesturePanel {
     e.chip.hidden = s.phase === 'off';
     e.chip.dataset.phase = s.phase;
     e.chip.dataset.state = live ? s.state : '';
+    if (e.overlayCanvas && !(live && shared && e.showPreview.checked)) e.overlayCanvas.hidden = true;
     e.chipText.textContent = s.phase === 'on'
-      ? (s.state === 'locked' ? 'Return hand to neutral' : s.hand === 'right' || s.hand === 'both' ? (s.gesture === 'none' ? 'Right hand · ready' : 'Hold…') : 'Gestures on · show right hand')
+      ? (s.state === 'locked' ? 'Return hand to neutral' : s.conflict ? 'One gesture at a time'
+        : s.hand !== 'none' ? (s.gesture === 'none' || !s.gesture ? `${s.hand === 'both' ? 'Both hands' : s.hand === 'left' ? 'Left hand' : 'Right hand'} · ready` : 'Hold…')
+          : 'Gestures on · show either hand')
       : s.phase === 'paused' ? 'Gestures paused'
         : s.phase === 'error' ? 'Gestures unavailable'
           : 'Starting gestures…';
   }
 
-  /** Landmark overlay on the (mirrored) preview: right hand highlighted, left hand dimmed. */
-  draw({ hands, frame }) {
+  /**
+   * Landmark overlay: on the (mirrored) preview, or — v2.8, camera overlay — on the full-screen camera picture (same
+   * object-fit: cover mapping and the same mirroring as the overlay video). Both hands drawn alike; a hand showing a
+   * gesture turns green.
+   */
+  draw({ hands, frame, source }) {
     const e = this.els;
-    if (e.preview.hidden) return;
-    const c = e.canvas;
+    const onOverlay = source === 'overlay' && e.overlayCanvas && e.showPreview.checked;
+    if (onOverlay) {
+      e.overlayCanvas.hidden = false;
+      this.#paint(e.overlayCanvas, hands, frame, e.overlayVideo && e.overlayVideo.classList.contains('mirrored'), 1.6);
+      return;
+    }
+    if (e.overlayCanvas) e.overlayCanvas.hidden = true;
+    if (source === 'overlay' || e.preview.hidden) return;
+    this.#paint(e.canvas, hands, frame, false, 1);
+  }
+
+  #paint(c, hands, frame, mirror, k) {
     const w = c.clientWidth, h = c.clientHeight;
     if (!w || !h) return;
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -112,27 +134,29 @@ export class GesturePanel {
     // the video is shown with object-fit: cover — map normalised landmarks the same way
     const s = Math.max(w / frame.width, h / frame.height);
     const ox = (w - frame.width * s) / 2, oy = (h - frame.height * s) / 2;
-    const P = (p) => [ox + (p.x ?? p[0]) * frame.width * s, oy + (p.y ?? p[1]) * frame.height * s];
+    const P = (p) => { const x = p.x ?? p[0]; return [ox + (mirror ? 1 - x : x) * frame.width * s, oy + (p.y ?? p[1]) * frame.height * s]; };
     for (const hand of hands) {
-      const right = hand.hand === 'Right';
-      const col = !right ? 'rgba(160,170,180,.7)' : hand.gesture === 'up' || hand.gesture === 'down' ? '#3ddc84' : '#ff7a1a';
-      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = right ? 2.5 : 1.5;
+      const hit = hand.gesture && hand.gesture !== 'none';
+      const col = hit ? '#3ddc84' : 'rgba(255,122,26,.9)';
+      g.strokeStyle = col; g.fillStyle = col; g.lineWidth = (hit ? 2.6 : 2) * k;
       g.beginPath();
       for (const [a, b] of CONNECTIONS) {
         const [x0, y0] = P(hand.landmarks[a]); const [x1, y1] = P(hand.landmarks[b]);
         g.moveTo(x0, y0); g.lineTo(x1, y1);
       }
       g.stroke();
-      for (const p of hand.landmarks) { const [x, y] = P(p); g.beginPath(); g.arc(x, y, right ? 2.6 : 1.8, 0, Math.PI * 2); g.fill(); }
+      for (const p of hand.landmarks) { const [x, y] = P(p); g.beginPath(); g.arc(x, y, 2.4 * k, 0, Math.PI * 2); g.fill(); }
     }
   }
 
   /** Temporary confirmation on the 3D view; never blocks it (pointer-events: none). */
-  feedback(gesture, ok) {
+  feedback(gesture, ok, hand = null) {
     const t = this.els.toast;
-    t.textContent = gesture === 'up'
-      ? (ok ? '👍 NEXT STEP ACTIVATED' : '👍 Final step reached')
-      : (ok ? '👎 PREVIOUS STEP ACTIVATED' : '👎 Already at the first position');
+    const by = hand ? ` · ${hand} hand` : '';
+    t.textContent = ok === 'finish' ? `👍 FINAL STEP DONE · CONFIRM THE RUN${by}`
+      : gesture === 'up' ? (ok ? `👍 NEXT STEP ACTIVATED${by}` : '👍 Final step reached')
+        : gesture === 'down' ? (ok ? `👎 PREVIOUS STEP ACTIVATED${by}` : '👎 Already at the first position')
+          : (ok ? `☝ ANIMATION REPLAYED${by}` : '☝ Open a step to replay its animation');
     t.dataset.kind = ok ? gesture : 'limit';
     t.hidden = false;
     t.classList.remove('show');

@@ -61,12 +61,12 @@
       <div class="tutorial-switch" id="tutorial-switch" role="radiogroup" aria-label="Tutorial"></div>
       <!-- v2.7: assembly run timing (unit installation): chip + panel (js/ui/RunControls.js) -->
       <div class="run-ctl" id="run-ctl" hidden>
-        <button class="chip run-chip" id="run-chip" type="button" aria-expanded="false" aria-controls="run-pop"><i class="run-dot" aria-hidden="true"></i><span id="run-chip-text">Run</span></button>
+        <button class="chip run-chip" id="run-chip" type="button" aria-expanded="false" aria-controls="run-pop"><i class="run-dot" aria-hidden="true"></i><span class="sr-only" id="run-chip-text">Assembly timing</span></button>
         <div class="run-pop" id="run-pop" role="dialog" aria-label="Assembly run" hidden></div>
       </div>
       <div class="topbar-actions">
         <a class="btn btn-ghost" id="btn-dashboard" href="dashboard.html" title="Assembly &amp; Performance Dashboard" aria-label="Assembly &amp; Performance Dashboard"><svg><use href="#i-chart"/></svg><span class="hide-md">Dashboard</span></a>
-        <button class="btn btn-ghost" id="btn-gestures" title="Gesture control: right-hand thumbs up / down" aria-expanded="false" aria-controls="gesture-panel"><svg><use href="#i-hand"/></svg><span class="hide-sm">Gestures</span></button>
+        <button class="btn btn-ghost" id="btn-gestures" title="Gesture control: thumbs up / down or ☝ with either hand" aria-expanded="false" aria-controls="gesture-panel"><svg><use href="#i-hand"/></svg><span class="hide-sm">Gestures</span></button>
         <button class="btn btn-ghost icon-only" id="btn-help" title="Help &amp; shortcuts" aria-label="Help"><svg><use href="#i-help"/></svg></button>
         <button class="btn btn-accent btn-ar" id="btn-ar" title="Checking AR support…" data-ar="checking" disabled>
           <svg><use href="#i-ar"/></svg><span id="btn-ar-label">View in AR</span><i class="ar-dot" aria-hidden="true"></i>
@@ -78,6 +78,7 @@
       <section class="viewport" aria-label="3D assembly view">
        <div class="view-area" id="viewport">
         <video class="overlay-video" id="overlay-video" muted playsinline hidden aria-hidden="true"></video>
+        <canvas class="overlay-hands" id="overlay-hands" hidden aria-hidden="true"></canvas>
         <div class="callout-layer" id="callout-layer" aria-hidden="true"></div>
         <div class="overlay-banner" id="overlay-banner" role="status" hidden>
           <span><b>Camera overlay — not AR.</b> The model is drawn over the camera picture; it is not anchored to your surroundings.</span>
@@ -130,7 +131,7 @@
             <h3><svg><use href="#i-hand"/></svg>Gesture control</h3>
             <button class="btn btn-ghost icon-only" id="gp-close" aria-label="Close gesture control"><svg><use href="#i-close"/></svg></button>
           </header>
-          <p class="gp-help"><b>Right hand only:</b> 👍 thumbs up = <b>next step</b> · 👎 thumbs down = <b>previous step</b>. Hold the gesture for about a quarter of a second; return your hand to neutral before the next one.</p>
+          <p class="gp-help"><b>Left or right hand:</b> 👍 thumbs up = <b>next step</b> · 👎 thumbs down = <b>previous step</b> · ☝ index finger up = <b>replay the step animation</b>. Hold the gesture for about a quarter of a second (☝ about half a second); return your hand to neutral before the next one. Works in the camera overlay too.</p>
           <button class="btn btn-accent gp-toggle" id="gp-toggle" aria-pressed="false">Enable gesture control</button>
           <div class="gp-preview" id="gp-preview" hidden><canvas id="gp-canvas"></canvas></div>
           <dl class="gp-status">
@@ -140,9 +141,9 @@
           </dl>
           <div class="gp-meter" id="gp-meter" aria-hidden="true"><div id="gp-meter-fill"></div></div>
           <p class="gp-msg" id="gp-msg" hidden></p>
-          <label class="gp-opt"><input type="checkbox" id="gp-show-preview" checked> Show camera preview</label>
-          <label class="gp-opt"><input type="checkbox" id="gp-swap"> Swap left / right (if your right hand is shown as left)</label>
-          <p class="gp-note">Video is analysed in this browser (MediaPipe) and is never uploaded. The camera turns off when you disable gesture control or start AR.</p>
+          <label class="gp-opt"><input type="checkbox" id="gp-show-preview" checked> Show camera preview and hand tracking</label>
+          <label class="gp-opt"><input type="checkbox" id="gp-swap"> Swap left / right labels (if your right hand is shown as left)</label>
+          <p class="gp-note">Video is analysed in this browser (MediaPipe) and is never uploaded. With the camera overlay on, its picture is used (one camera). The camera turns off when you disable gesture control; gestures pause during WebXR AR, which gives the page no camera picture.</p>
         </section>
         <video id="gesture-video" class="gesture-video" muted playsinline aria-hidden="true"></video>
         <button class="gesture-chip" id="gesture-chip" hidden aria-label="Gesture control status"><svg><use href="#i-hand"/></svg><span id="gesture-chip-text"></span></button>

@@ -1,21 +1,30 @@
 /**
- * Dashboard charts (v2.7) — plain SVG, no library. Marks follow the dataviz rules: bars <= 24 px with a 2 px surface
- * gap between stacked segments and a 4 px rounded data end, 2 px lines, markers >= 8 px with a 2 px surface ring,
- * hairline solid grid, one y axis, text in text inks (never the series colour), a legend for every multi-series
- * chart, tooltips that enhance (every value is also in the data-table twin), labels inserted with textContent.
+ * Dashboard charts (v2.8) — plain SVG, no library. Marks follow the dataviz rules: bars <= 18 px with a 2 px surface
+ * gap between adjacent bars and a 4 px rounded data end anchored to the baseline, 2 px lines, markers >= 8 px with a
+ * 2 px surface ring, hairline solid grid, ONE y axis per plot (two measures = two plots on a shared x axis, never a
+ * dual-axis chart), text in text inks (never the series colour), a legend for every multi-series chart, tooltips that
+ * enhance (every value is also in the data-table twin), labels inserted with textContent.
  *
- * Colour: one validated categorical hue per PHASE (8 slots, dark steps validated on the panel surface #151c24 —
- * scripts/validate_palette.js, all checks pass), the 9th phase in neutral grey; a step's segments / line keep their
- * phase hue in both charts. Steps of one phase are told apart by the gaps, the tooltip, the legend and (trend) the
- * marker shape and end label.
+ * Durations arrive in SECONDS (the canonical unit of analytics.js) and are shown in MINUTES (one decimal); scales
+ * work on minutes = seconds / 60, never on rounded values.
+ *
+ * Colour: the validated categorical order (8 slots, dark steps validated on the panel surface #151c24 —
+ * scripts/validate_palette.js, all checks pass). In STEP DURATION BY UNIT a unit keeps its slot (and colour) while it
+ * is shown: hiding or adding another unit never repaints it. At most 8 units at once (the palette's ceiling).
  */
-export const PHASE_COLOURS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263', '#7f8b99'];
-export const MARKERS = ['circle', 'square', 'diamond', 'triangle'];
+export const UNIT_COLOURS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263'];
+export const MAX_UNITS = UNIT_COLOURS.length;
+export const DUR_COLOUR = '#338ced';      // minutes per unit (single series)
+export const COUNT_COLOUR = '#00a888';    // units completed per day (single series)
+export const TARGET_COLOUR = '#d28e05';   // the overall target cycle time (dashed reference line)
 const SVGNS = 'http://www.w3.org/2000/svg';
 const SURFACE = '#151c24';
 
-export const colourOf = (step) => PHASE_COLOURS[Math.max(0, Math.min(PHASE_COLOURS.length - 1, (step.phase || 1) - 1))];
-export const fmtS = (x) => `${x.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} s`;
+const minNum = (sec) => (sec / 60).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** seconds → "12.5 min" (display only; one decimal). */
+export const fmtMin = (sec) => `${minNum(sec)} min`;
+/** signed seconds → "+3.5 min" / "−1.0 min" / "±0.0 min". */
+export const fmtMinSigned = (sec) => `${sec > 0 ? '+' : sec < 0 ? '−' : '±'}${minNum(Math.abs(sec))} min`;
 
 function el(tag, attrs = {}, parent = null, text = null) {
   const e = document.createElementNS(SVGNS, tag);
@@ -32,6 +41,13 @@ export function ticks(max, n = 4) {
   const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw);
   const out = [];
   for (let v = 0; v <= max + step * 0.999; v += step) out.push(Math.round(v * 1000) / 1000);
+  return out;
+}
+/** Whole-number ticks for counts (units per day): 0 … ≥ max, at most 5 ticks. */
+export function intTicks(max) {
+  const step = max <= 4 ? 1 : Math.ceil(max / 4);
+  const out = [];
+  for (let v = 0; v < max + step; v += step) out.push(v);
   return out;
 }
 const tickText = (v) => v.toLocaleString('en-US', { maximumFractionDigits: 1 });
@@ -63,144 +79,154 @@ export function makeTip(node) {
   };
 }
 
-/**
- * BUILD DURATION BY DATE & TIMESTAMP — one stacked bar per completed run (chronological), one segment per step
- * (bottom = step 1), height = the run's measured seconds of the visible steps. Missing measurements draw nothing.
- */
-export function stackedBars(host, { runs, steps, hidden, selectedId, onSelect, tip, emptyText }) {
-  if (!runs.length) { state(host, emptyText); return; }
-  const vis = steps.filter((s) => !hidden.has(s.step_number));
-  const tot = (r) => vis.reduce((a, s) => a + (r.byStep.get(s.step_number) ?? 0), 0);
-  const max = Math.max(...runs.map(tot), 0);
-  const T = ticks(max);
-  const H = 300, padL = 52, padR = 12, padT = 12, padB = 44, plotH = H - padT - padB;
-  const avail = Math.max(280, host.clientWidth - 24);
-  const slot = Math.max(34, Math.min(64, (avail - padL - padR) / runs.length));
-  const W = Math.max(avail, padL + padR + slot * runs.length);
-  const bw = Math.min(24, slot * 0.62);
-  const y = (v) => padT + plotH - (v / T.at(-1)) * plotH;
-  const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
-    'aria-label': `Stacked bars: build duration in seconds of ${runs.length} completed run(s), one segment per step` });
-  const defs = el('defs', {}, svg);
+/** Bar path with a 4 px rounded data end (top) anchored square on the baseline. */
+function barPath(x, yTop, w, yBase) {
+  const h = yBase - yTop;
+  if (h <= 0.5) return '';
+  const r = Math.min(4, w / 2, h);
+  return `M${x} ${yBase} V${yTop + r} Q${x} ${yTop} ${x + r} ${yTop} H${x + w - r} Q${x + w} ${yTop} ${x + w} ${yTop + r} V${yBase} Z`;
+}
+
+function yAxis(svg, { T, y, padL, x2, title, plotTop, plotH }) {
   const grid = el('g', { class: 'grid' }, svg), axis = el('g', { class: 'axis' }, svg);
   for (const v of T) {
-    el('line', { x1: padL, x2: W - padR, y1: y(v), y2: y(v) }, grid);
+    el('line', { x1: padL, x2, y1: y(v), y2: y(v) }, grid);
     el('text', { x: padL - 8, y: y(v) + 4, 'text-anchor': 'end' }, axis, tickText(v));
   }
-  el('text', { x: 12, y: padT + plotH / 2, transform: `rotate(-90 12 ${padT + plotH / 2})`, 'text-anchor': 'middle' }, axis, 'Total time (s)');
-  const every = Math.max(1, Math.ceil(46 / slot));
-  const selShown = runs.some((r) => r.id === selectedId);          // dim the others only when the selected run is a bar
-  runs.forEach((r, i) => {
-    const cx = padL + slot * (i + 0.5), x0 = cx - bw / 2;
-    const g = el('g', { class: 'bar' + (selShown && r.id !== selectedId ? ' is-dim' : ''), tabindex: 0, role: 'button',
-      'aria-label': `${r.label}, ${r.when}: ${fmtS(tot(r))}. Select this run.`, 'data-run': r.id }, svg);
-    el('rect', { class: 'hit', x: cx - slot / 2 + 1, y: padT, width: slot - 2, height: plotH, fill: 'transparent' }, g);
-    const total = tot(r), top = y(total);
-    const clip = el('clipPath', { id: `bclip-${i}` }, defs);
-    el('rect', { x: x0, y: top, width: bw, height: Math.max(0, y(0) - top) + 4, rx: 4 }, clip);
-    const segs = el('g', { 'clip-path': `url(#bclip-${i})` }, g);
-    let acc = 0; const parts = [];
-    for (const s of vis) {
-      const v = r.byStep.get(s.step_number);
-      if (v === null || v === undefined || v <= 0) continue;
-      const yb = y(acc), yt = y(acc + v), h = yb - yt;
-      const gap = h > 10 ? 1 : h > 4 ? 0.5 : 0;                    // surface gap between segments: 2 px, 1 px when they are thin
-      el('rect', { x: x0, y: yt + gap, width: bw, height: Math.max(0.6, h - 2 * gap), fill: colourOf(s) }, segs);
-      parts.push({ s, v, yt, yb }); acc += v;
-    }
-    if (r.id === selectedId) el('path', { class: 'sel-mark', d: `M${cx - 5} ${H - 4} L${cx + 5} ${H - 4} L${cx} ${H - 10} Z` }, g);
-    if (i % every === 0) {
-      el('text', { x: cx, y: padT + plotH + 15, 'text-anchor': 'middle' }, axis, r.dateShort);
-      el('text', { x: cx, y: padT + plotH + 29, 'text-anchor': 'middle' }, axis, r.time);
-    }
-    const missing = steps.filter((s) => r.byStep.get(s.step_number) === null || r.byStep.get(s.step_number) === undefined).length;
+  const cy = plotTop + plotH / 2;
+  el('text', { x: 12, y: cy, transform: `rotate(-90 12 ${cy})`, 'text-anchor': 'middle' }, axis, title);
+  return axis;
+}
+
+/**
+ * STEP DURATION BY UNIT — grouped bars: one group per workflow step (in workflow order), one bar per shown unit
+ * (completed run, chronological), height = the step's actual minutes in that unit. A missing measurement draws no bar
+ * (the tooltip says so). A short dashed line marks the step target where one is set. Hover a step: every shown unit
+ * at that step; click a bar: select that unit.
+ */
+export function stepUnitBars(host, { units, steps, selectedId, onSelect, tip, emptyText }) {
+  if (!units.length) { state(host, emptyText); return; }
+  if (!steps.length) { state(host, 'No step in this view.'); return; }
+  const n = units.length;
+  const vals = units.flatMap((u) => steps.map((s) => u.byStep.get(s.step_number))).filter((v) => v !== null && v !== undefined);
+  const tg = steps.map((s) => s.target_duration_sec).filter((v) => v !== null && v !== undefined);
+  const T = ticks(Math.max(0, ...vals, ...tg) / 60);
+  const H = 320, padL = 52, padR = 12, padT = 12, padB = 30, plotH = H - padT - padB;
+  const avail = Math.max(280, host.clientWidth - 24);
+  const fitGroup = (avail - padL - padR) / steps.length;
+  let bw = Math.max(4, Math.min(18, (fitGroup - 8) / n - 2));
+  const groupW = Math.max(fitGroup, 8 + n * (bw + 2));
+  bw = Math.min(18, (groupW - 8) / n - 2);
+  const W = Math.max(avail, padL + padR + groupW * steps.length);
+  const y = (sec) => padT + plotH - ((sec / 60) / T.at(-1)) * plotH;
+  const yBase = padT + plotH;
+  const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `Grouped bars: actual minutes per step for ${n} unit(s) over ${steps.length} step(s)` });
+  yAxis(svg, { T, y: (m) => padT + plotH - (m / T.at(-1)) * plotH, padL, x2: W - padR, title: 'Minutes per step', plotTop: padT, plotH });
+  const axis = svg.querySelector('.axis');
+  const every = Math.max(1, Math.ceil(22 / groupW));
+  const cross = el('rect', { class: 'gband', y: padT, height: plotH, width: groupW, x: padL, visibility: 'hidden' }, svg);
+  steps.forEach((s, i) => {
+    const gx = padL + groupW * i, inner = n * (bw + 2) - 2, x0 = gx + (groupW - inner) / 2;
+    const g = el('g', { class: 'sgroup', 'data-step': s.step_number }, svg);
+    units.forEach((u, k) => {
+      const v = u.byStep.get(s.step_number);
+      if (v === null || v === undefined || v <= 0) return;
+      const d = barPath(x0 + k * (bw + 2), y(v), bw, yBase);
+      if (!d) return;
+      const b = el('path', { class: 'ubar' + (u.id === selectedId ? ' is-sel' : ''), d, fill: u.colour, 'data-run': u.id,
+        tabindex: 0, role: 'button', 'aria-label': `${u.label}, step ${s.step_number} ${s.step_name}: ${fmtMin(v)}. Select this unit.` }, g);
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); onSelect(u.id); });
+      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(u.id); } });
+      b.addEventListener('focus', () => { const r = b.getBoundingClientRect(); describe({ clientX: r.right, clientY: r.top + 10 }); });
+      b.addEventListener('blur', () => tip.hide());
+    });
+    const t = s.target_duration_sec;
+    if (t !== null && t !== undefined) el('line', { class: 'tline', x1: x0 - 3, x2: x0 + inner + 3, y1: y(t), y2: y(t), stroke: TARGET_COLOUR }, g);
+    if (i % every === 0) el('text', { x: gx + groupW / 2, y: yBase + 16, 'text-anchor': 'middle' }, axis, String(s.step_number).padStart(2, '0'));
     const describe = (ev) => {
-      const py = ev.clientY - svg.getBoundingClientRect().top;
-      const p = parts.find((q) => py >= q.yt - 1 && py <= q.yb + 1);
-      const rows = [];
-      if (p) rows.push({ value: fmtS(p.v), label: `Step ${p.s.step_number} · ${p.s.step_name}`, colour: colourOf(p.s), kind: 'rect' });
-      rows.push({ value: fmtS(total), label: hidden.size ? 'shown steps' : 'total' });
-      if (missing) rows.push({ value: `${missing}`, label: `step${missing > 1 ? 's' : ''} without a measurement` });
-      tip.show(ev, `${r.label} · ${r.when}`, rows);
+      cross.setAttribute('x', gx); cross.setAttribute('visibility', 'visible');
+      const rows = units.map((u) => {
+        const v = u.byStep.get(s.step_number);
+        return { value: v === null || v === undefined ? 'no measurement' : fmtMin(v), label: u.label, colour: u.colour, kind: 'rect' };
+      });
+      rows.push({ value: t !== null && t !== undefined ? fmtMin(t) : 'not set', label: 'step target' });
+      tip.show(ev, `Step ${s.step_number} · ${s.step_name}`, rows);
     };
+    const hit = el('rect', { class: 'hit', x: gx, y: padT, width: groupW, height: plotH, fill: 'transparent' }, g);
+    g.insertBefore(hit, g.firstChild);
     g.addEventListener('pointermove', describe);
-    g.addEventListener('pointerleave', () => tip.hide());
-    g.addEventListener('focus', () => { const b = g.getBoundingClientRect(); describe({ clientX: b.right, clientY: b.top + 30 }); });
-    g.addEventListener('blur', () => tip.hide());
-    g.addEventListener('click', () => onSelect(r.id));
-    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(r.id); } });
+    g.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip.hide(); });
   });
-  el('line', { class: 'base', x1: padL, x2: W - padR, y1: y(0), y2: y(0) }, svg);
+  el('line', { class: 'base', x1: padL, x2: W - padR, y1: yBase, y2: yBase }, svg);
+  el('text', { class: 'axis-note', x: W - padR, y: H - 4, 'text-anchor': 'end' }, svg, 'Step');
   host.replaceChildren(svg);
 }
 
-function marker(parent, shape, x, y, colour) {
-  const a = { fill: colour, stroke: SURFACE, 'stroke-width': 2 };
-  if (shape === 'square') return el('rect', { x: x - 4, y: y - 4, width: 8, height: 8, rx: 1, ...a }, parent);
-  if (shape === 'diamond') return el('path', { d: `M${x} ${y - 5.5} L${x + 5.5} ${y} L${x} ${y + 5.5} L${x - 5.5} ${y} Z`, ...a }, parent);
-  if (shape === 'triangle') return el('path', { d: `M${x} ${y - 5.5} L${x + 5.5} ${y + 4.5} L${x - 5.5} ${y + 4.5} Z`, ...a }, parent);
-  return el('circle', { cx: x, cy: y, r: 4.5, ...a }, parent);
-}
-
 /**
- * STEP TIME TREND ACROSS RUNS — one 2 px line per selected step over the completed runs (chronological), a
- * dashed horizontal line at its target; no point where a run has no valid measurement (the line breaks there).
- * Crosshair + one tooltip with every selected step at that run.
+ * UNITS DEVELOPED VS TIME PER UNIT — two plots on ONE shared date axis (no dual y axis):
+ *   top     minutes per unit: one dot per completed unit on its completion day, the overall target cycle time as a
+ *           dashed reference line;
+ *   bottom  units completed per day: one bar per day (days without production stay empty at zero).
+ * Hover a day: both plots, every unit of that day; click a dot: select that unit.
  */
-export function trend(host, { runs, steps, selection, tip, emptyText }) {
-  const sel = selection.map((x) => ({ ...x, step: steps.find((s) => s.step_number === x.step_number) })).filter((x) => x.step);
-  if (!runs.length) { state(host, emptyText); return; }
-  if (!sel.length) { state(host, 'Choose a step below to see its time across the runs.'); return; }
-  const vals = sel.flatMap((x) => runs.map((r) => r.byStep.get(x.step_number)).filter((v) => v !== null && v !== undefined));
-  const tg = sel.map((x) => x.step.target_duration_sec).filter((v) => v !== null && v !== undefined);
-  const T = ticks(Math.max(0, ...vals, ...tg));
-  const H = 300, padL = 52, padR = 56, padT = 12, padB = 44, plotH = H - padT - padB;
+export function unitsVsTime(host, { days, target, selectedId, onSelect, tip, emptyText }) {
+  if (!days.some((d) => d.units.length)) { state(host, emptyText); return; }
+  const durs = days.flatMap((d) => d.units.map((u) => u.total_sec));
+  const T1 = ticks(Math.max(0, ...durs, target || 0) / 60);
+  const T2 = intTicks(Math.max(1, ...days.map((d) => d.units.length)));
+  const padL = 52, padR = 74, padT = 12, h1 = 190, gap = 34, h2 = 96, padB = 30;
+  const H = padT + h1 + gap + h2 + padB;
   const avail = Math.max(280, host.clientWidth - 24);
-  const gap = Math.max(36, Math.min(120, (avail - padL - padR) / Math.max(1, runs.length)));
-  const W = Math.max(avail, padL + padR + gap * runs.length);
-  const x = (i) => padL + gap * (i + 0.5), y = (v) => padT + plotH - (v / T.at(-1)) * plotH;
+  const slot = Math.max(14, (avail - padL - padR) / days.length);          // the days fill the width; scroll past ~90 days
+  const W = Math.max(avail, padL + padR + slot * days.length);
+  const x = (i) => padL + slot * (i + 0.5);
+  const y1 = (m) => padT + h1 - (m / T1.at(-1)) * h1;
+  const top2 = padT + h1 + gap, y2 = (c) => top2 + h2 - (c / T2.at(-1)) * h2;
   const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
-    'aria-label': `Lines: seconds per run for ${sel.length} step(s) across ${runs.length} completed run(s); dashed lines are targets` });
-  const grid = el('g', { class: 'grid' }, svg), axis = el('g', { class: 'axis' }, svg);
-  for (const v of T) { el('line', { x1: padL, x2: W - padR, y1: y(v), y2: y(v) }, grid); el('text', { x: padL - 8, y: y(v) + 4, 'text-anchor': 'end' }, axis, tickText(v)); }
-  el('text', { x: 12, y: padT + plotH / 2, transform: `rotate(-90 12 ${padT + plotH / 2})`, 'text-anchor': 'middle' }, axis, 'Step time (s)');
-  const every = Math.max(1, Math.ceil(70 / gap));
-  runs.forEach((r, i) => { if (i % every === 0) el('text', { x: x(i), y: padT + plotH + 16, 'text-anchor': 'middle' }, axis, r.short); });
-  el('line', { class: 'base', x1: padL, x2: W - padR, y1: y(0), y2: y(0) }, svg);
-  const ends = [];
-  for (const s of sel) {
-    const c = colourOf(s.step), t = s.step.target_duration_sec;
-    if (t !== null && t !== undefined) {
-      el('line', { class: 'tline', x1: padL, x2: W - padR, y1: y(t), y2: y(t), stroke: c }, svg);
-    }
-    let d = '', pen = false; const pts = [];
-    runs.forEach((r, i) => {
-      const v = r.byStep.get(s.step_number);
-      if (v === null || v === undefined) { pen = false; return; }
-      d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `; pen = true; pts.push([i, v]);
-    });
-    if (d) el('path', { class: 'sline', d, stroke: c }, svg);
-    for (const [i, v] of pts) marker(svg, MARKERS[s.slot % MARKERS.length], x(i), y(v), c);
-    if (pts.length) ends.push({ y: y(pts.at(-1)[1]), x: x(pts.at(-1)[0]), text: `${s.step_number}` });
+    'aria-label': `Minutes per completed unit and units completed per day over ${days.length} day(s)` });
+  yAxis(svg, { T: T1, y: y1, padL, x2: W - padR, title: 'Minutes per unit', plotTop: padT, plotH: h1 });
+  yAxis(svg, { T: T2, y: y2, padL, x2: W - padR, title: 'Units / day', plotTop: top2, plotH: h2 });
+  const axis = svg.querySelectorAll('.axis')[1];
+  el('line', { class: 'base', x1: padL, x2: W - padR, y1: padT + h1, y2: padT + h1 }, svg);
+  el('line', { class: 'base', x1: padL, x2: W - padR, y1: top2 + h2, y2: top2 + h2 }, svg);
+  const band = el('rect', { class: 'gband', y: padT, height: top2 + h2 - padT, width: slot, x: padL, visibility: 'hidden' }, svg);
+  if (target) {
+    const ty = y1(target / 60);
+    el('line', { class: 'tline', x1: padL, x2: W - padR, y1: ty, y2: ty, stroke: TARGET_COLOUR }, svg);
+    el('text', { class: 'lbl-strong', x: W - padR + 6, y: ty + 4 }, svg, `Target ${minNum(target)}`);
   }
-  // direct end labels only where they do not collide (the legend and the tooltip carry the rest)
-  ends.sort((a, b) => a.y - b.y).forEach((e, k, a) => {
-    if (a.some((o, j) => j !== k && Math.abs(o.y - e.y) < 13)) return;
-    el('text', { class: 'lbl-strong', x: e.x + 9, y: e.y + 4 }, svg, `S${e.text}`);
+  const every = Math.max(1, Math.ceil(44 / slot));
+  const bw = Math.min(18, slot * 0.6);
+  days.forEach((d, i) => {
+    const cx = x(i);
+    if (d.units.length) el('path', { class: 'cbar', d: barPath(cx - bw / 2, y2(d.units.length), bw, top2 + h2), fill: COUNT_COLOUR }, svg);
+    if (i % every === 0) el('text', { x: cx, y: top2 + h2 + 16, 'text-anchor': 'middle' }, axis, d.date.slice(5));
+    const k = d.units.length, spread = Math.min(slot * 0.6, 10 * (k - 1));
+    d.units.forEach((u, j) => {
+      const ux = k > 1 ? cx - spread / 2 + (spread * j) / (k - 1) : cx;
+      const dot = el('circle', { class: 'udot' + (u.id === selectedId ? ' is-sel' : ''), cx: ux, cy: y1(u.total_sec / 60), r: u.id === selectedId ? 6 : 4.5,
+        fill: DUR_COLOUR, stroke: SURFACE, 'stroke-width': 2, tabindex: 0, role: 'button', 'data-run': u.id,
+        'aria-label': `${u.label}, completed ${d.date}: ${fmtMin(u.total_sec)}. Select this unit.` }, svg);
+      dot.addEventListener('click', () => onSelect(u.id));
+      dot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(u.id); } });
+    });
   });
-  const cross = el('line', { class: 'cross', y1: padT, y2: padT + plotH, x1: padL, x2: padL, visibility: 'hidden' }, svg);
-  const hit = el('rect', { x: padL, y: padT, width: W - padL - padR, height: plotH, fill: 'transparent' }, svg);
-  hit.addEventListener('pointermove', (ev) => {
+  // one hover layer for both plots: the day under the pointer (dots stay clickable above it)
+  const hit = el('rect', { x: padL, y: padT, width: W - padL - padR, height: top2 + h2 - padT, fill: 'transparent' }, svg);
+  svg.insertBefore(hit, band.nextSibling);
+  const show = (ev) => {
     const px = ev.clientX - svg.getBoundingClientRect().left;
-    const i = Math.max(0, Math.min(runs.length - 1, Math.round((px - padL) / gap - 0.5)));
-    cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
-    const r = runs[i];
-    tip.show(ev, `${r.label} · ${r.when}`, sel.map((s) => {
-      const v = r.byStep.get(s.step_number), t = s.step.target_duration_sec;
-      return { value: v === null || v === undefined ? 'no measurement' : fmtS(v), colour: colourOf(s.step), kind: 'line',
-        label: `S${s.step_number} ${s.step.step_name}${t !== null && t !== undefined ? ` · target ${fmtS(t)}` : ' · no target'}` };
-    }));
-  });
-  hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); tip.hide(); });
+    const i = Math.max(0, Math.min(days.length - 1, Math.floor((px - padL) / slot)));
+    const d = days[i];
+    band.setAttribute('x', padL + slot * i); band.setAttribute('visibility', 'visible');
+    const rows = [{ value: `${d.units.length}`, label: `unit${d.units.length === 1 ? '' : 's'} completed`, colour: COUNT_COLOUR, kind: 'rect' }];
+    for (const u of d.units) rows.push({ value: fmtMin(u.total_sec), label: u.label, colour: DUR_COLOUR });
+    if (d.units.length > 1) rows.push({ value: fmtMin(d.units.reduce((a, u) => a + u.total_sec, 0) / d.units.length), label: 'average that day' });
+    if (target) rows.push({ value: fmtMin(target), label: 'target cycle time', colour: TARGET_COLOUR, kind: 'line' });
+    tip.show(ev, d.date, rows);
+  };
+  svg.addEventListener('pointermove', show);
+  svg.addEventListener('pointerleave', () => { band.setAttribute('visibility', 'hidden'); tip.hide(); });
   host.replaceChildren(svg);
 }

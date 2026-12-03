@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mist-Fit 550 · Assembly &amp; Performance Dashboard</title>
-  <meta name="description" content="Mist-Fit 550 unit installation: recorded assembly runs, step times against targets, bottlenecks and production history.">
+  <meta name="description" content="Mist-Fit 550 unit installation: recorded assembly runs, step times in minutes against the 3-hour target cycle time, bottlenecks and production history.">
   <meta name="theme-color" content="#10151b">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/icon-192.png">
@@ -69,7 +69,7 @@
       </header>
       <div class="dtable-wrap" id="sum-wrap">
         <table class="dtable" id="sum-table">
-          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Target (s)</th><th scope="col" class="num">Actual (s)</th><th scope="col" class="num">Variance (s)</th><th scope="col">Status</th></tr></thead>
+          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Target (min)</th><th scope="col" class="num">Actual (min)</th><th scope="col" class="num">Variance (min)</th><th scope="col">Status</th></tr></thead>
           <tbody id="sum-body"></tbody>
           <tfoot id="sum-foot"></tfoot>
         </table>
@@ -79,17 +79,17 @@
 
     <section class="dcharts">
       <article class="dpanel" aria-labelledby="bars-title">
-        <header class="dpanel-head"><h2 id="bars-title">Build duration by date &amp; timestamp</h2>
-          <p class="dmeta">Completed runs · seconds per step, stacked · click a bar to select the run</p></header>
+        <header class="dpanel-head"><h2 id="bars-title">Step duration by unit</h2>
+          <p class="dmeta">Completed units · actual minutes per step, one bar per unit · dashed = step target</p></header>
+        <div class="legend legend-top" id="legend-bars" aria-label="Units and steps shown in the chart"></div>
         <div class="chart" id="chart-bars"></div>
-        <div class="legend" id="legend-bars" aria-label="Steps shown in the stacked bars"></div>
         <details class="dtwin"><summary>Data table</summary><div class="dtwin-body" id="twin-bars"></div></details>
       </article>
       <article class="dpanel" aria-labelledby="trend-title">
-        <header class="dpanel-head"><h2 id="trend-title">Step time trend across runs</h2>
-          <p class="dmeta">Completed runs in order · actual seconds per step · dashed = target</p></header>
+        <header class="dpanel-head"><h2 id="trend-title">Units developed vs time per unit</h2>
+          <p class="dmeta" id="trend-meta">Completed units · minutes per unit and units per day</p></header>
+        <div class="legend legend-top" id="legend-trend" aria-label="Key"></div>
         <div class="chart" id="chart-trend"></div>
-        <div class="legend" id="legend-trend" aria-label="Steps shown in the trend"></div>
         <details class="dtwin"><summary>Data table</summary><div class="dtwin-body" id="twin-trend"></div></details>
       </article>
     </section>

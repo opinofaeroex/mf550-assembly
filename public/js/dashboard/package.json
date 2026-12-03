@@ -1,0 +1,4 @@
+{
+  "type": "module",
+  "description": "Browser ES modules, also imported by Node (tests, a backend implementing the assembly API)"
+}

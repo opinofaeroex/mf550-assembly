@@ -1,9 +1,10 @@
 /**
- * Assembly run analytics (v2.7) — pure functions shared by the dashboard, the data service, the tests and (if one
+ * Assembly run analytics (v2.7, v2.8) — pure functions shared by the dashboard, the data service, the tests and (if one
  * is built) a backend: they have no DOM or browser dependency, so a Node server can import this module and return
  * exactly the values the dashboard computes locally.
  *
- * Units and formats: durations in SECONDS (one decimal) in every output; the recorder stores milliseconds.
+ * Units and formats: durations in SECONDS (one decimal) in every output — the canonical unit; the dashboard converts
+ * to minutes for display only (v2.8). The recorder stores milliseconds.
  * Timestamps ISO 8601 (UTC). Dates YYYY-MM-DD in the viewer's time zone (`tz`, IANA name).
  *
  * Definitions (README § Assembly & Performance Dashboard):
@@ -12,15 +13,17 @@
  *                        COMPLETED step (left forward with NEXT, or the final step when the run is completed)
  *   variance_sec         actual_duration_sec − target_duration_sec (completed steps with a target only)
  *   total_duration_sec   Σ actual_duration_sec of the completed steps
- *   total_target_…       Σ target_duration_sec — only when every step has a target (else null: not set)
- *   total_variance_sec   total − target — only when every step is completed AND every step has a target
- *   bottleneck           the completed step with the highest positive variance; ties → the lower step number
+ *   total_target_…       v2.8: the overall target cycle time (targets file `cycle_target_sec`, 3 h = 10 800 s) —
+ *                        authoritative; without it Σ target_duration_sec when every step has a target (else null)
+ *   total_variance_sec   total − total target — only when every step is completed and a total target exists
+ *   bottleneck           v2.8: the completed step with the LONGEST actual duration (not the largest variance);
+ *                        ties → the lower step number; no completed step → insufficient data
  */
 
 export const RUN_SCHEMA = 1;
 export const WORKFLOW = 'unit';
 export const STATUS = Object.freeze({
-  ON_TARGET: 'on_target', BOTTLENECK: 'bottleneck', NO_TARGET: 'no_target', PENDING: 'pending', IN_PROGRESS: 'in_progress',
+  ON_TARGET: 'on_target', OVER_TARGET: 'over_target', BOTTLENECK: 'bottleneck', NO_TARGET: 'no_target', PENDING: 'pending', IN_PROGRESS: 'in_progress',
 });
 
 const r1 = (x) => Math.round(x * 10) / 10;
@@ -32,11 +35,17 @@ export function workflowSteps(stepsJson) {
 }
 
 /**
- * Engineering targets (assets/unit/step-targets.json): { version, workflow, units: "s", targets: { "<step title>": seconds } }.
- * Only positive finite numbers count; titles that are not steps of the workflow are reported, never used.
+ * Engineering targets (assets/unit/step-targets.json): { version, workflow, units: "s", cycle_target_sec, targets:
+ * { "<step title>": seconds } }. Only positive finite numbers count; titles that are not steps of the workflow are
+ * reported, never used. v2.8: cycle_target_sec = the overall target cycle time of the whole assembly (one value).
  */
 export function readTargets(json, steps) {
   const byName = new Map(), unknown = [], invalid = [];
+  let cycle = null;
+  const cv = json ? json.cycle_target_sec : undefined;
+  if (cv !== null && cv !== undefined && cv !== '') {
+    if (typeof cv === 'number' && Number.isFinite(cv) && cv > 0) cycle = r1(cv); else invalid.push('cycle_target_sec');
+  }
   const names = new Set(steps.map((s) => s.step_name));
   const t = (json && json.targets) || {};
   for (const [k, v] of Object.entries(t)) {
@@ -45,7 +54,9 @@ export function readTargets(json, steps) {
     if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) { invalid.push(k); continue; }
     byName.set(k, r1(v));
   }
-  return { byName, set: byName.size, total: steps.length, unknown, invalid, source: (json && json.source) || null };
+  const all = byName.size === steps.length && steps.length > 0;
+  return { byName, set: byName.size, total: steps.length, unknown, invalid, source: (json && json.source) || null,
+    cycle, stepsTotal: all ? r1(sum([...byName.values()])) : null };
 }
 
 /** Local calendar date (YYYY-MM-DD) and time (HH:MM) of an ISO timestamp in time zone tz. */
@@ -82,7 +93,7 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
     const actual = completed ? r1(recordedMs / 1000) : null;
     const variance = actual !== null && target !== null ? r1(actual - target) : null;
     const status = isLive ? STATUS.IN_PROGRESS : !completed ? STATUS.PENDING
-      : target === null ? STATUS.NO_TARGET : variance <= 0 ? STATUS.ON_TARGET : STATUS.BOTTLENECK;
+      : target === null ? STATUS.NO_TARGET : variance <= 0 ? STATUS.ON_TARGET : STATUS.OVER_TARGET;   // bottleneck: below
     return {
       step_number: st.step_number, step_name: st.step_name, phase: st.phase,
       target_duration_sec: target, actual_duration_sec: actual, variance_sec: variance,
@@ -95,8 +106,12 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
   const done = rows.filter((r) => r.actual_duration_sec !== null);
   const withTarget = rows.filter((r) => r.target_duration_sec !== null);
   const total = done.length ? r1(sum(done.map((r) => r.actual_duration_sec))) : null;
-  const totalTarget = withTarget.length === rows.length && rows.length ? r1(sum(rows.map((r) => r.target_duration_sec))) : null;
+  const stepsTarget = withTarget.length === rows.length && rows.length ? r1(sum(rows.map((r) => r.target_duration_sec))) : null;
+  const cycle = targets.cycle ?? null;
+  const totalTarget = cycle !== null ? cycle : stepsTarget;                 // v2.8: the overall cycle target is authoritative
   const allDone = done.length === rows.length && rows.length > 0;
+  const bottleneck = bottleneckOf(rows);
+  if (bottleneck.state === 'step') rows.find((r) => r.step_number === bottleneck.step_number).status = STATUS.BOTTLENECK;
   return {
     id: run.id, workflow: run.workflow, workflow_version: run.workflow_version || null,
     unit_serial_number: run.unit_serial_number || null, status: run.status,
@@ -105,22 +120,35 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
     completed_time: run.status === 'completed' ? localTime(run.completed_at, tz) : null,
     current_step_number: live ? (steps.find((s) => s.step_name === live.step_name) || {}).step_number ?? null : null,
     total_duration_sec: total, total_target_duration_sec: totalTarget,
+    total_target_source: cycle !== null ? 'cycle' : stepsTarget !== null ? 'steps' : null, steps_target_total_sec: stepsTarget,
     total_variance_sec: allDone && totalTarget !== null && total !== null ? r1(total - totalTarget) : null,
     steps_completed: done.length, steps_total: rows.length, targets_set: withTarget.length,
     idle_excluded_sec: r1(sum(rows.map((r) => r.idle_excluded_sec))),
     interrupted_visits: sum(rows.map((r) => r.interrupted_visits)),
-    bottleneck: bottleneckOf(rows),
+    bottleneck,
     steps: rows,
   };
 }
 
-/** { state: 'step', step_number, step_name, variance_sec } | { state: 'none' } (all on target) | { state: 'insufficient' } */
+/**
+ * v2.8: the bottleneck is the completed step that took the LONGEST (actual duration), whatever its target — the step
+ * that consumes the most production time. Pending / in-progress steps and steps without a valid measurement are left
+ * out; ties → the lower step number.
+ * → { state: 'step', step_number, step_name, actual_duration_sec, target_duration_sec, variance_sec, variance_pct }
+ *   | { state: 'insufficient' } (no completed step)
+ */
 export function bottleneckOf(rows) {
-  const judged = rows.filter((r) => r.actual_duration_sec !== null && r.target_duration_sec !== null);
-  if (!judged.length) return { state: 'insufficient' };
   let best = null;
-  for (const r of judged) if (r.variance_sec > 0 && (!best || r.variance_sec > best.variance_sec)) best = r;   // ties: the lower step number (first)
-  return best ? { state: 'step', step_number: best.step_number, step_name: best.step_name, variance_sec: best.variance_sec } : { state: 'none' };
+  for (const r of rows) {
+    const a = r.actual_duration_sec;
+    if (a === null || a === undefined || !Number.isFinite(a) || a < 0) continue;
+    if (!best || a > best.actual_duration_sec) best = r;          // strictly longer: a tie keeps the lower step number
+  }
+  if (!best) return { state: 'insufficient' };
+  const t = best.target_duration_sec ?? null;
+  return { state: 'step', step_number: best.step_number, step_name: best.step_name, actual_duration_sec: best.actual_duration_sec,
+    target_duration_sec: t, variance_sec: t !== null ? r1(best.actual_duration_sec - t) : null,
+    variance_pct: t ? Math.round(((best.actual_duration_sec - t) / t) * 1000) / 10 : null };
 }
 
 /** Unique completed runs whose completion falls on `date` (YYYY-MM-DD) in time zone tz. */
@@ -144,7 +172,7 @@ export function analytics(runs, steps, targets, { tz = 'UTC', recent = 200 } = {
     .sort((a, b) => (b.status === 'in_progress') - (a.status === 'in_progress') || (b.completed_at || b.started_at).localeCompare(a.completed_at || a.started_at))
     .slice(0, recent);
   return {
-    workflow: WORKFLOW, time_zone: tz,
+    workflow: WORKFLOW, time_zone: tz, cycle_target_sec: targets.cycle ?? null,
     steps: steps.map((s) => ({ step_number: s.step_number, step_name: s.step_name, phase: s.phase, phase_title: s.phase_title,
       target_duration_sec: targets.byName.get(s.step_name) ?? null })),
     runs: sums.map((s) => ({

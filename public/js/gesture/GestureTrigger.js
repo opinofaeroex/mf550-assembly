@@ -14,8 +14,14 @@
  *   re-arm    only after the hand returns to neutral (e.none ≥ neutralLevel) for ≥ neutralMs and
  *             cooldownMs has passed: holding a gesture never repeats it
  *
+ * v2.8: three gestures — 'up' (next), 'down' (previous), 'point' (☝ replay the step animation) — on the same rules;
+ * each gesture must lead every other gesture and neutral; `holdMs` can ask a longer hold for one gesture (☝: 0.4 s,
+ * a deliberate pose). One trigger serves BOTH hands (the controller feeds it one observation per frame), so a
+ * gesture shown with two hands at once still fires once.
+ *
  * Pure and clock-agnostic (`t` in ms), so it is unit-tested without a camera.
  */
+export const GESTURES = ['up', 'down', 'point'];
 export const DEFAULT_TRIGGER = {
   tauMs: 110,          // smoothing time constant of the evidence
   fireLevel: 0.6,      // smoothed evidence needed for a gesture
@@ -26,6 +32,7 @@ export const DEFAULT_TRIGGER = {
   neutralMs: 250,      // …for this long
   cooldownMs: 600,     // minimum time between two triggers
   minConfidence: 0.5,  // per-frame confidence below this counts as neutral
+  holdMs: { point: 400 },   // v2.8: per-gesture hold (default minHoldMs)
 };
 
 export class GestureTrigger {
@@ -37,7 +44,7 @@ export class GestureTrigger {
 
   reset() {
     this.state = 'ready';        // 'ready' | 'arming' | 'locked'
-    this.e = { up: 0, down: 0, none: 1 };
+    this.e = { up: 0, down: 0, point: 0, none: 1 };
     this.lastT = null;
     this.candidate = null;
     this.since = 0;
@@ -48,22 +55,22 @@ export class GestureTrigger {
   }
 
   /**
-   * @param {'up'|'down'|'none'|null} obs  gesture of the user's right hand this frame (null: no right hand)
+   * @param {'up'|'down'|'point'|'none'|null} obs  the gesture seen this frame (null: no hand in view)
    * @param {number} t     timestamp in ms
    * @param {number} conf  confidence 0..1 of this observation (default 1)
-   * @returns {{fire: 'up'|'down'|null, state: string, candidate: string|null, progress: number, evidence: object}}
+   * @returns {{fire: 'up'|'down'|'point'|null, state: string, candidate: string|null, progress: number, evidence: object}}
    */
   update(obs, t, conf = 1) {
     const c = this.cfg;
-    let g = obs === 'up' || obs === 'down' ? obs : 'none';
+    let g = GESTURES.includes(obs) ? obs : 'none';
     if (g !== 'none' && conf < c.minConfidence) g = 'none';
     const dt = this.lastT === null ? c.tauMs * 0.7 : Math.max(0, Math.min(500, t - this.lastT));
     this.lastT = t;
     const a = 1 - Math.exp(-dt / c.tauMs);
     const w = g === 'none' ? 1 : Math.min(1, conf);
-    const target = { up: 0, down: 0, none: 1 - (g === 'none' ? 0 : w) };
+    const target = { up: 0, down: 0, point: 0, none: 1 - (g === 'none' ? 0 : w) };
     if (g !== 'none') target[g] = w;
-    for (const k of ['up', 'down', 'none']) this.e[k] += a * (target[k] - this.e[k]);
+    for (const k of [...GESTURES, 'none']) this.e[k] += a * (target[k] - this.e[k]);
     const e = this.e;
 
     if (this.state === 'locked') {
@@ -79,14 +86,15 @@ export class GestureTrigger {
       return this.#out(null, 0);
     }
 
-    const lead = (k) => e[k] - Math.max(e[k === 'up' ? 'down' : 'up'], e.none);
-    const best = e.up >= e.down ? 'up' : 'down';
+    const lead = (k) => e[k] - Math.max(e.none, ...GESTURES.filter((x) => x !== k).map((x) => e[x]));
+    const best = GESTURES.reduce((a, k) => (e[k] > e[a] ? k : a), GESTURES[0]);
+    const hold = (c.holdMs && c.holdMs[best]) || c.minHoldMs;
     const ok = e[best] >= c.fireLevel && lead(best) >= c.margin;
     if (ok) {
       if (this.candidate !== best) { this.candidate = best; this.since = t; this.frames = 0; }
       if (g === best) this.frames++;
       this.state = 'arming';
-      if (t - this.since >= c.minHoldMs && this.frames >= c.minFrames) {
+      if (t - this.since >= hold && this.frames >= c.minFrames) {
         this.state = 'locked';
         this.lockedAt = t;
         this.neutralSince = null;
@@ -94,12 +102,13 @@ export class GestureTrigger {
         this.candidate = null;
         return this.#out(best, 1);
       }
-      return this.#out(null, Math.min(1, (t - this.since) / c.minHoldMs));
+      return this.#out(null, Math.min(1, (t - this.since) / hold));
     }
     // not (or no longer) leading: keep a candidate briefly through a one-frame dip, else drop it
     if (this.candidate && e[this.candidate] < c.fireLevel * 0.75) this.candidate = null;
     this.state = this.candidate ? 'arming' : 'ready';
-    return this.#out(null, this.candidate ? Math.min(1, (t - this.since) / c.minHoldMs) : Math.min(0.5, Math.max(e.up, e.down) / c.fireLevel / 2));
+    const holdC = this.candidate ? (c.holdMs && c.holdMs[this.candidate]) || c.minHoldMs : c.minHoldMs;
+    return this.#out(null, this.candidate ? Math.min(1, (t - this.since) / holdC) : Math.min(0.5, Math.max(...GESTURES.map((k) => e[k])) / c.fireLevel / 2));
   }
 
   #out(fire, progress) {
