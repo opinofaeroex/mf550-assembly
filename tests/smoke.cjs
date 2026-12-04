@@ -184,6 +184,36 @@ function hand(name, { rot = 0, mirror = false } = {}) {
   return { label, score: 0.98, landmarks: lm, world: wl, w: f.w, h: f.h };
 }
 
+/**
+ * v2.9 ✋: a real open hand (right_hands.jpg world landmarks) turned so that its palm faces `target` (world: y down,
+ * z away from the camera), optionally mirrored (= the other hand, label swapped as the tracker would report it) and
+ * turned about the vertical by `roll` degrees. Image landmarks = orthographic view of the turned world pose.
+ */
+function palmHand(name, target, { mirror = false, roll = 0 } = {}) {
+  const f = FIX.find((h) => h.img === name);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  const sub = (a, b) => a.map((x, i) => x - b[i]);
+  let W = [];
+  for (let i = 0; i < 21; i++) W.push([f.wl[i * 3] / 1000, f.wl[i * 3 + 1] / 1000, f.wl[i * 3 + 2] / 1000]);
+  const n = unit(cross(sub(W[5], W[0]), sub(W[17], W[0])));
+  const p = f.label === 'Right' ? n.map((x) => -x) : n;         // the palm side of this hand
+  const u = unit(target), v = cross(p, u), sn = Math.hypot(...v), cs = p[0] * u[0] + p[1] * u[1] + p[2] * u[2];
+  let R = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];                    // Rodrigues: rotation taking p onto u
+  if (sn > 1e-9) {
+    const k = v.map((x) => x / sn), K = [[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]];
+    const K2 = K.map((r) => [0, 1, 2].map((j) => r[0] * K[0][j] + r[1] * K[1][j] + r[2] * K[2][j]));
+    R = R.map((r, i) => r.map((x, j) => x + sn * K[i][j] + (1 - cs) * K2[i][j]));
+  } else if (cs < 0) R = [[1, 0, 0], [0, -1, 0], [0, 0, -1]];
+  W = W.map((w) => [0, 1, 2].map((i) => R[i][0] * w[0] + R[i][1] * w[1] + R[i][2] * w[2]));
+  if (roll) { const a = (roll * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a); W = W.map(([x, y, z]) => [x * c - z * s, y, x * s + z * c]); }
+  let label = f.label;
+  if (mirror) { W = W.map(([x, y, z]) => [-x, y, z]); label = label === 'Right' ? 'Left' : 'Right'; }
+  const asp = f.w / f.h;
+  return { label, score: 0.98, landmarks: W.map(([x, y, z]) => ({ x: 0.5 + (3 * x) / asp, y: 0.5 + 3 * y, z })),
+    world: W.map(([x, y, z]) => ({ x, y, z })), w: f.w, h: f.h };
+}
+
 const waitFor = (page, fn, arg, timeout = 30000) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => true, () => false);
 
 async function testViewer(browser) {
@@ -617,18 +647,34 @@ async function testGestures(browser) {
     'victory': [hand('victory.jpg'), 'none'],
     'open hand': [hand('right_hands.jpg'), 'none'],
     'open hand upside down': [hand('right_hands.jpg', { rot: 180 }), 'none'],
+    // v2.9 ✋ open palm facing up (pause / resume)
+    '✋ open palm up (right)': [palmHand('right_hands.jpg', [0, -1, 0]), 'palm'],
+    '✋ open palm up (left hand)': [palmHand('right_hands.jpg', [0, -1, 0], { mirror: true }), 'palm'],
+    '✋ palm up, hand turned 90° about the vertical': [palmHand('right_hands.jpg', [0, -1, 0], { roll: 90 }), 'palm'],
+    '✋ palm up tilted 30° toward the camera': [palmHand('right_hands.jpg', [0, -0.866, -0.5]), 'palm'],
+    'palm tilted 55° (not up enough)': [palmHand('right_hands.jpg', [0, -0.574, -0.819]), 'none'],
+    'open palm facing the camera (neutral)': [palmHand('right_hands.jpg', [0, 0, -1]), 'none'],
+    'palm down (back of the hand up)': [palmHand('right_hands.jpg', [0, 1, 0]), 'none'],
+    'left palm down': [palmHand('right_hands.jpg', [0, 1, 0], { mirror: true }), 'none'],
+    'fist turned palm up': [palmHand('fist.jpg', [0, -1, 0]), 'none'],
   };
   const cls = await page.evaluate(async (cases) => {
     const { classifyGesture } = await import('./js/gesture/GestureClassifier.js');
     const out = {};
     for (const [k, [h, want]] of Object.entries(cases)) {
-      const r = classifyGesture(h.landmarks, h.world, { aspect: h.w / h.h });
-      out[k] = { got: r.gesture, want, reason: r.reason };
+      const r = classifyGesture(h.landmarks, h.world, { aspect: h.w / h.h, hand: h.label });
+      // without a hand label the ✋ rule cannot tell the palm from the back of the hand: never ✋
+      const blind = classifyGesture(h.landmarks, h.world, { aspect: h.w / h.h });
+      out[k] = { got: r.gesture, want, reason: r.reason, blind: blind.gesture };
     }
     return out;
   }, cases);
   const bad = Object.entries(cls).filter(([, v]) => v.got !== v.want);
   check(bad.length === 0, `classifier on real landmarks: ${Object.keys(cls).length} poses correct ${bad.map(([k, v]) => `${k}: ${v.got} (${v.reason})`).join('; ')}`);
+  const palms = Object.values(cls).filter((v) => v.want === 'palm').length;
+  const blindBad = Object.entries(cls).filter(([, v]) => v.blind === 'palm' || (v.want !== 'palm' && v.blind !== v.want));
+  check(palms === 4 && blindBad.length === 0,
+    `✋ palm up (v2.9): ${palms} palm-up poses (either hand, turned, tilted 30°) recognised; tilted 55°, facing the camera, palm down and a turned fist are not; without a hand label never ✋ ${blindBad.map(([k, v]) => `${k}: ${v.blind}`).join('; ')}`);
 
   const unit = await page.evaluate(async () => {
     const { GestureTrigger } = await import('./js/gesture/GestureTrigger.js');
@@ -658,7 +704,15 @@ async function testGestures(browser) {
     const pfeed = (g, n) => { for (let i = 0; i < n; i++) { pt += 1000 / 15; const r = P.update(g, pt, 1); if (r.fire) pf.push([r.fire, pt]); } };
     pfeed(null, 10); pfeed('point', 4); const shortPoint = pf.length; pfeed('none', 10);
     const p0 = pt; pfeed('point', 30); const heldPoint = pf.length; const pLat = pf.length ? Math.round(pf.at(-1)[1] - p0) : null;
+    // v2.9 ✋ 'palm': a 0.6 s hold (debounce); a 0.4 s palm never fires; a palm held 3 s fires ONCE (no pause → resume
+    // flicker); it fires again only after a neutral pose
+    const Q = new GestureTrigger(); let qt = 0; const qf = [];
+    const qfeed = (g, n) => { for (let i = 0; i < n; i++) { qt += 1000 / 15; const r = Q.update(g, qt, 1); if (r.fire) qf.push([r.fire, qt]); } };
+    qfeed(null, 10); qfeed('palm', 6); const shortPalm = qf.length; qfeed('none', 10);
+    const q0 = qt; qfeed('palm', 45); const heldPalm = qf.length; const qLat = qf.length ? Math.round(qf.at(-1)[1] - q0) : null;
+    qfeed('none', 10); qfeed('palm', 15); const again = qf.length;
     return {
+      palm: shortPalm === 0 && heldPalm === 1 && again === 2 && qf.every((f) => f[0] === 'palm') && qLat >= 600 && qLat <= 870, qLat,
       point: shortPoint === 0 && heldPoint === 1 && pf[0][0] === 'point' && pLat >= 400 && pLat <= 560, pLat,
       ok15: ok(r15), ok8: ok(r8), lat15: r15.latency, lat8: r8.latency, fires: r15.fires + ' | ' + r8.fires,
       hands: [physicalHand('Right'), physicalHand('Right', { inputMirrored: true }), physicalHand('Right', { swap: true }),
@@ -669,6 +723,7 @@ async function testGestures(browser) {
     `trigger (v2.0, smoothed): 1 frame / 0.13 s blips never fire, a 3 s hold fires once after ${unit.lat15} ms at 15 Hz / ${unit.lat8} ms at 8 Hz (v1.x: 333 / 625 ms), opposite gesture ignored until neutral, 1-frame drop-out tolerated, low-confidence frames ignored (${unit.fires})`);
   check(unit.hands === 'Right,Left,Left,Right,Left', `handedness: raw frames = physical hand, mirrored input or swap option invert it (${unit.hands})`);
   check(unit.point, `☝ trigger (v2.8): a 0.25 s point never fires, a held point fires once after ${unit.pLat} ms (deliberate 0.4 s hold)`);
+  check(unit.palm, `✋ trigger (v2.9): a 0.4 s palm never fires, a palm held 3 s fires once after ${unit.qLat} ms (0.6 s hold), again only after a neutral pose`);
 
   // ---- end to end: fake camera (Chromium) + scripted tracker -----------------------
   const set = (h) => page.evaluate((h) => { window.__fakeHands = h; }, h);
@@ -763,13 +818,67 @@ async function testGestures(browser) {
   const rp = await page.evaluate(() => ({ pos: app.seq.pos, n: window.__changes, animating: app.seq.animating }));
   check(rep1 && rep2 && rp.pos === 7 && rp.n === 2 && /ANIMATION REPLAYED/.test(repToast),
     `☝ index finger up, right then left hand → the current step's animation replays twice, the step stays ${rp.pos + 1} ("${repToast}")`);
+  // ✋ open palm facing up (v2.9, either hand) = Pause / Resume button = Space: the step animation stops at the exact
+  // frame, the camera and the narration with it; a palm kept up stays paused (no flicker); after a neutral pose the
+  // palm resumes from the same frame; NEXT ends a pause; the production clock is not touched (animation only)
+  await neutral();
+  const PALM = [palmHand('right_hands.jpg', [0, -1, 0])], LEFT_PALM = [palmHand('right_hands.jpg', [0, -1, 0], { mirror: true })];
+  const snap = () => page.evaluate(() => ({
+    f: Array.from(app.explode.f).reduce((a, b) => a + b, 0), cam: app.viewer.camera.position.toArray().map((x) => +x.toFixed(6)).join(','),
+    paused: app.seq.paused, nar: app.narrator.status, pos: app.seq.pos, label: document.getElementById('nar-play-label').textContent,
+    status: document.getElementById('nar-status') ? document.getElementById('nar-status').textContent : '',
+  }));
+  await page.evaluate(() => {
+    window.__ps = [];
+    app.seq.addEventListener('pausestate', () => window.__ps.push({ paused: app.seq.paused, f: Array.from(app.explode.f).reduce((a, b) => a + b, 0) }));
+    app.seq.speed = 0.2; app.seq.goTo(7);
+  });
+  await waitFor(page, () => app.seq.animating && app.narrator.status === 'speaking', null, 30000);
+  await set(PALM);
+  const paused = await waitFor(page, () => app.seq.paused, null, 30000);
+  const pToast = await page.textContent('#gesture-toast');
+  const a0 = await snap();
+  await frames(25);                                      // palm kept up ~1.7 s: stays paused, nothing moves
+  const a1 = await snap();
+  await neutral();
+  const a2 = await snap();
+  await set(LEFT_PALM);
+  const resumed = await waitFor(page, () => !app.seq.paused, null, 30000);
+  const rToast = await page.textContent('#gesture-toast');
+  const narBack = await waitFor(page, () => app.narrator.status === 'speaking' || app.narrator.status === 'ended', null, 15000);
+  await frames(10);
+  const a3 = await snap();
+  const ps = await page.evaluate(() => window.__ps);
+  check(paused && a0.paused && a1.paused && a1.f === a0.f && a1.cam === a0.cam && a0.nar === 'paused' && a1.nar === 'paused'
+    && a2.paused && /ANIMATION PAUSED/.test(pToast) && a0.label === 'Resume' && a0.pos === 7,
+    `✋ palm up (right hand) during the step 8 animation → paused at that frame: parts, camera and narration hold for 25 frames with the palm kept up and after a neutral pose ("${pToast}", button "${a0.label}")`);
+  check(resumed && narBack && !a3.paused && a3.f !== a1.f && a3.nar !== 'paused' && a3.pos === 7 && /ANIMATION RESUMED/.test(rToast) && /left hand/.test(rToast)
+    && ps.length >= 2 && ps[0].paused && !ps[1].paused && ps[1].f === ps[0].f,
+    `✋ palm up again (left hand) → resumes from the exact paused frame (explode state at resume = at pause), the animation and the narration continue, the step stays 8 ("${rToast}")${process.env.GESTURE_DEBUG ? JSON.stringify({ a1, a3, ps }) : ''}`);
+  await neutral();
+  await page.keyboard.press('Space');
+  const k1 = await snap();
+  await page.click('#nar-play');
+  const k2 = await snap();
+  await page.keyboard.press('Space');
+  await page.click('#btn-next');
+  const k3 = await snap();
+  await page.evaluate(() => { app.seq.speed = 1; app.seq.goTo(7); });
+  check(k1.paused && k1.label === 'Resume' && !k2.paused && k3.pos === 8 && !k3.paused,
+    'Space pauses, the Resume button resumes (same toggle as ✋); NEXT STEP on a paused step goes on to step 9 and plays it');
   await page.check('#gp-swap');
   await neutral();
   await set(LEFT_UP);
   const swapped = await waitFor(page, () => app.seq.pos === 8, null, 30000);
   const swapHand = await page.evaluate(() => app.gestures.status.hand);
+  await neutral();
+  await set(PALM);                                       // ✋ reads the tracker's own label: the swap option changes nothing
+  const swapPalm = await waitFor(page, () => app.seq.paused, null, 30000);
+  await neutral();
+  await set(PALM);
+  const swapPalm2 = await waitFor(page, () => !app.seq.paused, null, 30000);
   await page.uncheck('#gp-swap');
-  check(swapped && swapHand === 'right', '"Swap left / right labels" option: a hand labelled Left is shown as the right hand (both hands work either way)');
+  check(swapped && swapHand === 'right' && swapPalm && swapPalm2, '"Swap left / right labels" option: a hand labelled Left is shown as the right hand (both hands work either way; ✋ pause / resume unaffected)');
   await neutral();
 
   // during an animation, and at the boundaries
@@ -832,17 +941,14 @@ async function testGestures(browser) {
   await p3.page.close();
 }
 
-async function testAR(browser) {
-  console.log('\n[6] WebXR AR flow (IWER emulation)');
+/** A page with an emulated WebXR AR device (IWER: Meta Quest 3 runtime + a synthetic living room). */
+async function iwerPage(browser, { tutorial = 'parts', viewport = { width: 1000, height: 700 }, init = '' } = {}) {
   const nm = (p) => path.join(ROOT, 'node_modules', p);
-  if (!fs.existsSync(nm('iwer')) || !fs.existsSync(nm('@iwer/sem'))) {
-    console.log('  – skipped: run `npm install` to get iwer and @iwer/sem (devDependencies)');
-    return;
-  }
-  const page = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  if (!fs.existsSync(nm('iwer')) || !fs.existsSync(nm('@iwer/sem'))) return null;
+  const page = await browser.newPage({ viewport });
   await page.addInitScript(pinProfile('high'));
-  await page.addInitScript(pinTutorial('parts'));
-  await page.addInitScript(speechMock() + fakeTracker);
+  await page.addInitScript(pinTutorial(tutorial));
+  await page.addInitScript(speechMock() + fakeTracker + init);
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route('**/__iwer/iwer.js', (r) => r.fulfill({ path: nm('iwer/build/iwer.module.js'), contentType: 'text/javascript' }));
@@ -864,6 +970,14 @@ async function testAR(browser) {
   await page.goto(`${BASE}/`);
   await page.waitForFunction(() => window.app && window.app.arCaps, null, { timeout: 120000 });
   await page.evaluate(() => window.semReady);
+  return { page, errors };
+}
+
+async function testAR(browser) {
+  console.log('\n[6] WebXR AR flow (IWER emulation)');
+  const ip = await iwerPage(browser);
+  if (!ip) { console.log('  – skipped: run `npm install` to get iwer and @iwer/sem (devDependencies)'); return; }
+  const { page, errors } = ip;
   const caps = await page.evaluate(() => ({ mode: app.arCaps.mode, state: app.arCaps.state, btn: document.getElementById('btn-ar').dataset.ar, label: document.getElementById('btn-ar-label').textContent }));
   check(caps.mode === 'webxr' && caps.state === 'supported' && caps.btn === 'supported', `AR detected: ${caps.mode}, state ${caps.state}, button "${caps.label}" (green status)`);
   await page.evaluate(() => window.xrDevice.quaternion.set(-0.5, 0, 0, 0.866));
@@ -896,6 +1010,118 @@ async function testAR(browser) {
   check(gBack, 'gesture tracking resumes automatically after the AR session');
   check(errors.length === 0, `no page errors during AR ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
   await page.close();
+}
+
+/** v2.9: every unit-installation step in AR — WebXR (Android, IWER emulation) and AR Quick Look (iPhone / iPad). */
+async function testUnitAR(browser) {
+  console.log('\n[16] unit installation in AR (v2.9): WebXR on Android (IWER emulation) and AR Quick Look on iPhone / iPad');
+  const ip = await iwerPage(browser, { tutorial: 'unit', viewport: { width: 412, height: 860 } });
+  if (!ip) { console.log('  – skipped: run `npm install` to get iwer and @iwer/sem (devDependencies)'); return; }
+  const { page, errors } = ip;
+  await page.waitForFunction(() => document.getElementById('loader').style.display === 'none', null, { timeout: 120000 });
+  await page.evaluate(() => app.seq.goTo(17));
+  await page.evaluate(() => window.xrDevice.quaternion.set(-0.5, 0, 0, 0.866));
+  const caps = await page.evaluate(() => ({ mode: app.arCaps.mode, state: app.arCaps.state }));
+  await page.click('#btn-ar');
+  await waitFor(page, () => app.xr && app.xr.reticle.visible, null, 20000);
+  await page.evaluate(async () => { const c = window.xrDevice.controllers.right; c.updateButtonValue('trigger', 1); await new Promise((r) => setTimeout(r, 300)); c.updateButtonValue('trigger', 0); });
+  await waitFor(page, () => !app.xr.placing, null, 10000);
+  const a0 = await page.evaluate(() => {
+    const $ = (id) => document.getElementById(id), s = app.model.steps[17];
+    return { presenting: app.viewer.renderer.xr.isPresenting, placed: !app.xr.placing && app.viewer.stage.visible, scale: app.viewer.stage.scale.x, cam: app.cameraCtl.mode,
+      badge: $('ar-step-badge').textContent, title: $('ar-step-title').textContent, text: $('ar-step-text').textContent === s.text, body: !$('ar-step-body').hidden,
+      specs: $('ar-step-specs').textContent, plan: $('ar-step-plan').textContent, controls: !$('ar-controls').hidden, replay: !$('ar-replay').disabled };
+  });
+  check(caps.mode === 'webxr' && caps.state === 'supported' && a0.presenting && a0.placed && a0.scale === 1 && a0.cam === 'ar' && a0.badge === 'Step 18 / 40' && a0.title === 'Install the impeller guard'
+    && a0.text && a0.body && /Impeller Guard Sheet Metal Screw/.test(a0.specs) && /Tools: Cordless drill/.test(a0.specs) && a0.plan === 'Planned time 1:15 of the 45:00 cycle' && a0.controls && a0.replay,
+    `WebXR (unit tutorial): step 18 placed on the detected floor at 1:1, the device camera takes over; the AR panel shows "${a0.badge}", the title, the instruction, components / tools and "${a0.plan}"`);
+  const all = await page.evaluate(() => {
+    const bad = [];
+    for (let k = 0; k < app.model.stepCount; k++) {
+      app.seq.goTo(k);
+      if (document.getElementById('ar-step-badge').textContent !== `Step ${k + 1} / ${app.model.stepCount}` || document.getElementById('ar-step-text').textContent !== app.model.steps[k].text
+        || !app.viewer.stage.visible || !app.viewer.renderer.xr.isPresenting) bad.push(k + 1);
+    }
+    return { n: app.model.stepCount, bad };
+  });
+  check(all.n === 40 && all.bad.length === 0, `every step is reachable inside AR: ${all.n} of ${all.n} steps show their own number, instruction and scene without leaving the session ${all.bad.join(',')}`);
+  const a1 = await page.evaluate(async () => {
+    const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    app.seq.goTo(17); await wait(300);
+    $('ar-next').click(); const next = app.seq.pos; await wait(800); const nar = app.narrator.id;
+    $('ar-prev').click(); const prev = app.seq.pos;
+    let changes = 0; const h = () => changes++; app.seq.addEventListener('change', h);
+    $('ar-replay').click(); app.seq.removeEventListener('change', h);
+    await wait(700);
+    $('ar-voice').click();                                                  // the same toggle as Space / the ✋ gesture
+    const p0 = { paused: app.seq.paused, t: app.seq.t, tag: !$('ar-play-state').hidden, label: $('ar-voice').getAttribute('aria-label') };
+    await wait(900);
+    const p1 = app.seq.t;
+    $('ar-voice').click(); await wait(700);
+    const p2 = { paused: app.seq.paused, t: app.seq.t, tag: !$('ar-play-state').hidden };
+    const sc = []; for (let k = 0; k < 3; k++) { $('ar-scale-toggle').click(); sc.push(app.viewer.stage.scale.x); }
+    $('ar-details').click(); const hidden = $('ar-step-body').hidden; $('ar-details').click(); const shown = !$('ar-step-body').hidden;
+    $('ar-reposition').click(); const repl = { placing: app.xr.placing, stage: app.viewer.stage.visible, hint: !$('ar-hint').hidden };
+    return { next, nar, prev, changes, pos: app.seq.pos, p0, p1, p2, sc, hidden, shown, repl };
+  });
+  check(a1.next === 18 && a1.nar === 18 && a1.prev === 17 && a1.changes === 1 && a1.pos === 17, `AR controls: NEXT / PREVIOUS step (narration follows), Replay restarts the step animation in place${process.env.AR_DEBUG ? JSON.stringify(a1) : ''}`);
+  check(a1.p0.paused && a1.p0.tag && /Resume/i.test(a1.p0.label) && a1.p1 === a1.p0.t && !a1.p2.paused && a1.p2.t > a1.p1 && !a1.p2.tag,
+    `AR Pause / Resume: the step animation stops at ${a1.p0.t.toFixed(2)} s (a "Paused" tag in the panel) and goes on from there`);
+  check(a1.sc.join() === '0.5,0.25,1' && a1.hidden && a1.shown && a1.repl.placing && !a1.repl.stage && a1.repl.hint,
+    'placement and scale: 1:1 → 1:2 → 1:4 → 1:1, Reposition hides the model until the floor is tapped again; the instructions panel can be hidden and shown');
+  await page.evaluate(async () => { const c = window.xrDevice.controllers.right; c.updateButtonValue('trigger', 1); await new Promise((r) => setTimeout(r, 300)); c.updateButtonValue('trigger', 0); });
+  await waitFor(page, () => !app.xr.placing, null, 10000);
+  const a2 = await page.evaluate(async () => {
+    const $ = (id) => document.getElementById(id), ov = $('ar-overlay');
+    app.seq.goTo(app.seq.last); const lastNext = $('ar-next').disabled;
+    ov.dispatchEvent(new CustomEvent('ar-tracking-state', { detail: { lost: true } })); const lost = { shown: !$('ar-hint').hidden, text: $('ar-hint').textContent };
+    ov.dispatchEvent(new CustomEvent('ar-tracking-state', { detail: { lost: false } })); const back = $('ar-hint').hidden;
+    $('toast').hidden = true; $('toast').textContent = '';
+    app.xr.session.end();                                                    // ended by the system, not by the user
+    await new Promise((r) => setTimeout(r, 800));
+    return { lastNext, lost, back, inAR: app.inAR, toast: $('toast').hidden ? '' : $('toast').textContent, stage: app.viewer.stage.position.length(), pos: app.seq.pos };
+  });
+  check(a2.lastNext && a2.lost.shown && /Tracking lost/.test(a2.lost.text) && a2.back, `final step: NEXT in AR is disabled (the run is finished outside AR); tracking lost → "${a2.lost.text}", hidden again when tracking returns`);
+  check(!a2.inAR && /ended by the browser or the device/.test(a2.toast) && a2.stage === 0 && a2.pos === 39,
+    `a session ended by the system: back to the 3D viewer at the same step with an explanation ("${a2.toast.slice(0, 60)}…")`);
+  await page.click('#btn-ar');
+  await waitFor(page, () => app.inAR, null, 20000);
+  await page.evaluate(() => { document.getElementById('toast').hidden = true; });
+  await page.evaluate(() => app.xr.end());
+  await waitFor(page, () => !app.inAR, null, 10000);
+  const quiet = await page.evaluate(() => document.getElementById('toast').hidden);
+  check(quiet && errors.length === 0, `Exit AR (the user's choice) ends quietly; no page errors in AR ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
+  await page.close();
+
+  // ---- iPhone / iPad: Safari without WebXR, AR Quick Look supported → one USDZ per position with the step's motion
+  const ios = await browser.newContext({ viewport: { width: 390, height: 844 },
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+  await ios.addInitScript(pinProfile('high')); await ios.addInitScript(pinTutorial('unit'));
+  await ios.addInitScript(speechMock() + `Object.defineProperty(navigator, 'xr', { value: undefined, configurable: true });
+    { const o = DOMTokenList.prototype.supports; DOMTokenList.prototype.supports = function (t) { return t === 'ar' ? true : o.call(this, t); }; }`);
+  const q = await ios.newPage(); const qerr = []; q.on('pageerror', (e) => qerr.push(e.message));
+  await q.goto(`${BASE}/`);
+  await q.waitForFunction(() => window.app && app.arCaps && document.getElementById('loader').style.display === 'none', null, { timeout: 120000 });
+  await q.evaluate(() => app.seq.goTo(17));
+  await q.click('#btn-ar');
+  await q.waitForSelector('#ql-step');
+  const d0 = await q.evaluate(() => ({ mode: app.arCaps.mode, text: document.getElementById('ar-dialog-body').innerText, btn: document.getElementById('ql-step').textContent }));
+  await q.click('#ql-step');
+  await q.waitForFunction(() => /Ready|could not/.test(document.getElementById('ql-status').textContent), null, { timeout: 180000 });
+  const d1 = await q.evaluate(async () => {
+    const b = document.getElementById('ql-step'), url = b.dataset.url;
+    const buf = url ? new Uint8Array(await (await fetch(url)).arrayBuffer()) : new Uint8Array();
+    const txt = new TextDecoder().decode(buf.subarray(0, Math.min(buf.length, 4e6)));
+    const head = txt.slice(txt.indexOf('#usda 1.0'), txt.indexOf('#usda 1.0') + 4000);
+    return { status: document.getElementById('ql-status').textContent, btn: b.textContent, mb: buf.length / 1e6, zip: buf[0] === 0x50 && buf[1] === 0x4b,
+      info: app.quickLook.info, anim: /endTimeCode = [1-9]/.test(head) && /timeCodesPerSecond = 30/.test(head), plane: /planeAnchoring:alignment = "horizontal"/.test(txt) };
+  });
+  check(d0.mode === 'quicklook' && /Prepare step 18/.test(d0.btn) && /real size on your floor/.test(d0.text) && /NEXT STEP/.test(d0.text),
+    'iPhone / iPad (Safari, no WebXR): the AR window offers AR Quick Look for the current step and says how to go on (back in Safari, NEXT STEP)');
+  check(d1.zip && d1.anim && d1.plane && /Open step 18 in AR/.test(d1.btn) && d1.info.samples > 100 && d1.info.animated >= 5 && d1.info.parts >= 5 && d1.info.partsAtCad === d1.info.parts,
+    `USDZ of step 18 generated on the device (${d1.mb.toFixed(1)} MB, floor-anchored): ${d1.info.animated} moving objects sampled ${d1.info.samples}× over ${d1.info.duration} s from the same tracks; all ${d1.info.parts} moving parts end at their CAD pose${process.env.AR_DEBUG ? JSON.stringify({ ...d1, info: d1.info }) : ''}`);
+  check(qerr.length === 0, `no page errors on the simulated iPhone ${qerr.length ? JSON.stringify(qerr.slice(0, 3)) : ''}`);
+  await ios.close();
 }
 
 async function testCamera(browser) {
@@ -1962,8 +2188,8 @@ async function testUnit(browser) {
     const kba = T('Assemble the inlet bellmouth on its mounting plate'), kbi = T('Install the bellmouth plate assembly');
     const bmt = m.steps[kba].tracks.parts.find((tr) => tr.node === id('Impeller Inlet Bellmouth'));
     out.bellmouth = m.node(id('Impeller Inlet Bellmouth')).step === kba && Math.abs(Math.abs(bmt.keys[bmt.keys.length - 1][4]) - 1) < 1e-3 && kbi === kba + 1
-      && /machine screws/.test(m.steps[kba].text) && !/bolt|nut/i.test(m.steps[kba].title + m.steps[kba].text) && m.steps[kbi].checks.every((c) => c.clear)
-      && ['Bellmouth Machine Screw', 'Bellmouth Machine Screw (5)'].every((n) => m.node(id(n)).label === 'Machine Screw')
+      && /sheet metal screws/.test(m.steps[kba].text) && !/bolt|nut/i.test(m.steps[kba].title + m.steps[kba].text) && m.steps[kbi].checks.every((c) => c.clear)
+      && ['Bellmouth Machine Screw', 'Bellmouth Machine Screw (5)'].every((n) => m.node(id(n)).label === 'Sheet Metal Screw')     // v2.9 terminology (CAD node names unchanged)
       && m.steps[kba].tracks.tools.some((t) => t.tool === 'drill') && fxOf(kba, 'spinArrow').length === 6 && !m.steps[kba].nodes.some((i) => /Nut/.test(m.node(i).name));
     // v2.4: the plate assembly is lifted straight up off the table before it is turned over
     const pl = m.steps[kbi].tracks.parts.find((tr) => tr.node === id('Bellmouth Mounting Plate'));
@@ -2006,7 +2232,7 @@ async function testUnit(browser) {
   check(v22.tape && v22.gasketFollows && v22.washerLabel && v22.beadOutside, 'door: rubber gasket tape (4 strips, 1 in × .187 in) first, then the black silicone bead along its inner edge — outside the Door Frame, nozzle clear of it — both following the door; Bonded Sealed Washer naming');
   check(v22.dims && v22.tap && v22.hold, 'decal positions in inches; bracket holes tapped on the worktable before the brackets go on the body; clamp bolt held by the wrench while the drill drives its nut');
   check(v22.gauge && v22.airflow && v22.listen && !v22.hepa && v22.fbf, 'gauge hole tapped, gauge + box cover installed, gauge check (look icon) BEFORE the electrical verification; air path + rotation arrow; listening check (icon); Fibre Bed Filter');
-  check(v22.bellmouth && v22.liftFirst && v22.backLabels && v22.noTableAtEnd, 'bellmouth on its plate with six machine screws (drill + arrows, no nuts); plate assembly lifted straight up off the table before it is turned over; data tag riveted + labels; worktable never in the finished machine');
+  check(v22.bellmouth && v22.liftFirst && v22.backLabels && v22.noTableAtEnd, 'bellmouth on its plate with six sheet metal screws (v2.9 terminology; drill + arrows, no nuts); plate assembly lifted straight up off the table before it is turned over; data tag riveted + labels; worktable never in the finished machine');
 
   // v2.4 workflow rules: lateral L-connector view, outward marks, pin numbers at the drawing's terminals, notation, automatic restart
   const v24 = await page.evaluate(async () => {
@@ -2198,7 +2424,7 @@ async function testUnit(browser) {
     out.guard = gs.length === 4 && gs.every((n) => m.node(id(n)).step === k18) && dr.length === 1 && dr[0].bit === 'placeholder-hex'
       && scrTr.every((tr) => tr.keys.find((k) => Math.hypot(k[1], k[2], k[3]) < 0.02)[0] >= guardDone - 1e-6)
       && fxOf(k18, 'spinArrow').length === 4 && s18.checks.filter((c) => /^drill on Impeller Guard Machine Screw/.test(c.what)).length === 4
-      && s18.checks.every((c) => c.clear) && /four machine screws/.test(s18.action) && !s18.flags.some((f) => /no fasteners on the impeller guard/.test(f));
+      && s18.checks.every((c) => c.clear) && /four sheet metal screws/.test(s18.action) && !s18.flags.some((f) => /no fasteners on the impeller guard/.test(f));
     // 3 electrical verification: the step label is anchored on screen (no leader to the spinning impeller)
     const kv = T('Electrical system verification');
     seq.goTo(kv); seq.speed = 0;
@@ -2228,11 +2454,47 @@ async function testUnit(browser) {
   });
   check(v26.orbit && v26.orbitRuntime, 'v2.6 step 1: inspection orbit — the camera glides round the four faces (90° each); the bends and rivets of the face in view light up in orange (all 38 rivets once), the body itself stays plain');
   check(v26.voice1, 'v2.6 step 1: each face\'s sentence starts as the camera arrives (recording cues ±0.06 s) and the camera stays until it has been spoken');
-  check(v26.guard, 'v2.6 step 18: impeller guard positioned and aligned first, then four machine screws at its corner holes, each tightened with the drill (bit, rotation arrow), collision-free');
+  check(v26.guard, 'v2.6 step 18: impeller guard positioned and aligned first, then four sheet metal screws (v2.9 terminology) at its corner holes, each tightened with the drill (bit, rotation arrow), collision-free');
   check(v26.label, 'v2.6 electrical verification: the step label stays anchored on screen while the impeller spins (no leader to the moving parts)');
   check(v26.labels, 'v2.6 step 17: each connector label stays in view until its sentence (what the label says) has been spoken; voice on cue');
   check(v26.view16, 'v2.6 step 16: terminals 4, 5 and 6 are wired in one steady reference view (perspectiveElectricalConnector), their numbers facing it');
   check(v26.actions, 'v2.6 step list: a short call to action under every step title (imperative, one line, unique)');
+
+  // v2.9: terminology (sheet metal screws; #8-32 UNC; 1/4 in NPT), the step card's planned time, smaller type, collapse
+  const v29 = await page.evaluate(async () => {
+    const m = app.model, S = (n) => m.steps[n - 1], txt = (n) => JSON.stringify([S(n).text, S(n).speech, S(n).action, S(n).hardware, S(n).tools]);
+    const out = {};
+    out.sms = [18, 19, 21].every((n) => /sheet metal screw/i.test(S(n).text) && /sheet metal screw/i.test(S(n).speech || S(n).text) && !/machine screw/i.test(S(n).text + ' ' + (S(n).speech || ''))
+      && (S(n).hardware || []).filter((h) => /screw/i.test(h.name)).every((h) => /Sheet Metal Screw/.test(h.name) && /sheet metal screw/i.test(h.type)));
+    out.unc = /#8-32 UNC/.test(S(29).text) && /#8-32 UNC/.test(S(29).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(29));
+    out.npt = /1\/4 in NPT/.test(S(33).text) && /1\/4 in NPT/.test(S(33).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(33));
+    app.seq.goTo(16); await new Promise((r) => setTimeout(r, 300));
+    const card = document.getElementById('step-card'), cs = (id) => parseFloat(getComputedStyle(document.getElementById(id)).fontSize);
+    out.target = document.getElementById('step-target').textContent;
+    out.fonts = { title: cs('step-title'), desc: cs('step-desc') };
+    const w0 = card.getBoundingClientRect().width, h0 = card.getBoundingClientRect().height;
+    document.getElementById('step-card-toggle').click();
+    for (let k = 0; k < 40 && card.getBoundingClientRect().height > 130; k++) await new Promise((r) => setTimeout(r, 100));   // the .28 s collapse transition (slow software rendering)
+    const r1 = card.getBoundingClientRect();
+    out.collapsed = { cls: card.classList.contains('is-collapsed'), w: Math.round(r1.width), h: Math.round(r1.height), w0: Math.round(w0), h0: Math.round(h0),
+      aria: document.getElementById('step-card-toggle').getAttribute('aria-expanded'), inert: document.getElementById('step-card-body').inert,
+      play: getComputedStyle(document.getElementById('nar-play')).display !== 'none' && document.getElementById('nar-play').getBoundingClientRect().height > 0,
+      mini: document.getElementById('step-mini').textContent, stored: localStorage.getItem('mf550.stepcard.collapsed'), insets: { ...app.viewer.insets } };
+    app.seq.goTo(17); await new Promise((r) => setTimeout(r, 200));
+    out.miniNext = document.getElementById('step-mini').textContent === m.steps[17].title && card.classList.contains('is-collapsed');
+    document.getElementById('step-card-toggle').click();
+    for (let k = 0; k < 40 && card.getBoundingClientRect().height <= 200; k++) await new Promise((r) => setTimeout(r, 100));
+    out.expanded = !card.classList.contains('is-collapsed') && Math.round(card.getBoundingClientRect().height) > 200 && !document.getElementById('step-card-body').inert
+      && localStorage.getItem('mf550.stepcard.collapsed') === 'false';
+    return out;
+  });
+  check(v29.sms && v29.unc && v29.npt, 'v2.9 terminology: steps 18, 19, 21 say sheet metal screws (text, narration, hardware, no machine screws); step 29 #8-32 UNC and step 33 1/4 in NPT in the text and the tap label');
+  check(/^Planned time 2:00 · plan \d+:\d{2} → \d+:\d{2} of the 45:00 cycle$/.test(v29.target) && v29.fonts.title <= 15 && v29.fonts.desc <= 12.5,
+    `v2.9 step card: "${v29.target}"; smaller type (title ${v29.fonts.title} px, text ${v29.fonts.desc} px)`);
+  const vc = v29.collapsed;
+  check(vc.cls && vc.aria === 'false' && vc.inert && vc.play && vc.w <= 340 && vc.h < 130 && vc.h < vc.h0 / 2 && vc.mini === 'Fit the connector hood over the insert' && vc.stored === 'true'
+    && vc.insets.left === 0 && vc.insets.top > 0 && v29.miniNext && v29.expanded,
+    `v2.9 collapse: ${vc.w0}×${vc.h0} → ${vc.w}×${vc.h} px (step number + title + voice / pause controls stay; hidden text inert; the 3D view gets the full width), remembered, follows the steps, expands again`);
 
   // v2.4: natural recorded voice in the unit tutorial
   await page.evaluate(() => app.seq.goTo(app.seq.first));
@@ -2258,7 +2520,7 @@ async function startMockApi() {
   const steps = A.workflowSteps(stepsJson), targets = A.readTargets({ targets: {} }, steps);
   const runs = new Map(), log = [];
   const srv = http.createServer((req, res) => {
-    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Accept' };
+    const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type, Accept' };
     const send = (code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', ...cors }); res.end(body === undefined ? '' : JSON.stringify(body)); };
     const u = new URL(req.url, 'http://x'); log.push(`${req.method} ${u.pathname}`);
     if (req.method === 'OPTIONS') return send(204);
@@ -2266,6 +2528,10 @@ async function startMockApi() {
     let m = u.pathname.match(/^\/api\/assemblies\/([^/]+)\/summary$/);
     if (req.method === 'GET' && m) { const r = runs.get(decodeURIComponent(m[1])); return r ? send(200, A.summarize(r, steps, targets, { tz: 'UTC' })) : send(404, { error: 'not found' }); }
     m = u.pathname.match(/^\/api\/assemblies\/([^/]+)$/);
+    if (req.method === 'DELETE' && m) {                                   // v2.9: delete one stored unit
+      if (api.failDelete) { api.failDelete = false; return send(503, { error: 'unavailable' }); }
+      return runs.delete(decodeURIComponent(m[1])) ? send(200, { deleted: decodeURIComponent(m[1]) }) : send(404, { error: 'not found' });
+    }
     if (req.method === 'PUT' && m) {
       let b = ''; req.on('data', (c) => { b += c; });
       req.on('end', () => { try { const r = JSON.parse(b); if (r.id !== decodeURIComponent(m[1]) || !A.validRun(r)) return send(400, { error: 'invalid run' }); runs.set(r.id, r); send(200, { id: r.id }); } catch { send(400, { error: 'bad json' }); } });
@@ -2274,7 +2540,8 @@ async function startMockApi() {
     send(404, { error: 'unknown endpoint' });
   });
   await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-  return { url: `http://127.0.0.1:${srv.address().port}`, runs, log, close: () => srv.close() };
+  const api = { url: `http://127.0.0.1:${srv.address().port}`, runs, log, failDelete: false, close: () => srv.close() };
+  return api;
 }
 
 async function testDashboard(browser) {
@@ -2352,6 +2619,22 @@ async function testDashboard(browser) {
   await page.click('#run-pop [data-act="next-unit"]');
   const nu = await page.evaluate(() => ({ pos: app.seq.pos, active: app.runs.active, id: app.runs.run && app.runs.run.id, dot: document.getElementById('run-ctl').dataset.state }));
   check(nu.pos === 0 && nu.active && nu.id && nu.id !== r1.id && nu.dot === 'active', 'Start next unit → step 1: a new run with a new id starts (green dot); the completed record stays in the history');
+  // v2.9: Pause (Space / button / ✋) stops the step animation and its camera at the exact frame; the production clock
+  // of the run keeps running (animation-only pause)
+  const pz = await page.evaluate(async (advSrc) => {
+    const adv = eval(advSrc), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const cam = () => app.viewer.camera.position.toArray().map((x) => +x.toFixed(6)).join(',');
+    app.seq.speed = 0.3; app.seq.replay(); await wait(500);
+    const a = app.togglePlayback('key');
+    const t0 = app.seq.t, c0 = cam(), m0 = app.runs.stats().active_ms;
+    await wait(900); adv(20);
+    const t1 = app.seq.t, c1 = cam(), m1 = app.runs.stats().active_ms, play = app.state.get('playback');
+    const b = app.togglePlayback('key'); await wait(700);
+    const t2 = app.seq.t; app.seq.speed = 1;
+    return { a, b, t0, t1, t2, c0, c1, m0, m1, play, pos: app.seq.pos };
+  }, adv);
+  check(pz.a === 'pause' && pz.b === 'resume' && pz.t1 === pz.t0 && pz.c1 === pz.c0 && pz.play === 'paused' && pz.t2 > pz.t1 && pz.pos === 0 && pz.m1 - pz.m0 >= 19000,
+    `unit tutorial pause: step clock ${pz.t0.toFixed(2)} s and camera frozen while paused, resume continues (${pz.t2.toFixed(2)} s); the run's production time kept counting (+${Math.round((pz.m1 - pz.m0) / 1000)} s)`);
   // abandoned run (the run panel's Abandon run, with its confirmation)
   await page.evaluate((advSrc) => { const adv = eval(advSrc); adv(12); app.next(); }, adv);
   await page.click('#run-chip'); await page.click('#run-pop [data-act="abandon"]'); await page.click('#run-pop [data-act="abandon"]');
@@ -2378,7 +2661,7 @@ async function testDashboard(browser) {
   const steps = await page.evaluate(() => app.model.steps.map((s) => s.title));
   const dash = await ctx.newPage(); const derr = []; dash.on('pageerror', (e) => derr.push(e.message));
   await dash.route('**/step-targets.json', (route) => route.fulfill({ contentType: 'application/json',     // test step targets (not shipped)
-    body: JSON.stringify({ version: 2, workflow: 'unit', cycle_target_sec: 10800, targets: Object.fromEntries(steps.map((t, i) => [t, i === 3 ? 100 : 6])) }) }));
+    body: JSON.stringify({ version: 3, workflow: 'unit', cycle_target_sec: 2700, targets: Object.fromEntries(steps.map((t, i) => [t, i === 3 ? 100 : 6])) }) }));
   await dash.goto(`${BASE}/dashboard.html`);
   await waitFor(dash, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
   const d1 = await dash.evaluate(() => {
@@ -2390,7 +2673,9 @@ async function testDashboard(browser) {
       build: kv('kpi-build'), target: kv('kpi-target'), targetSub: ks('kpi-target'), bott: kv('kpi-bottleneck'), bottSub: ks('kpi-bottleneck'), units: kv('kpi-units'),
       head: document.querySelector('#sum-table thead').textContent, bars: document.querySelectorAll('#chart-bars .ubar').length, groups: document.querySelectorAll('#chart-bars .sgroup').length,
       dots: document.querySelectorAll('#chart-trend .udot').length, cbars: document.querySelectorAll('#chart-trend .cbar').length, tline: document.querySelectorAll('#chart-trend .tline').length,
-      titles: [...document.querySelectorAll('.dcharts h2')].map((h) => h.textContent), dfoot: document.getElementById('dfoot').textContent, source: document.getElementById('src-chip').textContent };
+      titles: [...document.querySelectorAll('.dcharts h2')].map((h) => h.textContent), dfoot: document.getElementById('dfoot').textContent, source: document.getElementById('src-chip').textContent,
+      plan: [...document.querySelectorAll('#plan-stats .pstat')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pseg: document.querySelectorAll('#plan-line .pseg').length,
+      aseg: document.querySelectorAll('#plan-line .aseg').length, ptitle: document.getElementById('plan-title').textContent, pline: document.querySelectorAll('#plan-line .tline').length };
   });
   const builtToday = await dash.evaluate(async () => {                                   // expected count from the stored records
     const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
@@ -2406,12 +2691,15 @@ async function testDashboard(browser) {
     const done = run.steps.filter((x) => x.completed_at).sort((a, b) => b.active_ms - a.active_ms || a.step_number - b.step_number);
     return done.length ? done[0].step_number : null;
   });
-  check(/^\d[\d,]*\.\d min/.test(d1.build) && d1.target === '180.0 min' && /Overall assembly target \(3 h\)/.test(d1.targetSub) && /step targets add up to 5\.6 min/.test(d1.targetSub)
-    && d1.bott.startsWith(`Step ${bottExpected}: `) && /min actual, the longest step/.test(d1.bottSub) && d1.units === `${builtToday} Built` && builtToday >= 1 && /Target \(min\).*Actual \(min\).*Variance \(min\)/.test(d1.head),
-    `KPIs in minutes: last build ${d1.build}, target ${d1.target} (3 h, authoritative over Σ step targets 5.6 min), bottleneck = the longest step "${d1.bott.slice(0, 40)}" (${d1.bottSub.slice(0, 40)}), units ${d1.units}`);
+  check(/^\d+:\d{2}/.test(d1.build) && d1.target === '45:00' && /Overall assembly target per unit \(45 min\)/.test(d1.targetSub) && /planned step times add up to 5:34/.test(d1.targetSub)
+    && d1.bott.startsWith(`Step ${bottExpected}: `) && /actual, the longest step/.test(d1.bottSub) && d1.units === `${builtToday} Built` && builtToday >= 1 && /Planned \(m:ss\).*Actual \(m:ss\).*Variance \(m:ss\)/.test(d1.head),
+    `KPIs in minutes:seconds (v2.9): last build ${d1.build}, target ${d1.target} (45 min, authoritative over Σ planned step times 5:34), bottleneck = the longest step "${d1.bott.slice(0, 40)}" (${d1.bottSub.slice(0, 40)}), units ${d1.units}`);
+  check(d1.ptitle === 'Cycle plan vs actual' && d1.plan.length === 5 && /^PLANNED CYCLE 45:00/i.test(d1.plan[0]) && /^ACTUAL ELAPSED \d+:\d{2}/i.test(d1.plan[1]) && /^REMAINING \d+:\d{2}/i.test(d1.plan[2])
+    && /^SCHEDULE (COMPLETED WITHIN TARGET|COMPLETED OVER TARGET)/i.test(d1.plan[3]) && /^PROGRESS 40 \/ 40 steps/i.test(d1.plan[4]) && d1.pseg === 40 && d1.aseg === 40 && d1.pline === 1,
+    `CYCLE PLAN VS ACTUAL (v2.9): ${d1.plan.join(' · ')}; timeline ${d1.pseg} planned + ${d1.aseg} actual segments, dashed cycle target`);
   check(d1.titles.join('|') === 'Step duration by unit|Units developed vs time per unit' && d1.groups === 40 && d1.bars >= 41 && d1.dots === 2 && d1.cbars >= 1 && d1.tline >= 1,
-    `charts: STEP DURATION BY UNIT (${d1.groups} step groups, ${d1.bars} unit bars) and UNITS DEVELOPED VS TIME PER UNIT (${d1.dots} unit dots, ${d1.cbars} day bar(s), dashed 180 min target)`);
-  check(!/Targets:|Step time:|step-targets\.json|idle over/.test(d1.dfoot) && /Version: 2\.8\.0/.test(d1.dfoot), `footer without technical details: "${d1.dfoot.trim()}"`);
+    `charts: STEP DURATION BY UNIT (${d1.groups} step groups, ${d1.bars} unit bars) and UNITS DEVELOPED VS TIME PER UNIT (${d1.dots} unit dots, ${d1.cbars} day bar(s), dashed 45:00 target)`);
+  check(!/Targets:|Step time:|step-targets\.json|idle over/.test(d1.dfoot) && /Version: 2\.9\.0/.test(d1.dfoot), `footer without technical details: "${d1.dfoot.trim()}"`);
   // bar click -> selected unit synchronised (selector, table, KPIs); unit legend toggles; step view (phase)
   const other = await dash.evaluate(() => { const sel = document.getElementById('sel-unit').value;
     const b = [...document.querySelectorAll('#chart-bars .ubar')].find((x) => x.dataset.run !== sel); return b ? b.dataset.run : null; });
@@ -2430,6 +2718,56 @@ async function testDashboard(browser) {
   check(d2.sel && d2.url && d2.marked, 'clicking a unit\'s bar selects that unit by id: selector, summary table and KPIs follow; its bars are outlined');
   check(k0.units === 2 && k1.units === 1 && k1.bars < k0.bars && k1.colour === k0.colour && k2.groups === phase1 && k2.groups < 40,
     `legend: a unit can be hidden (${k0.bars} → ${k1.bars} bars, the other keeps its colour); the step view shows one phase (${k2.groups} steps) — every step stays reachable`);
+  // v2.9: delete ONE stored unit (the selected one) after a confirmation; an in-progress run stops in the assembly view
+  await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(0, { animate: false }); app.runs.setSerial('TEST-0003'); adv(10); app.runs.input(); app.runs.flush(); }, adv);
+  const liveId = await page.evaluate(() => app.runs.run.id);
+  await dash.reload();
+  await waitFor(dash, (id) => document.getElementById('dash').getAttribute('aria-busy') === 'false' && [...document.getElementById('sel-unit').options].some((o) => o.value === id), liveId, 30000);
+  await dash.selectOption('#sel-unit', liveId);
+  await waitFor(dash, (id) => document.getElementById('sum-meta').textContent.includes(id), liveId, 10000);
+  const all = () => dash.evaluate(async () => (await new (await import('./js/runs/RunStore.js')).RunStore().all()).map((r) => r.id).sort().join());
+  const before = await all();
+  const dlgOpen = () => dash.evaluate(() => document.getElementById('del-dialog').open);
+  await dash.click('#btn-delete');
+  const dl1 = await dash.evaluate(() => ({ open: document.getElementById('del-dialog').open, unit: document.getElementById('del-unit').textContent, text: document.getElementById('del-text').textContent,
+    focus: document.activeElement && document.activeElement.id, modal: document.getElementById('del-dialog').matches(':modal') }));
+  await dash.click('#del-cancel');
+  const afterCancel = { open: await dlgOpen(), all: await all() };
+  await dash.click('#btn-delete'); await dash.keyboard.press('Escape');
+  const afterEsc = { open: await dlgOpen(), all: await all() };
+  check(dl1.open && dl1.modal && /TEST-0003/.test(dl1.unit) && /In progress/.test(dl1.unit) && /cannot be undone/.test(dl1.text) && /Only this unit/.test(dl1.text) && /timing in the assembly view stops/.test(dl1.text)
+    && dl1.focus === 'del-cancel' && !afterCancel.open && afterCancel.all === before && !afterEsc.open && afterEsc.all === before,
+    `Delete unit (v2.9): a modal confirmation names the selected unit ("${dl1.unit.slice(0, 40)}…"), says it cannot be undone and that only this unit goes; Cancel has the focus; Cancel / Escape delete nothing`);
+  await dash.click('#btn-delete');
+  await dash.evaluate(() => { const b = document.getElementById('del-confirm'); b.click(); b.click(); });          // double click: one deletion
+  await waitFor(dash, (id) => !document.getElementById('del-dialog').open && ![...document.getElementById('sel-unit').options].some((o) => o.value === id), liveId, 30000);
+  const appStopped = await waitFor(page, () => !app.runs.active, null, 10000);
+  await page.evaluate((advSrc) => { const adv = eval(advSrc); adv(12); app.runs.input(); app.runs.flush(); }, adv);   // the assembly view keeps running: nothing comes back
+  await new Promise((r) => setTimeout(r, 500));
+  const del1 = await dash.evaluate(async (id) => ({ gone: !(await new (await import('./js/runs/RunStore.js')).RunStore().get(id)), opts: document.getElementById('sel-unit').options.length,
+    flash: document.getElementById('dstatus').textContent, units: document.querySelector('#kpi-units [data-v]').textContent }), liveId);
+  const remaining1 = await all();
+  check(del1.gone && remaining1 === before.split(',').filter((x) => x !== liveId).join() && del1.opts === 2 && /TEST-0003 deleted/.test(del1.flash) && appStopped && del1.units === `${builtToday} Built`,
+    `confirmed: only the selected in-progress unit is deleted (${before.split(',').length} → ${remaining1.split(',').length} records, the others untouched), selector refreshed, "${del1.flash}"; the assembly view stopped timing it and nothing of it was saved again`);
+  // a completed unit: the counts and the charts follow
+  const t2 = await dash.evaluate(() => [...document.getElementById('sel-unit').options].find((o) => /TEST-0002/.test(o.textContent)).value);
+  await dash.selectOption('#sel-unit', t2);
+  await waitFor(dash, (id) => document.getElementById('sum-meta').textContent.includes(id), t2, 10000);
+  // failure: the store refuses → message, nothing removed, the dialog stays open for a retry
+  await dash.evaluate(() => { window.__del = IDBObjectStore.prototype.delete; IDBObjectStore.prototype.delete = function () { throw new DOMException('test failure', 'UnknownError'); }; });
+  await dash.click('#btn-delete'); await dash.click('#del-confirm');
+  await waitFor(dash, () => !document.getElementById('del-err').hidden, null, 10000);
+  const fail = await dash.evaluate(() => ({ err: document.getElementById('del-err').textContent, open: document.getElementById('del-dialog').open, en: !document.getElementById('del-confirm').disabled }));
+  const afterFail = await all();
+  await dash.evaluate(() => { IDBObjectStore.prototype.delete = window.__del; });
+  await dash.click('#del-confirm');
+  await waitFor(dash, (id) => !document.getElementById('del-dialog').open && ![...document.getElementById('sel-unit').options].some((o) => o.value === id), t2, 30000);
+  const del2 = await dash.evaluate(() => ({ opts: [...document.getElementById('sel-unit').options].map((o) => o.textContent), units: document.querySelector('#kpi-units [data-v]').textContent,
+    dots: document.querySelectorAll('#chart-trend .udot').length, bars: new Set([...document.querySelectorAll('#chart-bars .ubar')].map((b) => b.dataset.run)).size }));
+  check(/could not be deleted.*Nothing was removed/.test(fail.err) && fail.open && fail.en && afterFail === remaining1,
+    `a failed deletion removes nothing and says so in the dialog ("${fail.err.slice(0, 70)}…"); Delete unit can be tried again`);
+  check(del2.opts.length === 1 && !/TEST-0002/.test(del2.opts.join()) && del2.units === `${builtToday - 1} Built` && del2.dots === 1 && del2.bars === 1,
+    `deleting a completed unit (TEST-0002): units ${builtToday} → ${del2.units}, history chart ${del2.dots} unit dot, step chart ${del2.bars} unit; one unit left in the selector`);
   check(errors.length === 0 && derr.length === 0, `no page errors in the app or the dashboard ${JSON.stringify(errors.concat(derr)).slice(0, 200)}`);
   await ctx.close();
 
@@ -2440,9 +2778,11 @@ async function testDashboard(browser) {
   const em = await e1.evaluate(() => ({ banner: document.getElementById('banner').textContent, build: document.querySelector('#kpi-build [data-v]').textContent,
     target: document.querySelector('#kpi-target [data-v]').textContent, units: document.querySelector('#kpi-units [data-v]').textContent,
     table: document.getElementById('sum-table').hidden, bars: document.querySelectorAll('#chart-bars .ubar').length, chart: document.getElementById('chart-bars').textContent,
-    bott: document.querySelector('#kpi-bottleneck [data-v]').textContent }));
-  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '180.0 min' && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart),
-    'empty state: no runs recorded → clear message, no figures invented (build "—", target 180.0 min from the shipped targets file, no step targets), no bars');
+    bott: document.querySelector('#kpi-bottleneck [data-v]').textContent, tsub: document.querySelector('#kpi-target [data-s]').textContent,
+    plan: [...document.querySelectorAll('#plan-stats .pstat')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pseg: document.querySelectorAll('#plan-line .pseg').length, aseg: document.querySelectorAll('#plan-line .aseg').length }));
+  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '45:00' && /40 planned step times add up to 45:00/.test(em.tsub) && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart)
+    && /^PLANNED CYCLE 45:00/i.test(em.plan[0]) && /^ACTUAL ELAPSED —/i.test(em.plan[1]) && em.pseg === 40 && em.aseg === 0,
+    'empty state: no runs recorded → clear message, no figures invented (build "—"); the shipped 45:00 cycle plan (40 planned step times adding up to 45:00) shown alone, no actual segments, no bars');
   const e2 = await c2.newPage(); await e2.addInitScript(() => { window.__MF550_API_BASE__ = 'http://127.0.0.1:9'; });
   await e2.goto(`${BASE}/dashboard.html`);
   await waitFor(e2, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
@@ -2472,6 +2812,16 @@ async function testDashboard(browser) {
   check(ap.source === 'Data: assembly API' && ap.opts.length === 1 && /API-0001/.test(ap.opts[0]) && ap.rows === 40 && /3 of 40 steps completed/.test(ap.done)
     && api.log.some((l) => l === 'GET /api/assemblies/analytics') && api.log.some((l) => /^GET \/api\/assemblies\/.+\/summary$/.test(l)),
     'API mode: the dashboard reads GET /api/assemblies/analytics and GET /api/assemblies/:id/summary (contract shapes from analytics.js)');
+  // v2.9: Delete unit in API mode → DELETE /api/assemblies/:id (a refused request removes nothing)
+  api.failDelete = true;
+  await d3.click('#btn-delete'); await d3.click('#del-confirm');
+  await waitFor(d3, () => !document.getElementById('del-err').hidden, null, 10000);
+  const apiFail = { err: await d3.textContent('#del-err'), kept: api.runs.size };
+  await d3.click('#del-confirm');
+  await waitFor(d3, () => !document.getElementById('del-dialog').open, null, 15000);
+  await waitFor(d3, () => !!document.getElementById('banner').textContent.match(/No assembly runs/), null, 15000);
+  check(/503/.test(apiFail.err) && apiFail.kept === 1 && api.runs.size === 0 && api.log.filter((l) => /^DELETE \/api\/assemblies\//.test(l)).length === 2,
+    `API mode delete: a refused DELETE (503) keeps the unit and says so; the retry sends DELETE /api/assemblies/:id and the dashboard shows no runs`);
   await c3.close(); api.close();
 }
 
@@ -2493,6 +2843,7 @@ async function testDashboard(browser) {
     if (run('perf')) await testPerformance(browser);
     if (run('unit')) await testUnit(browser);
     if (run('dashboard')) await testDashboard(browser);
+    if (run('unitar')) await testUnitAR(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

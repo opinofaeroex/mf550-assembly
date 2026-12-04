@@ -10,7 +10,7 @@ const CAMERA_TEXT = {
   loading: 'Loading hand tracking (first time only)…',
   on: 'On',
 };
-const GESTURE_TEXT = { up: '👍 Thumbs up', down: '👎 Thumbs down', point: '☝ Index finger up' };
+const GESTURE_TEXT = { up: '👍 Thumbs up', down: '👎 Thumbs down', point: '☝ Index finger up', palm: '✋ Open palm up' };
 const PAUSE_TEXT = {
   ar: 'Paused while AR uses the camera',
   overlay: 'Paused while the camera overlay uses the camera',
@@ -156,7 +156,8 @@ export class GesturePanel {
     t.textContent = ok === 'finish' ? `👍 FINAL STEP DONE · CONFIRM THE RUN${by}`
       : gesture === 'up' ? (ok ? `👍 NEXT STEP ACTIVATED${by}` : '👍 Final step reached')
         : gesture === 'down' ? (ok ? `👎 PREVIOUS STEP ACTIVATED${by}` : '👎 Already at the first position')
-          : (ok ? `☝ ANIMATION REPLAYED${by}` : '☝ Open a step to replay its animation');
+          : gesture === 'palm' ? (ok === 'pause' ? `✋ ANIMATION PAUSED${by}` : ok === 'resume' ? `✋ ANIMATION RESUMED${by}` : '✋ Open a step to pause its animation')
+            : (ok ? `☝ ANIMATION REPLAYED${by}` : '☝ Open a step to replay its animation');
     t.dataset.kind = ok ? gesture : 'limit';
     t.hidden = false;
     t.classList.remove('show');

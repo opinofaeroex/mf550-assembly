@@ -36,7 +36,16 @@ export class UnitSequencer extends EventTarget {
     this.looping = false;
     this.loopCount = 0;
     this.queue = [];                    // kept for API compatibility (isIdle)
+    this.paused = false;                // v2.9: playback paused (Pause button, Space, palm-up gesture)
   }
+
+  /**
+   * v2.9 — pause / resume the step playback at the exact current time: the step clock stops, so every part, tool and
+   * effect (rig tracks), the per-operation camera shots (they follow the clock) and the x-ray / inspection phases stay
+   * where they are; resume continues from the same time. Navigation (goTo) always plays the new position.
+   */
+  pause() { if (!this.paused && this.isStep) { this.paused = true; this.#emit('pausestate'); } return this.paused; }
+  resume() { if (this.paused) { this.paused = false; this.#emit('pausestate'); } return !this.paused; }
 
   get first() { return ASSEMBLED; }
   get last() { return this.N - 1; }
@@ -49,6 +58,7 @@ export class UnitSequencer extends EventTarget {
   goTo(pos, { animate = true } = {}) {
     pos = Math.max(this.first, Math.min(this.last, Math.round(pos)));
     this.pos = pos;
+    if (this.paused) { this.paused = false; this.#emit('pausestate'); }
     this.looping = false;
     this.loopCount = 0;
     this.rig.setPosition(pos);
@@ -66,7 +76,7 @@ export class UnitSequencer extends EventTarget {
   replay() { this.goTo(this.pos); }
 
   update(dt) {
-    if (!this.isStep) return;
+    if (!this.isStep || this.paused) return;
     const dur = this.duration;
     this.t += dt * this.speed;
     if (this.t >= dur && this.animating) {

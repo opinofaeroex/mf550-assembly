@@ -148,6 +148,22 @@ export class RunRecorder extends EventTarget {
     return done;
   }
 
+  /**
+   * v2.9: the run was DELETED (dashboard, Delete unit): stop timing it without saving anything, and remove the record
+   * once more in case a heartbeat was already on its way (it must stay deleted). Resolves true when it was the run in
+   * progress. The next run starts, with a new id, when step 1 is shown.
+   */
+  async discard(id) {
+    if (this.lastCompleted && this.lastCompleted.id === id) this.lastCompleted = null;
+    if (this.sync && this.sync.forget) this.sync.forget(id);
+    if (!this.run || this.run.id !== id) return false;
+    this.run = null; this.visit = null;
+    try { await this.store.delete(id); } catch (err) { console.warn('[runs] could not remove the deleted run:', err && err.message); }
+    this.#emit('discard', { id });
+    this.#emit('change');
+    return true;
+  }
+
   /** Save now (page hide / unload). */
   flush() { this.#tick(); return this.#persist(true); }
 

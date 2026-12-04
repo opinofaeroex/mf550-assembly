@@ -92,15 +92,15 @@ def spec_of(name, p):
                     drive="recessed head (drive type not modelled)", status=meas,
                     confirm="thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation")
     if b == "Bellmouth Machine Screw":                # v2.5: same model as the plate screws of step 21 (engineering)
-        return dict(type="Pan head machine screw (same model as the bellmouth plate screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
+        return dict(type="Pan head sheet metal screw (same model as the bellmouth plate screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
                     confirm="CAD hole Ø for the removed 1/4 in bolts — screw size (#8?) and what it threads into not in CAD")
     if b == "Impeller Guard Machine Screw":           # v2.6: same model as the bellmouth screws (engineering)
-        return dict(type="Pan head machine screw (same model as the bellmouth screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
+        return dict(type="Pan head sheet metal screw (same model as the bellmouth screws)", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
                     confirm="guard corner holes Ø4.76 mm, Filter Base tab holes Ø3.45 mm (pilot) in the CAD — thread form (#8?) not in CAD")
     if b == "Self-Tapping Pan Head Screw":
-        return dict(type="Self-tapping pan head screw", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
+        return dict(type="Self-tapping pan head sheet metal screw", size="Ø4.09 mm", length=f"{fmt(L - hh)} mm under head (3/8 in)",
                     drive="recessed head (drive type not modelled)", status=meas,
                     confirm="screw size (#8?) and thread form not in CAD")
     if b in ("Closed-End Rivet", "Blind Rivet"):
@@ -1342,7 +1342,7 @@ class Step:
         return self
 
     # ---------------------------------------------------------------- v2.2 thread tapping
-    def tap(self, holes, hints=((0, -1, 0), (1, 0, 0), (0, 1, 0)), diameter=None):
+    def tap(self, holes, hints=((0, -1, 0), (1, 0, 0), (0, 1, 0)), diameter=None, thread=None):
         """Drill with the (resized) supplied tap: align on the hole axis, engage, cut through the sheet (the tap
         turns, orange arrow clockwise from the tool side), reverse out (arrow counter-clockwise), hop, retract.
         holes: list of dict(part=<sheet being tapped>, entry=(mm, where the tap meets the sheet), axis=(into the
@@ -1389,7 +1389,9 @@ class Step:
         self._check_tool_path(tr, mesh, set().union(*[{h["part"]} | set(h.get("through", ())) for h in holes]))
         tr["tapDiameter"] = diameter
         self.toolTracks.append(tr)
-        self._use_tool("tapdrill", f"Cordless drill + tap (supplied tap model resized to Ø{fmt(diameter or 0)} mm — thread to confirm)")
+        # v2.9: the thread specification when engineering has given it (#8-32 UNC, 1/4 in NPT)
+        self._use_tool("tapdrill", f"Cordless drill + {thread} tap (supplied tap model shown resized to Ø{fmt(diameter or 0)} mm)" if thread
+                       else f"Cordless drill + tap (supplied tap model resized to Ø{fmt(diameter or 0)} mm — thread to confirm)")
         return self
 
     # ---------------------------------------------------------------- v2.2 ratchet with deep socket

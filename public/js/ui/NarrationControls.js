@@ -3,17 +3,20 @@ import { esc } from './text.js';
 /**
  * NarrationControls — Play / Pause / Resume, Replay, Mute and voice settings
  * (voice: natural recorded voice or a browser voice, speed, volume).
- * Rendered from AppState (narration, muted, voice, position) so the step card
+ * Rendered from AppState (narration, muted, voice, position, playback) so the step card
  * controls and the AR overlay controls always show the same state.
+ * v2.9: on a step, Pause / Resume holds the whole step — animation, camera and voice — (onPlay → App.togglePlayback);
+ * on the overview / parts kit it plays / pauses the narration as before.
  */
 export class NarrationControls {
-  constructor({ narrator, state, els, onReplay, rates, isLastStep }) {
+  constructor({ narrator, state, els, onReplay, onPlay, rates, isLastStep }) {
     Object.assign(this, { narrator, state, els, onReplay, rates, isLastStep });
     const n = narrator;
-    els.play.addEventListener('click', () => n.toggle());
+    const play = onPlay || (() => n.toggle());
+    els.play.addEventListener('click', () => play());
     els.replay.addEventListener('click', () => onReplay());
     els.mute.addEventListener('click', () => n.setMuted(!n.muted));
-    els.arVoice.addEventListener('click', () => n.toggle());
+    els.arVoice.addEventListener('click', () => play());
     els.arMute.addEventListener('click', () => n.setMuted(!n.muted));
 
     els.settings.addEventListener('click', (e) => {
@@ -67,16 +70,24 @@ export class NarrationControls {
     const unsupported = st === 'unsupported';
 
     const busy = st === 'speaking' || st === 'loading';
-    const label = busy ? 'Pause' : st === 'paused' ? 'Resume' : 'Play';
-    const icon = busy ? '#i-pause' : '#i-play';
+    const pos = this.state.get('position');
+    const isStep = typeof pos === 'number' && pos >= 0;
+    const paused = this.state.get('playback') === 'paused';
+    // v2.9: on a step the button holds the whole step (animation, camera, voice); elsewhere the narration only
+    const label = paused ? 'Resume' : st === 'blocked' ? 'Play' : isStep ? 'Pause' : busy ? 'Pause' : st === 'paused' ? 'Resume' : 'Play';
+    const icon = label === 'Pause' ? '#i-pause' : '#i-play';
+    const what = isStep || paused ? 'step animation and narration' : 'narration';
     els.playLabel.textContent = label;
     els.play.querySelector('use').setAttribute('href', icon);
-    els.play.setAttribute('aria-label', `${label} narration`);
-    els.play.title = `${label} narration (Space)`;
+    els.play.setAttribute('aria-label', `${label} ${what}`);
+    els.play.title = `${label} ${what} (Space${isStep || paused ? ', or an open palm facing up' : ''})`;
+    els.play.classList.toggle('is-paused', paused);
     els.arVoice.querySelector('use').setAttribute('href', icon);
-    els.arVoice.setAttribute('aria-label', `${label} narration`);
+    els.arVoice.setAttribute('aria-label', `${label} ${what}`);
+    els.arVoice.classList.toggle('is-on', paused);
 
-    for (const b of [els.play, els.replay, els.mute, els.settings, els.arVoice, els.arMute]) b.disabled = unsupported;
+    for (const b of [els.replay, els.mute, els.settings, els.arMute]) b.disabled = unsupported;
+    for (const b of [els.play, els.arVoice]) b.disabled = unsupported && !isStep && !paused;
     const muteIcon = muted ? '#i-volume-off' : '#i-volume';
     els.mute.querySelector('use').setAttribute('href', muteIcon);
     els.mute.setAttribute('aria-pressed', String(!!muted));
@@ -97,7 +108,7 @@ export class NarrationControls {
       error: 'Voice unavailable · written instructions above',
       unsupported: 'Voice narration is not supported in this browser · follow the written instructions',
     }[st] || '';
-    els.status.textContent = text;
+    els.status.textContent = paused ? 'Paused · Resume (Space) or show an open palm facing up' : text;
     els.root.dataset.status = st;
     els.voiceKind.textContent = !voice ? 'No voice selected.'
       : voice.kind === 'recorded'

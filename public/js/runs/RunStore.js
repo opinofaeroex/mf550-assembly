@@ -63,6 +63,15 @@ export class RunStore {
     return (await this.#tx('readonly', (os) => os.get(id))) || null;
   }
 
+  /** v2.9: delete ONE record by id (the dashboard's Delete unit). Resolves true when the record existed. */
+  async delete(id) {
+    await this.open();
+    if (this.mem) return this.mem.delete(id);
+    const had = !!(await this.get(id));
+    await this.#tx('readwrite', (os) => os.delete(id));
+    return had;
+  }
+
   async all() {
     await this.open();
     if (this.mem) return [...this.mem.values()].map((r) => JSON.parse(JSON.stringify(r)));

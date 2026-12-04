@@ -53,9 +53,9 @@ export class CameraController extends EventTarget {
    * @param {(partId: string, pos: number) => boolean} o.isSolid  drawn opaque at that step
    * @param {object} [o.cfg]
    */
-  constructor({ viewer, model, loaded, explode, isSolid, cfg = {}, variant = () => 'ghost' }) {
+  constructor({ viewer, model, loaded, explode, isSolid, cfg = {}, variant = () => 'ghost', paused = () => false }) {
     super();
-    Object.assign(this, { viewer, model, loaded, explode, isSolid, variant });
+    Object.assign(this, { viewer, model, loaded, explode, isSolid, variant, paused });
     this.precomputed = null;
     this.cfg = {
       padding: 1.3, minRadius: 0.07, maxTravelShown: 0.22, transition: [0.9, 1.6], syncBudgetMs: 40, frameBudgetMs: 4,
@@ -468,6 +468,7 @@ export class CameraController extends EventTarget {
     const { target: gT, position: gP } = this.#goalWorld(this.#gw);
     const tw = this.tween;
     if (!tw) { this.#place(gT, gP); return; }
+    if (this.paused()) dt = 0;                       // v2.9: a paused step holds the camera where it is
     tw.t = Math.min(1, tw.t + dt / tw.dur);
     const e = tw.t < 0.5 ? 4 * tw.t ** 3 : 1 - (-2 * tw.t + 2) ** 3 / 2;
     const target = tw.fromT.clone().lerp(gT, e);

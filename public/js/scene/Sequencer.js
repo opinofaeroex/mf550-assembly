@@ -45,7 +45,12 @@ export class Sequencer extends EventTarget {
     this.looping = false;
     this.loopCount = 0;
     this.queue = [];
+    this.paused = false;               // v2.9: playback paused (Pause button, Space, palm-up gesture)
   }
+
+  /** v2.9 — pause / resume the timeline at the exact current phase time (explode factors stay where they are). */
+  pause() { if (!this.paused && this.isStep) { this.paused = true; this.#emit('pausestate'); } return this.paused; }
+  resume() { if (this.paused) { this.paused = false; this.#emit('pausestate'); } return !this.paused; }
 
   get first() { return ASSEMBLED; }
   get last() { return this.N - 1; }
@@ -98,6 +103,7 @@ export class Sequencer extends EventTarget {
   goTo(pos, { animate = true } = {}) {
     pos = Math.max(this.first, Math.min(this.last, Math.round(pos)));
     this.pos = pos;
+    if (this.paused) { this.paused = false; this.#emit('pausestate'); }
     this.queue = [];
     this.looping = false;
     this.loopCount = 0;
@@ -167,6 +173,7 @@ export class Sequencer extends EventTarget {
 
   /** Advance the timeline; leftover time flows into the next phase (frame-rate independent). */
   update(dt) {
+    if (this.paused) return;
     let budget = dt * this.speed;
     let guard = 0;
     while (this.queue.length && guard++ < 64) {

@@ -18,6 +18,8 @@
  *   total_variance_sec   total − total target — only when every step is completed and a total target exists
  *   bottleneck           v2.8: the completed step with the LONGEST actual duration (not the largest variance);
  *                        ties → the lower step number; no completed step → insufficient data
+ *   plan                 v2.9: the run against the cycle plan (45:00 per unit, step allocations in the targets file) —
+ *                        planOf() below: elapsed, remaining, schedule variance, progress, state
  */
 
 export const RUN_SCHEMA = 1;
@@ -28,6 +30,34 @@ export const STATUS = Object.freeze({
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const sum = (a) => a.reduce((s, x) => s + x, 0);
+
+/**
+ * v2.9: seconds → "m:ss" ("45:00", "1:15"); from one hour "h:mm:ss". signed: "+0:31" / "−1:05" / "±0:00".
+ * Display only (whole seconds); every calculation stays in seconds.
+ */
+export function clock(sec, { signed = false } = {}) {
+  if (sec === null || sec === undefined || !Number.isFinite(sec)) return '—';
+  const t = Math.round(Math.abs(sec)), neg = sec < 0 && t > 0;
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = String(t % 60).padStart(2, '0');
+  const body = h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+  return signed ? `${neg ? '−' : t ? '+' : '±'}${body}` : `${neg ? '−' : ''}${body}`;
+}
+
+/**
+ * v2.9: the cycle plan of the workflow — each step's planned time and its window in the cycle (start / end, seconds
+ * from the start of the unit), in workflow order. null when a step has no planned time (no complete plan).
+ */
+export function planWindows(steps, targets) {
+  let t = 0;
+  const out = [];
+  for (const s of steps) {
+    const p = targets.byName.get(s.step_name);
+    if (p === undefined || p === null) return null;
+    out.push({ step_number: s.step_number, step_name: s.step_name, planned_sec: p, start_sec: r1(t), end_sec: r1(t + p) });
+    t += p;
+  }
+  return out;
+}
 
 /** Workflow step definitions from the tutorial data (assembly.json steps) — never a separate list. */
 export function workflowSteps(stepsJson) {
@@ -112,6 +142,7 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
   const allDone = done.length === rows.length && rows.length > 0;
   const bottleneck = bottleneckOf(rows);
   if (bottleneck.state === 'step') rows.find((r) => r.step_number === bottleneck.step_number).status = STATUS.BOTTLENECK;
+  const plan = planOf(rows, { cycle, status: run.status });
   return {
     id: run.id, workflow: run.workflow, workflow_version: run.workflow_version || null,
     unit_serial_number: run.unit_serial_number || null, status: run.status,
@@ -126,7 +157,52 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
     idle_excluded_sec: r1(sum(rows.map((r) => r.idle_excluded_sec))),
     interrupted_visits: sum(rows.map((r) => r.interrupted_visits)),
     bottleneck,
+    plan,
     steps: rows,
+  };
+}
+
+/**
+ * v2.9 — one run against the cycle plan (the 45-minute target per unit and its step allocations).
+ *   cycle_sec               the plan length: the overall cycle target (authoritative), else Σ planned step times
+ *   planned_total_sec       Σ planned step times (null unless every step has one); planned_matches_cycle: Σ = cycle
+ *   elapsed_sec             production time recorded so far in the run (every step, the step in progress included)
+ *   remaining_sec           cycle − elapsed (negative = over the cycle target)
+ *   earned_plan_sec         planned time of the COMPLETED steps (the part of the plan done)
+ *   schedule_variance_sec   Σ actual − Σ planned over the completed steps (> 0 behind the plan, ≤ 0 on / ahead of it);
+ *                           null when a completed step has no planned time
+ *   progress_pct            earned plan / Σ planned step times (else / cycle) × 100, one decimal: the share of the plan done
+ *   state                   no_plan | not_started | on_schedule | behind | over_target | completed_on_target |
+ *                           completed_over_target
+ *   current                 the step in progress: { step_number, planned_sec, recorded_sec } (or null)
+ */
+export function planOf(rows, { cycle = null, status = 'in_progress' } = {}) {
+  const planned = rows.length && rows.every((r) => r.target_duration_sec !== null && r.target_duration_sec !== undefined)
+    ? r1(sum(rows.map((r) => r.target_duration_sec))) : null;
+  const ref = cycle ?? planned;
+  const elapsed = r1(sum(rows.map((r) => r.recorded_sec || 0)));
+  const done = rows.filter((r) => r.actual_duration_sec !== null && r.actual_duration_sec !== undefined);
+  const live = rows.find((r) => r.status === STATUS.IN_PROGRESS) || null;
+  const current = live ? { step_number: live.step_number, planned_sec: live.target_duration_sec ?? null, recorded_sec: live.recorded_sec ?? 0 } : null;
+  if (ref === null) {
+    return { state: 'no_plan', cycle_sec: null, planned_total_sec: planned, planned_matches_cycle: false, elapsed_sec: elapsed,
+      remaining_sec: null, earned_plan_sec: null, schedule_variance_sec: null, progress_pct: null,
+      steps_completed: done.length, steps_total: rows.length, current };
+  }
+  const known = done.every((r) => r.target_duration_sec !== null && r.target_duration_sec !== undefined);
+  const earned = r1(sum(done.map((r) => r.target_duration_sec || 0)));
+  const schedule = done.length && known ? r1(sum(done.map((r) => r.actual_duration_sec)) - earned) : done.length ? null : 0;
+  const remaining = r1(ref - elapsed);
+  const state = status === 'completed' ? (elapsed <= ref ? 'completed_on_target' : 'completed_over_target')
+    : elapsed <= 0 ? 'not_started'
+      : remaining < 0 ? 'over_target'
+        : schedule !== null && schedule > 0 ? 'behind' : 'on_schedule';
+  return {
+    state, cycle_sec: ref, planned_total_sec: planned,
+    planned_matches_cycle: planned !== null && cycle !== null && Math.abs(planned - cycle) < 0.05,
+    elapsed_sec: elapsed, remaining_sec: remaining, earned_plan_sec: earned, schedule_variance_sec: schedule,
+    progress_pct: Math.round(Math.min(1, earned / (planned || ref)) * 1000) / 10,
+    steps_completed: done.length, steps_total: rows.length, current,
   };
 }
 
