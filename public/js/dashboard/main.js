@@ -1,15 +1,17 @@
 import { CONFIG } from '../config.js';
 import { DataService } from '../runs/DataService.js';
-import { completedOn, localDate, localTime } from '../runs/analytics.js';
-import { stepUnitBars, unitsVsTime, makeTip, fmtMin, fmtMinSigned, UNIT_COLOURS, MAX_UNITS, DUR_COLOUR, COUNT_COLOUR, TARGET_COLOUR } from './charts.js';
+import { clock, completedOn, localDate, localTime } from '../runs/analytics.js';
+import { stepUnitBars, unitsVsTime, planTimeline, makeTip, UNIT_COLOURS, MAX_UNITS, DUR_COLOUR, COUNT_COLOUR, TARGET_COLOUR, PLAN_COLOURS } from './charts.js';
 
 /**
  * Assembly & Performance Dashboard (v2.7, v2.8) — dashboard.html. Reads the recorded runs of the unit installation
  * through DataService (this device, or the assembly API when CONFIG.dashboard.apiBaseUrl is set). Nothing is shown that
  * was not recorded: no sample runs, no invented targets; missing values are marked as such.
- * v2.8: every duration is shown in MINUTES (analytics.js stays in seconds); the overall target cycle time (3 h) is the
- * reference of every total; the bottleneck is the longest completed step; charts STEP DURATION BY UNIT and UNITS
- * DEVELOPED VS TIME PER UNIT.
+ * v2.8: durations in minutes (analytics.js stays in seconds); the overall target cycle time is the reference of every
+ * total; the bottleneck is the longest completed step; charts STEP DURATION BY UNIT and UNITS DEVELOPED VS TIME PER UNIT.
+ * v2.9: the 45-minute cycle plan — durations shown as minutes:seconds (45:00, 1:15: the step allocations are whole
+ * 15-second multiples, so every figure adds up exactly); CYCLE PLAN VS ACTUAL panel (planned, elapsed, remaining,
+ * schedule status, progress and a plan / actual timeline) for the selected unit.
  *
  * State: selectedUnitId (run id), selectedDate (YYYY-MM-DD, local), range (days of history up to selectedDate, 0 = all),
  * unitSel (units shown in the grouped bars: run id → colour slot), stepView ('all' or a phase number).
@@ -21,8 +23,13 @@ const params = new URLSearchParams(location.search);
 const STATUS_TEXT = { on_target: 'On target', over_target: 'Over target', bottleneck: 'Bottleneck !', pending: 'Pending', in_progress: 'In progress', no_target: 'No target' };
 const RUN_STATUS = { in_progress: 'In progress', completed: 'Completed', abandoned: 'Abandoned' };
 const num = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const mins = (sec) => num(sec / 60);                                         // seconds → minutes, display only
-const signedMin = (sec) => `${sec > 0 ? '+' : sec < 0 ? '−' : '±'}${num(Math.abs(sec) / 60)}`;
+const mins = (sec) => clock(sec);                                            // v2.9: seconds → "m:ss", display only
+const signedMin = (sec) => clock(sec, { signed: true });
+const PLAN_STATE = {
+  on_schedule: ['on_target', 'On schedule'], behind: ['bottleneck', 'Behind schedule'], over_target: ['bottleneck', 'Over the cycle target'],
+  completed_on_target: ['on_target', 'Completed within target'], completed_over_target: ['bottleneck', 'Completed over target'],
+  not_started: ['pending', 'Not started'], no_plan: ['no_target', 'No plan'],
+};
 const DEFAULT_UNITS = 4;                                     // latest units shown first (up to MAX_UNITS by choice)
 
 const S = {
@@ -60,9 +67,10 @@ async function boot() {
   await load();
   setInterval(() => { if (!document.hidden) load({ quiet: true }); }, 30000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) load({ quiet: true }); });
-  // v2.8: a run completed in the assembly view (another tab, same device) shows up at once
-  try { new BroadcastChannel('mf550-runs').onmessage = () => load({ quiet: true }); } catch { /* no BroadcastChannel: the 30 s refresh */ }
-  new ResizeObserver(debounce(() => renderCharts(), 150)).observe($('chart-bars'));
+  // v2.8: a run completed in the assembly view (another tab, same device) shows up at once; v2.9: the same channel tells
+  // the assembly view (and other dashboards) that a unit was deleted here
+  try { S.channel = new BroadcastChannel('mf550-runs'); S.channel.onmessage = () => load({ quiet: true }); } catch { S.channel = null; /* no BroadcastChannel: the 30 s refresh */ }
+  new ResizeObserver(debounce(() => { renderCharts(); renderPlan(); }, 150)).observe($('chart-bars'));
 }
 
 function bindControls() {
@@ -70,6 +78,7 @@ function bindControls() {
   $('sel-date').addEventListener('change', (e) => { if (e.target.value) { S.selectedDate = e.target.value; renderAll(); syncUrl(); } });
   $('sel-range').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; S.range = +b.dataset.range; renderAll(); });
   $('btn-refresh').addEventListener('click', () => load());
+  bindDelete();
   for (const b of $('sel-range').querySelectorAll('[data-range]')) b.setAttribute('aria-checked', String(+b.dataset.range === S.range));
 }
 
@@ -121,14 +130,83 @@ function renderAll() {
   renderBanner();
   renderSelector();
   renderKpis();
+  renderPlan();
   renderTable();
   renderCharts();
   renderFoot();
 }
 
+// ------------------------------------------------------------------------------------------------ delete one unit (v2.9)
+// Only the SELECTED unit, only after an explicit confirmation in the dialog (Cancel has the focus; Escape cancels).
+// Uses the existing persistence (DataService → RunStore on this device, or DELETE /api/assemblies/:id); a failure
+// removes nothing and says so. A deleted run that is still being timed in the assembly view stops there (channel).
+let deleting = false;
+function bindDelete() {
+  const dlg = $('del-dialog');
+  $('btn-delete').addEventListener('click', openDelete);
+  $('del-cancel').addEventListener('click', () => { if (!deleting) dlg.close('cancel'); });
+  $('del-confirm').addEventListener('click', confirmDelete);
+  dlg.addEventListener('cancel', (e) => { if (deleting) e.preventDefault(); });           // Escape: never while deleting
+}
+
+function selectedRun() { return (S.data ? S.data.recent_runs : []).find((r) => r.id === S.selectedUnitId) || null; }
+const unitName = (r) => r.unit_serial_number || 'without serial number';
+
+function openDelete() {
+  const r = selectedRun();
+  if (!r || deleting || S.error) return;
+  const s = S.summary && S.summary.id === r.id ? S.summary : null;
+  const t = r.completed_at || r.started_at;
+  const unit = $('del-unit');
+  unit.replaceChildren(document.createTextNode(r.unit_serial_number ? `Unit ${r.unit_serial_number}` : 'Unit without serial number'));
+  const sm = document.createElement('small');
+  sm.textContent = `${RUN_STATUS[r.status] || r.status} · ${localDate(t, tz)} ${localTime(t, tz)}${s ? ` · ${s.steps_completed} of ${s.steps_total} steps timed` : ''} · ${r.id}`;
+  unit.appendChild(sm);
+  $('del-text').textContent = `Its assembly record and step times are removed ${S.ds.mode === 'api' ? 'from the assembly API' : 'from this device'} and the figures and charts are recalculated without it. Only this unit is deleted. This cannot be undone.`
+    + (r.status === 'in_progress' ? ' The run is still in progress: its timing in the assembly view stops.' : '');
+  $('del-err').hidden = true;
+  $('del-confirm').disabled = false; $('del-cancel').disabled = false;
+  $('del-dialog').dataset.id = r.id;
+  $('del-dialog').dataset.name = unitName(r);
+  $('del-dialog').showModal();
+  $('del-cancel').focus();
+}
+
+async function confirmDelete() {
+  const dlg = $('del-dialog'), id = dlg.dataset.id, name = dlg.dataset.name;
+  if (deleting || !id) return;                                                           // double click: one deletion
+  deleting = true;
+  $('del-confirm').disabled = true; $('del-cancel').disabled = true; $('del-err').hidden = true; $('btn-delete').disabled = true;
+  try {
+    const existed = await S.ds.delete(id);
+    try { if (S.channel) S.channel.postMessage({ type: 'deleted', id }); } catch { /* channel closed */ }
+    dlg.close('deleted');
+    if (S.selectedUnitId === id) S.selectedUnitId = null;
+    S.summary = null;
+    syncUrl();
+    deleting = false;
+    if (inflight) await inflight;                     // a refresh that read the data before the deletion
+    await load();
+    flash(existed ? `Unit ${name} deleted.` : `Unit ${name} had already been deleted.`);
+    $('btn-delete').focus();
+  } catch (err) {
+    deleting = false;
+    $('del-err').textContent = `The unit could not be deleted: ${err.message || err}. Nothing was removed.`;
+    $('del-err').hidden = false;
+    $('del-confirm').disabled = false; $('del-cancel').disabled = false;
+    renderSelector();
+  }
+}
+
+let flashTimer = 0;
+function flash(msg) {
+  const n = $('dstatus'); n.textContent = msg; n.hidden = false;
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => { n.hidden = true; }, 4000);
+}
+
 function showError(msg) {
   S.error = { message: msg }; S.loading = false; $('dash').setAttribute('aria-busy', 'false');
-  renderBanner(); renderKpis(); renderTable(); renderCharts();
+  renderBanner(); renderKpis(); renderPlan(); renderTable(); renderCharts();
 }
 
 function renderBanner() {
@@ -157,6 +235,7 @@ function renderSelector() {
   const sel = $('sel-unit');
   sel.replaceChildren();
   const runs = S.data ? S.data.recent_runs : [];
+  $('btn-delete').disabled = !runs.length || !S.selectedUnitId || !!S.error || deleting;
   if (!runs.length) {
     const o = document.createElement('option'); o.value = ''; o.textContent = S.loading ? 'Loading…' : 'No runs'; sel.appendChild(o); sel.disabled = true;
     $('unit-hint').textContent = '';
@@ -194,19 +273,20 @@ function renderKpis() {
     const sub = s.status === 'in_progress' ? `In progress · ${s.steps_completed} of ${s.steps_total} steps completed`
       : s.steps_completed < s.steps_total ? `Partial run · ${s.steps_completed} of ${s.steps_total} steps timed`
         : v === null ? `Completed ${s.completed_time} · no target to compare` : `Completed ${s.completed_time} · ${v > 0 ? 'over' : 'on or under'} target`;
-    kpi('kpi-build', { value: `${mins(s.total_duration_sec)} min`, small: v === null ? null : `(${signedMin(v)} min)`, sub, tone: v === null ? null : v > 0 ? 'over' : 'good' });
+    kpi('kpi-build', { value: mins(s.total_duration_sec), small: v === null ? null : `(${signedMin(v)})`, sub, tone: v === null ? null : v > 0 ? 'over' : 'good' });
   }
-  // 2 target cycle time: the overall target (targets file cycle_target_sec, 3 h); without it Σ step targets
+  // 2 target cycle time: the overall target (targets file cycle_target_sec, v2.9: 45 min per unit); without it Σ step targets
   if (!S.data || S.error) kpi('kpi-target', { value: '—', sub: S.loading ? 'Loading…' : 'Data unavailable' });
   else {
     const st = S.data.steps, set = st.filter((x) => x.target_duration_sec !== null && x.target_duration_sec !== undefined).length, n = st.length;
     const sumSteps = set === n && n ? st.reduce((a, x) => a + x.target_duration_sec, 0) : null;
     const cycle = S.data.cycle_target_sec ?? null;
     if (cycle !== null) {
-      const h = cycle / 3600;
-      const extra = sumSteps !== null && Math.abs(sumSteps - cycle) >= 30 ? ` · step targets add up to ${mins(sumSteps)} min` : '';
-      kpi('kpi-target', { value: `${mins(cycle)} min`, sub: `Overall assembly target${Number.isInteger(h) ? ` (${h} h)` : ''}${extra}` });
-    } else if (sumSteps !== null) kpi('kpi-target', { value: `${mins(sumSteps)} min`, sub: `Sum of ${n} step targets` });
+      const plain = cycle % 3600 === 0 ? ` (${cycle / 3600} h)` : cycle % 60 === 0 ? ` (${cycle / 60} min)` : '';
+      const extra = sumSteps === null ? '' : Math.abs(sumSteps - cycle) < 0.5 ? ` · ${n} planned step times add up to ${mins(sumSteps)}`
+        : ` · planned step times add up to ${mins(sumSteps)}`;
+      kpi('kpi-target', { value: mins(cycle), sub: `Overall assembly target per unit${plain}${extra}` });
+    } else if (sumSteps !== null) kpi('kpi-target', { value: mins(sumSteps), sub: `Sum of ${n} planned step times` });
     else kpi('kpi-target', { value: 'Not set', sub: `No overall target; ${set} of ${n} steps have a target${S.ds.mode === 'local' && !S.targetsLoaded ? ' (targets file unavailable)' : ''}` });
   }
   // 3 bottleneck step (the selected run): the completed step with the longest actual time
@@ -215,8 +295,8 @@ function renderKpis() {
     const b = s.bottleneck;
     if (b.state === 'step') {
       const vs = b.target_duration_sec !== null && b.target_duration_sec !== undefined
-        ? ` · target ${mins(b.target_duration_sec)} min (${signedMin(b.variance_sec)} min, ${b.variance_pct > 0 ? '+' : ''}${num(b.variance_pct)}%)` : ' · no step target';
-      kpi('kpi-bottleneck', { value: `Step ${b.step_number}: ${b.step_name}`, sub: `${mins(b.actual_duration_sec)} min actual, the longest step${vs}`,
+        ? ` · planned ${mins(b.target_duration_sec)} (${signedMin(b.variance_sec)}, ${b.variance_pct > 0 ? '+' : ''}${num(b.variance_pct)}%)` : ' · no planned time';
+      kpi('kpi-bottleneck', { value: `Step ${b.step_number}: ${b.step_name}`, sub: `${mins(b.actual_duration_sec)} actual, the longest step${vs}`,
         tone: b.variance_sec !== null && b.variance_sec !== undefined && b.variance_sec <= 0 ? null : 'over', isText: true });
     } else kpi('kpi-bottleneck', { value: 'Insufficient Data', sub: s.status === 'in_progress' ? 'No step completed yet in this run' : 'No completed step with a valid time', isText: true });
   }
@@ -225,6 +305,79 @@ function renderKpis() {
   $('kpi-units').querySelector('[data-h]').textContent = isToday ? 'Units today' : `Units on ${S.selectedDate}`;
   if (!S.data || S.error) kpi('kpi-units', { value: '—', sub: S.loading ? 'Loading…' : 'Data unavailable' });
   else kpi('kpi-units', { value: `${completedOn(S.data.runs, S.selectedDate, tz)} Built`, sub: `Completed runs · ${S.selectedDate}` });
+}
+
+/**
+ * v2.9 CYCLE PLAN VS ACTUAL (selected unit): planned cycle (45:00), actual elapsed, remaining, schedule status,
+ * progress and the plan / actual timeline. Without a run the plan alone is shown; without planned step times, a note.
+ */
+function renderPlan() {
+  const stats = $('plan-stats'), host = $('plan-line'), meta = $('plan-meta');
+  stats.replaceChildren(); meta.textContent = '';
+  if (S.error || !S.data) {
+    const p = document.createElement('p'); p.className = 'dstate'; p.textContent = S.loading ? 'Loading…' : 'The cycle plan is unavailable.'; host.replaceChildren(p);
+    return;
+  }
+  const steps = S.data.steps, s = S.summary;
+  const planned = steps.every((x) => x.target_duration_sec !== null && x.target_duration_sec !== undefined);
+  const plan = planned ? steps.map((x) => ({ step_number: x.step_number, step_name: x.step_name, planned_sec: x.target_duration_sec })) : [];
+  const plannedTotal = planned ? plan.reduce((a, x) => a + x.planned_sec, 0) : null;
+  const cycle = S.data.cycle_target_sec ?? plannedTotal;
+  const P = s && s.plan ? s.plan : null;
+  const stat = (label, value, sub = '', tone = null, badgeOf = null) => {
+    const d = document.createElement('div'); d.className = 'pstat'; if (tone) d.dataset.tone = tone;
+    const h = document.createElement('span'); h.className = 'pl'; h.textContent = label;
+    const v = document.createElement('span'); v.className = 'pv';
+    if (badgeOf) v.appendChild(badge(badgeOf[0], badgeOf[1])); else v.textContent = value;
+    const u = document.createElement('span'); u.className = 'ps'; u.textContent = sub;
+    d.append(h, v, u); stats.appendChild(d);
+  };
+  stat('Planned cycle', cycle !== null ? mins(cycle) : 'Not set',
+    plannedTotal !== null ? `${steps.length} steps · planned times add up to ${mins(plannedTotal)}` : 'Planned step times not set');
+  if (!P) {
+    stat('Actual elapsed', '—', S.loading ? 'Loading…' : 'No unit selected');
+    stat('Remaining', '—', '');
+    stat('Schedule', '—', '');
+    stat('Progress', '—', '');
+    meta.textContent = s ? '' : 'The plan of every unit. Select a recorded unit to compare it.';
+  } else {
+    const live = P.current;
+    stat('Actual elapsed', mins(P.elapsed_sec), live ? `In progress · step ${live.step_number}: ${mins(live.recorded_sec)} of ${live.planned_sec !== null ? mins(live.planned_sec) : '—'} planned`
+      : s.status === 'completed' ? `Completed ${s.completed_time}` : 'Production time recorded');
+    if (P.remaining_sec === null) stat('Remaining', '—', 'No cycle target');
+    else if (P.remaining_sec >= 0) stat('Remaining', mins(P.remaining_sec), s.status === 'completed' ? 'Left of the cycle target' : `Of the ${mins(P.cycle_sec)} cycle`, s.status === 'completed' ? 'good' : null);
+    else stat('Remaining', `Over by ${mins(-P.remaining_sec)}`, `Past the ${mins(P.cycle_sec)} cycle target`, 'over');
+    const sv = P.schedule_variance_sec;
+    const schedSub = sv === null ? 'A completed step has no planned time'
+      : P.steps_completed === 0 ? 'No step completed yet'
+        : sv > 0 ? `${mins(sv)} behind the plan over ${P.steps_completed} completed step${P.steps_completed > 1 ? 's' : ''}`
+          : sv < 0 ? `${mins(-sv)} ahead of the plan over ${P.steps_completed} completed step${P.steps_completed > 1 ? 's' : ''}`
+            : `Exactly on the plan over ${P.steps_completed} completed step${P.steps_completed > 1 ? 's' : ''}`;
+    stat('Schedule', '', schedSub, null, PLAN_STATE[P.state] || PLAN_STATE.no_plan);
+    stat('Progress', `${P.steps_completed} / ${P.steps_total} steps`, P.progress_pct !== null ? `${num(P.progress_pct)}% of the planned work completed` : '');
+    meta.replaceChildren(document.createTextNode('Unit '), Object.assign(document.createElement('b'), { textContent: s.unit_serial_number || 'no serial' }),
+      document.createTextNode(` · ${RUN_STATUS[s.status] || s.status}`));
+  }
+  const actual = P && s ? s.steps.filter((r) => r.recorded_sec !== null && r.recorded_sec > 0).map((r) => ({
+    step_number: r.step_number, step_name: r.step_name, sec: r.actual_duration_sec ?? r.recorded_sec, planned_sec: r.target_duration_sec,
+    live: r.status === 'in_progress', done: r.actual_duration_sec !== null })) : [];
+  planTimeline(host, { plan, actual, cycle, currentStep: P && P.current ? P.current.step_number : null, tip, label: s ? (s.unit_serial_number || 'this unit') : '' });
+  renderPlanKey(!!actual.length);
+}
+
+function renderPlanKey(withActual) {
+  const L = $('plan-key'); L.replaceChildren();
+  const item = (colour, text, cls = '') => {
+    const s = document.createElement('span'); s.className = 'lg-item';
+    const k = document.createElement('i'); k.className = 'lg-key' + (cls ? ` ${cls}` : ''); k.style.background = colour;
+    const t = document.createElement('span'); t.textContent = text; s.append(k, t); L.appendChild(s);
+  };
+  item(PLAN_COLOURS.planTodo, 'Planned step time');
+  if (withActual) { item(PLAN_COLOURS.planDone, 'Planned, completed'); item(PLAN_COLOURS.within, 'Actual within plan'); item(PLAN_COLOURS.over, 'Actual over plan ▲'); item(PLAN_COLOURS.within, 'In progress', 'is-striped'); }
+  const t = document.createElement('span'); t.className = 'lg-item';
+  const NS = 'http://www.w3.org/2000/svg', k = document.createElementNS(NS, 'svg'); k.setAttribute('width', '18'); k.setAttribute('height', '12'); k.classList.add('lg-svg');
+  const ln = document.createElementNS(NS, 'line'); for (const [a, v] of Object.entries({ x1: 9, x2: 9, y1: 0, y2: 12, stroke: TARGET_COLOUR, 'stroke-width': 2, 'stroke-dasharray': '4 3' })) ln.setAttribute(a, String(v));
+  k.appendChild(ln); const tt = document.createElement('span'); tt.textContent = 'Cycle target'; t.append(k, tt); L.appendChild(t);
 }
 
 function renderTable() {
@@ -239,7 +392,7 @@ function renderTable() {
   $('sum-table').hidden = false; st.hidden = true;
   const add = (label, value) => { const b = document.createElement('b'); b.textContent = value; meta.append(label, b, '   '); };
   add('Unit ', s.unit_serial_number || 'no serial'); add('· Run ', s.id); add('· Started ', `${localDate(s.started_at, tz)} ${localTime(s.started_at, tz)}`);
-  if (s.idle_excluded_sec > 0) add('· Idle not counted ', fmtMin(s.idle_excluded_sec));
+  if (s.idle_excluded_sec > 0) add('· Idle not counted ', mins(s.idle_excluded_sec));
   if (s.interrupted_visits > 0) add('· Interrupted visits ', String(s.interrupted_visits));
   let phase = null;
   for (const r of s.steps) {
@@ -344,7 +497,7 @@ function renderCharts() {
   unitsVsTime(hostT, { days, target: cycle, selectedId: S.selectedUnitId, onSelect: (id) => selectRun(id), tip, emptyText: empty });
   const timed = runs.filter((r) => r.total_sec !== null && r.total_sec !== undefined);
   $('trend-meta').textContent = timed.length
-    ? `${timed.length} unit${timed.length > 1 ? 's' : ''} completed · average ${fmtMin(timed.reduce((a, r) => a + r.total_sec, 0) / timed.length)} per unit · ${period}`
+    ? `${timed.length} unit${timed.length > 1 ? 's' : ''} completed · average ${mins(timed.reduce((a, r) => a + r.total_sec, 0) / timed.length)} per unit · ${period}`
     : `Completed units · minutes per unit and units per day · ${period}`;
   renderLegendBars(runs, steps);
   renderLegendTrend(cycle);
@@ -407,7 +560,7 @@ function renderLegendTrend(cycle) {
   };
   item('dot', DUR_COLOUR, 'Minutes per unit (one dot per completed unit)');
   item('bar', COUNT_COLOUR, 'Units completed per day');
-  if (cycle) item('dash', TARGET_COLOUR, `Target cycle time ${mins(cycle)} min`);
+  if (cycle) item('dash', TARGET_COLOUR, `Target cycle time ${mins(cycle)}`);
   L.appendChild(row);
 }
 
@@ -422,9 +575,9 @@ function table(headers, rows) {
 
 function renderTwins(units, steps, days, cycle) {
   const v = (x) => (x === null || x === undefined ? '—' : mins(x));
-  $('twin-bars').replaceChildren(table(['Step', 'Step name', 'Target (min)', ...units.map((u) => `${u.label} (min)`)],
+  $('twin-bars').replaceChildren(table(['Step', 'Step name', 'Planned (m:ss)', ...units.map((u) => `${u.label} (m:ss)`)],
     steps.map((s) => [String(s.step_number), s.step_name, v(s.target_duration_sec), ...units.map((u) => v(u.byStep.get(s.step_number)))])));
-  $('twin-trend').replaceChildren(table(['Date', 'Units completed', 'Unit', 'Completed', 'Minutes per unit', 'vs target (min)'],
+  $('twin-trend').replaceChildren(table(['Date', 'Units completed', 'Unit', 'Completed', 'Time per unit (m:ss)', 'vs target (m:ss)'],
     days.flatMap((d) => (d.units.length ? d.units.map((u, k) => [d.date, k ? '' : String(d.units.length), u.label, u.time, v(u.total_sec),
       cycle ? signedMin(u.total_sec - cycle) : '—']) : []))));
 }

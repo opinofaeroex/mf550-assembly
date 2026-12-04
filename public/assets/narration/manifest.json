@@ -19,8 +19,8 @@
   "loudnessLUFS": -17.0
  },
  "count": 114,
- "totalBytes": 6688157,
- "totalSeconds": 1100.9,
+ "totalBytes": 6738989,
+ "totalSeconds": 1109.3,
  "entries": {
   "overview": {
    "pos": -2,
@@ -787,18 +787,18 @@
   "unit-step-18": {
    "pos": 17,
    "file": "en-US-heart/unit-step-18-install-the-impeller-guard.mp3",
-   "text": "Step 18. Lower the impeller guard onto the four corner tabs above the motor bracket, and align its corner holes with the holes in the tabs. Then secure it with four machine screws, one at each corner, and tighten each one with the drill.",
-   "duration": 15.31,
-   "bytes": 92540,
-   "hash": "9a2b92a14eb928987dbe"
+   "text": "Step 18. Lower the impeller guard onto the four corner tabs above the motor bracket, and align its corner holes with the holes in the tabs. Then secure it with four sheet metal screws, one at each corner, and tighten each one with the drill.",
+   "duration": 15.63,
+   "bytes": 94556,
+   "hash": "e6e96c07dc0ad5d68326"
   },
   "unit-step-19": {
    "pos": 18,
    "file": "en-US-heart/unit-step-19-assemble-the-inlet-bellmouth-on-its-mounting-plate.mp3",
-   "text": "Step 19. On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six machine screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
-   "duration": 17.96,
-   "bytes": 108524,
-   "hash": "535aa57936dcef8e1001"
+   "text": "Step 19. On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six sheet metal screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
+   "duration": 18.17,
+   "bytes": 109820,
+   "hash": "f31167e4cd79bf9e8c24"
   },
   "unit-step-20": {
    "pos": 19,
@@ -811,10 +811,10 @@
   "unit-step-21": {
    "pos": 20,
    "file": "en-US-heart/unit-step-21-fasten-the-bellmouth-mounting-plate.mp3",
-   "text": "Step 21. Fasten the plate to the support track with the eight self tapping screws, driven from below.",
-   "duration": 6.86,
-   "bytes": 41852,
-   "hash": "b5b4e390bef40e5bf4b5"
+   "text": "Step 21. Fasten the plate to the support track with the eight self tapping sheet metal screws, driven from below.",
+   "duration": 7.63,
+   "bytes": 46460,
+   "hash": "1b59a5a879a403655d4a"
   },
   "unit-step-22": {
    "pos": 21,
@@ -875,10 +875,10 @@
   "unit-step-29": {
    "pos": 28,
    "file": "en-US-heart/unit-step-29-tap-the-filter-clamp-bolt-brackets.mp3",
-   "text": "Step 29. On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket with the drill and the tap, keeping the tap square, then reverse it out.",
-   "duration": 13.41,
-   "bytes": 81164,
-   "hash": "625e00e9eea10694bbec"
+   "text": "Step 29. On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket to a number 8-32 UNC thread with the drill and the tap, keeping the tap square, then reverse it out.",
+   "duration": 16.1,
+   "bytes": 97292,
+   "hash": "bea9366aa1f633313149"
   },
   "unit-step-30": {
    "pos": 29,
@@ -907,10 +907,10 @@
   "unit-step-33": {
    "pos": 32,
    "file": "en-US-heart/unit-step-33-tap-the-gauge-mounting-hole.mp3",
-   "text": "Step 33. Through the front of the gauge box, tap the gauge mounting hole with the drill and the tap, keeping the tap square to the panel. Then reverse it out and clear the chips.",
-   "duration": 11.32,
-   "bytes": 68636,
-   "hash": "1958ea59284da5774211"
+   "text": "Step 33. Through the front of the gauge box, tap the gauge mounting hole with the drill and the quarter inch NPT tap, for the gauge's quarter inch NPT entrance thread, keeping the tap square to the panel. Then reverse it out and clear the chips.",
+   "duration": 15.78,
+   "bytes": 95420,
+   "hash": "bd9cb27b174530aff0c3"
   },
   "unit-step-34": {
    "pos": 33,

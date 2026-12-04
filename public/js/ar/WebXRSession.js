@@ -78,11 +78,16 @@ export class WebXRSession {
     this.viewer.onUpdate.push(this._onFrame);
     this._onSelect = (e) => this.#onSelect(e);
     session.addEventListener('select', this._onSelect);
+    // v2.9: the system can hide or blur the session (notification shade, permission prompt, app switch)
+    session.addEventListener('visibilitychange', () => this.overlay.dispatchEvent(new CustomEvent('ar-visibility', { detail: { state: session.visibilityState } })));
     session.addEventListener('end', () => this.#cleanup(), { once: true });
+    this.endRequested = false;
+    this.trackingLost = false;
     this.onStart && this.onStart(this);
   }
 
-  end() { if (this.session) this.session.end(); }
+  /** End the session (the user's Exit). onEnd receives { requested: true } — any other end was the system's. */
+  end() { if (this.session) { this.endRequested = true; this.session.end(); } }
 
   #cleanup() {
     const v = this.viewer;
@@ -96,7 +101,7 @@ export class WebXRSession {
     this.overlay.hidden = true;
     this.session = null;
     requestAnimationFrame(() => v.resize());
-    this.onEnd && this.onEnd();
+    this.onEnd && this.onEnd({ requested: !!this.endRequested });
   }
 
   reposition() {
@@ -114,6 +119,15 @@ export class WebXRSession {
   #onFrame(frame) {
     if (!frame || !this.session) return;
     const refSpace = this.viewer.renderer.xr.getReferenceSpace();
+    // v2.9: tracking state once the model is placed (lost: no viewer pose, or only an estimated one) → overlay hint
+    if (!this.placing && refSpace) {
+      const vp = frame.getViewerPose(refSpace);
+      const lost = !vp || !!vp.emulatedPosition;
+      if (lost !== !!this.trackingLost) {
+        this.trackingLost = lost;
+        this.overlay.dispatchEvent(new CustomEvent('ar-tracking-state', { detail: { lost } }));
+      }
+    }
     if (this.placing && this.hitSource) {
       const hits = frame.getHitTestResults(this.hitSource);
       if (hits.length) {

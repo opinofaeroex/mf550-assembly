@@ -422,10 +422,25 @@ installed as one module in their own step (tested).
   and once the narration has ended, the unit tutorial returns to its start; `CONFIG.animation.autoRestart`);
 - PREVIOUS / NEXT;
 - narration;
-- right-hand gestures;
-- collapsible side panel;
+- gestures with either hand (*v2.8*; ☝ replay, *v2.9* ✋ palm up = pause / resume);
+- collapsible side panel and (*v2.9*) collapsible step card;
 - AR;
 - BOM and Parts list synchronised with the 3D view.
+
+**Rule F6 — Pause is exact (v2.9).** Pause / resume is one function, `App.togglePlayback(source)`, for the Pause
+button, Space, the ✋ gesture and the AR Pause button. It freezes the step clock (`Sequencer.pause()` /
+`UnitSequencer.pause()`: `update()` returns early), gives the camera `dt = 0` (unit shots and the parts-tutorial camera
+tween hold), pauses the narration it was playing and resumes all three from the same frame. Any navigation ends a pause.
+The production timing of a run is not paused (animation-only pause).
+
+**Rule F7 — Terminology and thread callouts (v2.9).** One term per fastener family across text, speech, call to
+action, hardware labels and report (*sheet metal screw* for the guard, bellmouth and plate screws). Thread sizes are
+written as on the drawing (*#8-32 UNC*, *1/4 in NPT*) and spoken in words (*number 8-32 UNC*, *quarter inch NPT*);
+`Step.tap(..., thread=...)` puts the thread in the tap tool label. Change text only — never geometry — for terminology.
+
+**Rule F8 — Planned time, not elapsed time (v2.9).** The operator view (step card, AR panel) shows the step's planned
+time and its window in the 45:00 cycle plan (`assets/unit/step-targets.json`, `planWindows()` in `analytics.js`), never
+an elapsed time. Actual times are compared in the dashboard only.
 
 ---
 
@@ -608,6 +623,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 
 | Version | Change |
 |---|---|
+| 2.9 | Exact pause / resume (`App.togglePlayback`, `Sequencer.pause`, camera `dt = 0`) for button, Space, ✋ palm-up gesture (3D palm normal + tracker hand label, 0.6 s hold) and AR; collapsible step card (voice controls stay); terminology / thread rules F7 (`Step.tap(thread=)`); planned time in the operator view (F8); unit AR: WebXR panel with instruction, specs, planned time, Replay, Pause; AR Quick Look per position baked from the UnitRig tracks (`js/ar/UnitQuickLook.js`: every moving object sampled at 10 Hz, visibility as scale, parts end at the CAD pose — checked). |
 | 2.1 (`cc98332`) | Reference implementation: per-operation camera shots, collision-free clips and tool paths, vertical-first motions, Phase 3 dependency order, pre-installed rivets, drill rotation arrow, rivet-gun materials, exploded views ×2, no yellow warnings. |
 | Standards (after 2.1, app version unchanged) | This document; shared parameters moved to `standards.py` / `standards.js` (no visible change, verified); `tools/unit-review.cjs` (contact sheet + scene fingerprints); `CLAUDE.md`. |
 | 2.3 | Main-unit refinement: rotated bench sub-assemblies on a worktable (`prop`), torque wrench (`build_torque_wrench.py`, CC-BY model + supplied socket), rotation-arrow sticker and back-panel labels (`extract_labels.py`), cable ties (`ziptie`), jacketed motor cable with hood, jacket / insulation stripping, twisted pairs and the 0.50 in minimum dimension, connector hood (approximate) and data tag in the CAD (`cad_extras.py`), door gasket tape + silicone, soft highlight (`Appearance.STATE.SOFT`), outside step label (`Callout`), operator check line with icon; tool visibility resolved active-track-last at run time. Unaffected steps keep identical part and tool tracks (compared against v2.2). |

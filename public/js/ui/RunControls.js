@@ -34,6 +34,7 @@ export class RunControls {
     recorder.addEventListener('start', () => { this.mode = null; this.error = null; toast('Assembly run started: each step is recorded in the background. Add the unit serial number in the run window.'); });
     recorder.addEventListener('resume', () => toast('Assembly run in progress resumed.'));
     recorder.addEventListener('abandon', () => toast('Assembly run abandoned: it is not counted.'));
+    recorder.addEventListener('discard', () => { this.mode = null; this.confirm = null; this.error = null; if (!els.pop.hidden) this.toggle(false); else this.render(); });   // v2.9: deleted in the dashboard
     this.render();
   }
 

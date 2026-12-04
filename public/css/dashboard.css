@@ -37,6 +37,21 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .dbanner b { color: var(--text); }
 .dbanner .btn { margin-left: auto; }
 
+/* ---------- v2.9 delete one unit ---------- */
+.btn-delete { height: 34px; color: var(--text-2); }
+.btn-delete svg, .btn-danger svg { width: 15px; height: 15px; }
+.btn-delete:hover:not(:disabled) { color: #ffb4a8; border-color: rgba(229, 103, 90, .55); }
+.btn-danger { background: #b8483b; border-color: #b8483b; color: #fff; font-weight: 650; }
+.btn-danger:hover:not(:disabled) { background: #c9584a; }
+.del-dialog { width: min(460px, calc(100% - 32px)); }
+.del-unit { margin: 6px 0 8px; padding: 9px 12px; border-radius: var(--radius-s); background: var(--panel-2); border: 1px solid var(--line); font: 600 13px/1.45 var(--sans); color: var(--text); }
+.del-unit small { display: block; font: 400 12px/1.45 var(--sans); color: var(--text-3); }
+.del-text { margin: 0 0 4px; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+.del-err { margin: 8px 0 0; font-size: 12.5px; color: #ffb4a8; }
+.del-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dstatus { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 60; padding: 9px 14px; border-radius: 10px;
+  background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 13px; color: var(--text); }
+
 /* ---------- KPI cards (stat tiles) ---------- */
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .kpi { position: relative; padding: 12px 16px 13px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--panel); min-width: 0; }
@@ -57,6 +72,21 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .dpanel-head h2 { margin: 0; font: 650 12px/1.3 var(--sans); text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); }
 .dmeta { margin: 0; font-size: 12px; color: var(--text-3); }
 .dmeta b { color: var(--text-2); font-weight: 600; }
+
+/* ---------- v2.9 cycle plan vs actual ---------- */
+.plan-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; margin: 0 16px; border-radius: var(--radius-s); overflow: hidden; background: var(--line); }
+.pstat { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 10px; background: var(--panel-2); min-width: 0; }
+.pstat .pl { font: 650 10.5px/1.3 var(--sans); color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+.pstat .pv { font: 650 19px/1.3 var(--mono); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 25px; display: flex; align-items: center; }
+.pstat .pv .sbadge { font-size: 11px; }
+.pstat .ps { font-size: 11.5px; color: var(--text-3); line-height: 1.35; }
+.pstat[data-tone="over"] .pv { color: var(--accent-2); }
+.pstat[data-tone="good"] .pv { color: var(--ok); }
+.legend.plan-key { flex-direction: row; flex-wrap: wrap; gap: 4px 0; padding: 10px 16px 0; }
+.plan-key .lg-key.is-striped { background: repeating-linear-gradient(45deg, #338ced 0 3px, rgba(51, 140, 237, .35) 3px 6px) !important; }
+.chart.plan-line { min-height: 96px; padding-bottom: 6px; }
+.plan-line .pseg, .plan-line .aseg { cursor: default; }
+.plan-line .pseg:hover rect, .plan-line .aseg:hover rect { filter: brightness(1.25); }
 
 /* ---------- summary table ---------- */
 .dtable-wrap { overflow: auto; max-height: min(560px, 62vh); border-top: 1px solid var(--line); }
@@ -81,6 +111,8 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .s-on_target::before { content: "✓"; }
 .s-bottleneck { background: rgba(255, 122, 26, .16); color: var(--accent-2); }
 .s-bottleneck::before { content: "▲"; font-size: 9px; }
+.s-over_target { background: rgba(255, 122, 26, .10); color: var(--accent-2); }
+.s-over_target::before { content: "+"; }
 .s-pending { background: rgba(169, 181, 194, .10); color: var(--text-3); }
 .s-pending::before { content: "○"; }
 .s-in_progress { background: rgba(58, 160, 255, .15); color: #8cc6ff; }
@@ -166,6 +198,7 @@ body.dash-page { overflow: auto; min-height: 100%; }
 
 @media (max-width: 1100px) {
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plan-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dcharts { grid-template-columns: minmax(0, 1fr); }
   .dsource { margin-left: 0; }
 }
@@ -176,6 +209,7 @@ body.dash-page { overflow: auto; min-height: 100%; }
 }
 @media (max-width: 560px) {
   .kpis { grid-template-columns: minmax(0, 1fr); }
+  .plan-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-sep, .dash-title > span:first-child { display: none; }
   .dfield, .dfield select, .dfield input { width: 100%; max-width: none; }
 }

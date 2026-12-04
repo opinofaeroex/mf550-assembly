@@ -46,7 +46,9 @@ STEP16_REF_VIEW = (0.75, 0.5, 0.433)
 STEP16_REF_TARGET = (57.3, 28.68, 4.0)          # insert frame (mm): centre of the insert, below the wire face
 STEP16_REF_RADIUS = 46.0
 STEP17_VIEW = (-0.5, -1.0, 0.06)   # v2.5: CameraViewStep17 — from below the insert, slightly out from the back panel
-PLUG_LABELS = {"plug-warning": dict(side=-1, y=-203.5 + 20.0, up=(0, 1, 0), w=44.0, h=23.0,
+# v2.9: the WARNING label image is cropped to the label itself (side edges and the grey hood border removed, 400 x 215 px):
+# applied flat at the image's own proportions, 42.8 x 23.0 mm (height unchanged)
+PLUG_LABELS = {"plug-warning": dict(side=-1, y=-203.5 + 20.0, up=(0, 1, 0), w=42.8, h=23.0,
                                     cue="Apply the WARNING label", words=6.12),          # v2.6: spoken sentence, measured length (s)
                "plug-prewired": dict(side=1, y=-203.5 + 35.0, up=(0, 0, 1), w=62.0, h=32.0 * 0.62,
                                      cue="Then apply the voltage label", words=7.04)}
@@ -420,10 +422,10 @@ STEP_ACTIONS = {
     "Prepare and crimp the motor leads": "Strip 1/2 in from every lead, twist the pairs and crimp the insulated ferrules.",
     "Wire the impeller connector insert": "Connect the electrical terminals in their designated positions and lock each one.",
     "Fit the connector hood over the insert": "Fasten the hood over the insert and install the connector stickers in the indicated locations.",
-    "Install the impeller guard": "Install the impeller guard and secure it with four machine screws.",
-    "Assemble the inlet bellmouth on its mounting plate": "Fasten the inlet bellmouth to its mounting plate with six machine screws.",
+    "Install the impeller guard": "Install the impeller guard and secure it with four sheet metal screws.",
+    "Assemble the inlet bellmouth on its mounting plate": "Fasten the inlet bellmouth to its mounting plate with six sheet metal screws.",
     "Install the bellmouth plate assembly": "Raise the bellmouth plate assembly under the support track, bellmouth into the impeller inlet.",
-    "Fasten the bellmouth mounting plate": "Fasten the bellmouth plate to the support track with eight self-tapping screws.",
+    "Fasten the bellmouth mounting plate": "Fasten the bellmouth plate to the support track with eight self-tapping sheet metal screws.",
     "Install Stage Filter 1": "Label Stage Filter 1 (MF55-F001, arrow up) and slide it fully into its track.",
     "Install Stage Filter 2": "Label Stage Filter 2 (MF55-F002, arrow up) and slide it in above Stage Filter 1.",
     "Install the access door clip nuts": "Snap the two clip nuts onto the upper door bolt holes, threaded side out.",
@@ -431,11 +433,11 @@ STEP_ACTIONS = {
     "Install and fasten the filter cover": "Fasten the filter cover with four bolts and bonded sealed washers.",
     "Apply the front panel decals": "Apply the AEROEX, MIST-FIT and MF-550 decals at the dimensions shown.",
     "Rivet the data tag and apply the back-panel labels": "Rivet the data tag, then apply the motor information, WARNING and CAUTION stickers.",
-    "Tap the filter clamp bolt brackets": "Tap the two screw holes of each clamp bolt bracket, tap square to the leg.",
+    "Tap the filter clamp bolt brackets": "Tap the two screw holes of each clamp bolt bracket to #8-32 UNC, tap square to the leg.",
     "Position the filter clamp bolt brackets": "Position the two tapped brackets inside the side panels, holes aligned.",
     "Fasten the filter clamp bolt brackets": "Fasten each bracket with two screws, then tighten the two clamp bolts.",
     "Coil the motor cable and secure it with two cable ties": "Coil the spare motor cable on the back panel and secure it with two cable ties.",
-    "Tap the gauge mounting hole": "Tap the gauge mounting hole square to the panel and clear the chips.",
+    "Tap the gauge mounting hole": "Tap the gauge mounting hole to 1/4 in NPT, square to the panel, and clear the chips.",
     "Install the pressure gauge and its box cover": "Tighten the pressure gauge in its hole, dial upright, and fasten the box cover.",
     "Apply the level sticker and check the pressure gauge": "Apply the level sticker on the gauge dial and check the needle rests at zero.",
     "Install the Fibre Bed Filter": "Lower the Fibre Bed Filter into the top compartment, gasket down, seated evenly.",
@@ -524,7 +526,9 @@ def define(U):
     for n, off in CLAMP_LOOSE.items(): U.loose[n] = off                  # v2.5: packed with the filter, never fitted (storage photograph)
     U.labels.update({"HepaFilter": "Fibre Bed Filter", CONNECTOR: CONNECTOR})
     for w in door_washers: U.labels[w] = "Bonded Sealed Washer"
-    for b_ in bm_screws: U.labels[b_] = "Machine Screw"
+    for b_ in bm_screws: U.labels[b_] = "Sheet Metal Screw"                    # v2.9 terminology (CAD Self-Tapping Pan Head Screw)
+    for g_ in guard_screws: U.labels[g_] = "Impeller Guard Sheet Metal Screw"
+    for p_ in plate_screws: U.labels[p_] = "Self-Tapping Sheet Metal Screw"     # v2.9: step 21, pan head (CAD name unchanged)
 
     P1, P2, P3, P4, P5, P6, P7, P8, P9 = (
         "Main body preparation", "Base hardware and cable entry", "Motor, impeller and motor cable",
@@ -916,11 +920,11 @@ def define(U):
     # ---------------------------------------------------------------- PHASE 4
     s = U.step(phase=4, phaseTitle=P4, title="Install the impeller guard",
                text="Lower the impeller guard onto the four corner tabs above the motor bracket and align its corner holes with the tab holes. "
-                    "Secure it with four machine screws, one at each corner, each tightened with the drill.",
+                    "Secure it with four sheet metal screws, one at each corner, each tightened with the drill.",
                speech="Lower the impeller guard onto the four corner tabs above the motor bracket, and align its corner holes with the holes in the tabs. "
-                      "Then secure it with four machine screws, one at each corner, and tighten each one with the drill.",
+                      "Then secure it with four sheet metal screws, one at each corner, and tighten each one with the drill.",
                camera=dict(dir=[0.9, 1.0, 0.7], xray=True))
-    # v2.6 (engineering): position, align, then four machine screws (same model as the bellmouth screws) driven with the drill
+    # v2.6 (engineering): position, align, then four sheet metal screws (same model as the bellmouth screws) driven with the drill
     s.place(["Impeller Guard"], path=[(0, 420, 0)], dur=2.4, label="impeller guard down onto the corner tabs")
     s.t += 0.4                                                     # aligned on the tabs: corner holes over the tab holes
     # the four screws are started by hand in one view of the whole guard (no corner-to-corner camera jumps)
@@ -931,7 +935,7 @@ def define(U):
     s.hw(["Impeller Guard"], "on the four Filter Base corner tabs")
     s.hw(guard_screws, "impeller guard corners to the Filter Base corner tabs")
     s.focus = ["Impeller Guard"] + guard_screws
-    s.flag("Impeller guard screws (engineering v2.6): four machine screws, same model as the bellmouth screws (CAD Self-Tapping Pan "
+    s.flag("Impeller guard screws (engineering v2.6; called sheet metal screws since v2.9): four screws, same model as the bellmouth screws (CAD Self-Tapping Pan "
            "Head Screw), added to the CAD at the guard's four corner holes (Ø4.76 mm), head on the guard, into the Filter Base corner "
            "tabs below (Ø3.45 mm pilot holes, coaxial in the CAD); thread form and tightening torque not specified")
     s.flag(NO_BIT)
@@ -943,8 +947,8 @@ def define(U):
     TBL_B = np.array([0.0, 123.4, 600.0])
     U.bench_begin(bmg, offset=TBL_B, rot=((1, 0, 0), 180.0), pivot=P_bm)
     s = U.step(phase=4, phaseTitle=P4, title="Assemble the inlet bellmouth on its mounting plate",
-               text="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate, flange on the plate. Fasten it with the six machine screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
-               speech="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six machine screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
+               text="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate, flange on the plate. Fasten it with the six sheet metal screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
+               speech="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six sheet metal screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
                camera=dict(dir=[0.7, 1.0, 0.6]))
     s.prop(table + bellmouth_supports(SHROUD_Y + TBL[1], TBL_B, P_bm))
     s.place(["Bellmouth Mounting Plate"], path=[(0, 120, 0)], dur=1.6, label="plate laid upside down on the supports")
@@ -954,8 +958,8 @@ def define(U):
     s.toolTracks[-1]["bit"] = "placeholder-hex"
     s.hw(bm + bm_screws, "bellmouth flange to mounting plate (on the worktable)")
     s.kit(["Bellmouth Mounting Plate"], (0, -470, 0)); s.kit(bm, (0, -600, 0)); s.kit(bm_screws, (0, -690, 0))
-    s.flag("Six machine screws, no nuts (engineering v2.4/v2.5; \"blunt machine screws\" in the work instruction): the CAD's six hex flange "
-           "bolts and nuts are removed from the model and the same machine screw model as the bellmouth plate screws (step 21, CAD "
+    s.flag("Six sheet metal screws (v2.9 terminology), no nuts (engineering v2.4/v2.5; \"blunt machine screws\" in the work instruction): the CAD's six hex flange "
+           "bolts and nuts are removed from the model and the same screw model as the bellmouth plate screws (step 21, CAD "
            "Self-Tapping Pan Head Screw) is placed at each bolt position, head on the flange's bearing face (CAD discrepancy: the holes were "
            "drawn for 1/4 in bolts); what the screws thread into (tapped plate or bellmouth flange) is not modelled — confirm the screw part")
     s.flag(NO_BIT)
@@ -979,8 +983,8 @@ def define(U):
     s.focus = bmg
 
     s = U.step(phase=4, phaseTitle=P4, title="Fasten the bellmouth mounting plate",
-               text="Fasten the plate to the support track with the eight self-tapping pan head screws, driven from below.",
-               speech="Fasten the plate to the support track with the eight self tapping screws, driven from below.",
+               text="Fasten the plate to the support track with the eight self-tapping pan head sheet metal screws, driven from below.",
+               speech="Fasten the plate to the support track with the eight self tapping sheet metal screws, driven from below.",
                camera=dict(dir=[0.9, -0.6, 0.6], xray=True, underside=True))
     for n in plate_screws:
         s.fastener(n, "screw", dur=0.8)
@@ -1116,8 +1120,8 @@ def define(U):
     # v2.3 (engineering): the bracket holes are tapped on the worktable, NOT on the main body; then the brackets are fitted
     TBL_Y = SHROUD_Y + TBL[1]                                                # worktable top
     s = U.step(phase=6, phaseTitle=P6, title="Tap the filter clamp bolt brackets",
-               text="On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two screw holes of each bracket with the drill and the tap, keeping the tap square to the leg, then reverse it out. Blow the chips off the prepared threads.",
-               speech="On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket with the drill and the tap, keeping the tap square, then reverse it out.",
+               text="On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two screw holes of each bracket to a #8-32 UNC thread with the drill and the #8-32 UNC tap, keeping the tap square to the leg, then reverse it out. Blow the chips off the prepared threads.",
+               speech="On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket to a number 8-32 UNC thread with the drill and the tap, keeping the tap square, then reverse it out.",
                camera=dict(dir=[0.5, 1.0, 0.65]))
     s.prop(table)
     brk_place = {}
@@ -1133,11 +1137,11 @@ def define(U):
         tb = C + O - Rb @ C
         s.place([b], path=[(0, 120, 0)], dur=1.2, label=f"{b} laid on the worktable")
         holes = [dict(part=b, entry=Rb @ e + tb, axis=Rb @ ax, depth=d, through=[]) for (e, d), ax in holes_cad]
-        s.tap(holes, hints=((0, 0, 1), (1, 0, 0), (0, 0, -1)), diameter=4.09)
+        s.tap(holes, hints=((0, 0, 1), (1, 0, 0), (0, 0, -1)), diameter=4.09, thread="#8-32 UNC")
         U.bench_end()
         brk_place[b] = (O, rot, C)
     s.kit(fcb_brackets, (0, 420, 0))
-    s.flag("Thread tapping per the assumptions confirmed by engineering: bracket holes Ø3.30 mm (tap drill of M4 × 0.7, or #8-32 at high "
+    s.flag("Thread tapping per the assumptions confirmed by engineering (v2.9: thread #8-32 UNC): bracket holes Ø3.30 mm (tap drill of M4 × 0.7, or #8-32 at high "
            "engagement) tapped for the Ø4.09 mm screw shanks, through the bracket leg — the supplied tap model (M20 × 1.0) is shown resized "
            "radially to Ø4.09 mm; tapped on the worktable before the brackets go on the main body (engineering v2.3)")
 
@@ -1220,14 +1224,14 @@ def define(U):
 
     gauge = "Pressure Gauge"; GZ, GY = -138.478, -32.499
     s = U.step(phase=7, phaseTitle=P7, title="Tap the gauge mounting hole",
-               text="Through the front of the gauge box, tap the gauge mounting hole in the gauge mounting panel with the drill and the tap for the gauge's thread, keeping the tap square to the panel, then reverse it out and clear the chips.",
-               speech="Through the front of the gauge box, tap the gauge mounting hole with the drill and the tap, keeping the tap square to the panel. Then reverse it out and clear the chips.",
+               text="Through the front of the gauge box, tap the gauge mounting hole in the gauge mounting panel to a 1/4 in NPT thread (the gauge entrance thread) with the drill and the 1/4 in NPT tap, keeping the tap square to the panel, then reverse it out and clear the chips.",
+               speech="Through the front of the gauge box, tap the gauge mounting hole with the drill and the quarter inch NPT tap, for the gauge's quarter inch NPT entrance thread, keeping the tap square to the panel. Then reverse it out and clear the chips.",
                camera=dict(dir=[0.9, 0.25, -0.9]))
     s.tap([dict(part="Gauge Mounting Panel", entry=np.array([-38.74, GY, GZ]), axis=np.array([-1.0, 0.0, 0.0]), depth=0.91, through=[])],
-          hints=((0, 1, 0), (0, 0, -1), (0, -1, 0)), diameter=13.5)
+          hints=((0, 1, 0), (0, 0, -1), (0, -1, 0)), diameter=13.5, thread="1/4 in NPT")
     s.focus = ["Gauge Mounting Panel"]
-    s.flag("Gauge thread not specified: measured gauge stem Ø13.5 mm and mounting hole Ø11.1 mm (7/16 in — the tap drill of a 1/4-18 NPT "
-           "thread) — the supplied tap model is shown resized to Ø13.5 mm; confirm the thread and tap")
+    s.flag("Gauge entrance thread 1/4 in NPT (engineering v2.9; consistent with the measured mounting hole Ø11.1 mm = 7/16 in, the tap "
+           "drill of a 1/4-18 NPT thread, and the gauge stem Ø13.5 mm) — the supplied tap model is shown resized to Ø13.5 mm")
 
     s = U.step(phase=7, phaseTitle=P7, title="Install the pressure gauge and its box cover",
                text="Fit the pressure gauge into the tapped gauge mounting hole from the front. Through the side opening of the gauge box, put the wrench on the flats of the gauge stem and tighten the gauge, dial upright. Then fit the gauge box cover over the side opening and fasten it with its two pan head machine screws.",

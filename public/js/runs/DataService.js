@@ -11,6 +11,7 @@ import { RunStore } from './RunStore.js';
  *                   GET  {base}/api/assemblies/analytics?workflow=unit   -> analytics() shape
  *                   GET  {base}/api/assemblies/:id/summary              -> summarize() shape
  *                   PUT  {base}/api/assemblies/:id                      <- run record (the recorder, create or update)
+ *                   DELETE {base}/api/assemblies/:id                    v2.9: delete ONE stored unit (dashboard)
  *                 No credentials are sent or stored by the frontend (the API is expected to authorise the station by
  *                 its network / an auth proxy — README); responses are validated before use and never replaced by
  *                 made-up data when the request fails (the error is shown with a retry).
@@ -73,11 +74,37 @@ export class DataService {
     return d;
   }
 
+  /**
+   * v2.9: delete ONE stored unit (run record) by its id — the selected unit only; there is no bulk delete. Resolves
+   * true when it was deleted, false when it no longer existed (already deleted elsewhere); rejects with a DataError
+   * when it could not be deleted (nothing is removed then).
+   */
+  async delete(id) {
+    if (!id || typeof id !== 'string') throw new DataError('No unit selected');
+    this.cache.clear();
+    if (this.mode === 'local') {
+      try { return await this.store.delete(id); } catch (err) { throw new DataError(`this device's storage refused it (${err && err.message ? err.message : err})`); }
+    }
+    const ctl = new AbortController();
+    const to = setTimeout(() => ctl.abort(), this.timeoutMs);
+    let res;
+    try {
+      res = await this.fetch(`${this.base}/api/assemblies/${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Accept: 'application/json' }, signal: ctl.signal, credentials: 'omit' });
+    } catch (err) {
+      throw new DataError(`The assembly API at ${this.base} could not be reached`, { cause: err && err.message });
+    } finally { clearTimeout(to); }
+    if (res.status === 404) return false;
+    if (!res.ok) throw new DataError(`The assembly API answered ${res.status} ${res.statusText || ''}`.trim(), { status: res.status });
+    return true;
+  }
+
   /** Recorder hook in API mode: send the run (throttled; immediately on start / complete / abandon). */
   pusher({ minIntervalMs = 15000 } = {}) {
     if (this.mode !== 'api') return null;
     let last = 0, pending = null, busy = false;
+    const forgotten = new Set();                    // v2.9: runs deleted in the dashboard are never sent again
     const send = async (run) => {
+      if (forgotten.has(run.id)) return;
       busy = true;
       try {
         const res = await this.fetch(`${this.base}/api/assemblies/${encodeURIComponent(run.id)}`, {
@@ -90,10 +117,13 @@ export class DataService {
       } finally { busy = false; }
       if (pending && pending !== run) { const p = pending; pending = null; send(p); }
     };
-    return (run, force) => {
+    const push = (run, force) => {
+      if (forgotten.has(run.id)) return;
       if (busy) { pending = run; return; }
       if (force || Date.now() - last >= minIntervalMs) { pending = null; send(run); } else pending = run;
     };
+    push.forget = (id) => { forgotten.add(id); if (pending && pending.id === id) pending = null; };
+    return push;
   }
 }
 

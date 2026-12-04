@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.8** (green-dot background timing, Step 40 completion and restart, gestures with either hand and in the camera overlay, dashboard v2 in minutes with the 3-hour target — see [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.9** (45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -26,6 +26,68 @@ mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v29 What's new in version 2.9
+
+Advanced interaction, production time management, dashboard and AR for the unit installation (40 steps). The existing
+pipeline, sequencer, RunRecorder, DataService and WebXR / Quick Look code are extended; nothing was rebuilt.
+
+* **Step 17 warning label.** The supplied label picture is cropped to the label itself (grey side, top and bottom
+  margins removed: 440 × 230 → 400 × 215 px) and applied flat on the hood face at its real size (42.8 × 23.0 mm).
+* **Sheet metal screws (steps 18, 19, 21).** Text, narration, call to action, step-card hardware (*Sheet Metal Screw*,
+  *Impeller Guard Sheet Metal Screw*, *Self-Tapping Sheet Metal Screw*) and the engineering report use one term. No
+  geometry changed (the CAD node names keep their identifiers).
+* **Thread callouts.** Step 29: tap to **#8-32 UNC** (text, tap tool label, narration: *number 8-32 UNC*). Step 33: tap
+  the gauge mounting hole to **1/4 in NPT** (*quarter inch NPT*). The tap tool labels no longer say *thread to confirm*.
+  The 5 changed recordings were re-generated with the same Kokoro voice (`npm run narration`: 5 recorded, 109 unchanged).
+* **✋ Open palm facing up = pause / resume.** Either hand, held about 0.6 s (debounced: a palm kept up never toggles
+  twice; it fires again only after a neutral pose). The step animation stops at the exact frame, the camera holds, the
+  narration pauses; the same gesture (or Resume / Space) continues from the same frame. The palm is recognised from the
+  3D hand landmarks (≥ 3 extended fingers, palm normal within 40° of straight up, using the tracker's own hand label so
+  the *swap* option cannot invert it); an open hand facing the camera — the neutral pose — never pauses. The Pause
+  button and **Space** do the same (fallback without a camera). In the unit installation only the animation pauses: the
+  production time of the run keeps counting.
+* **Collapsible, smaller step card.** Title 15 px, text 12.5 px (tablet 14 / 12). A chevron collapses the card to a
+  bar (step number, title, voice and Pause controls stay); the 3D view then uses the full width; the choice is
+  remembered.
+* **45-minute cycle plan.** `cycle_target_sec: 2700` and a planned time for every step, adding up to exactly 45:00 —
+  [docs/cycle-plan-45min.md](docs/cycle-plan-45min.md) (table below). Step card: *Planned time 1:15 · plan 20:15 →
+  21:30 of the 45:00 cycle* (plan only, no elapsed time in the operator view). Dashboard: durations as minutes:seconds,
+  *Target cycle time 45:00*, a new **Cycle plan vs actual** panel (planned cycle, actual elapsed, remaining, schedule
+  status, progress, plan / actual timeline) and a *Planned* column.
+* **Delete one unit (dashboard).** *Delete unit* next to the unit selector removes the **selected** unit only, after a
+  confirmation that names it and says it cannot be undone (Cancel has the focus; Escape cancels; no bulk delete). Uses
+  the existing persistence (this device's IndexedDB, or `DELETE /api/assemblies/:id`); counts, KPIs and charts are
+  recalculated; a failure removes nothing and says so. A deleted run still being timed in the assembly view stops there
+  at once (BroadcastChannel) and is never saved again.
+* **Every unit step in AR.** Android (WebXR): tap to place at 1:1, 1:2 / 1:4 or pinch, rotate, move, re-place; the AR
+  panel shows step N / 40, the title, the instruction, components / tools and the planned time; PREVIOUS / NEXT,
+  **Replay**, **Pause / Resume**, mute; tracking-lost and system-ended sessions are explained. iPhone / iPad (Safari has
+  no WebXR): **AR Quick Look per position** — a USDZ generated on the device with the step's own motion (parts, tools,
+  effects) sampled from the same tracks, looping on the floor at 1:1. See [§ 7](#7-augmented-reality).
+
+**45-minute allocation by phase** (per step: [docs/cycle-plan-45min.md](docs/cycle-plan-45min.md)):
+
+| Phase | Steps | Planned | Share |
+|---|---|---|---|
+| 1 · Main body preparation | 1 | 1:15 | 2.8 % |
+| 2 · Base hardware and cable entry | 2–4 | 2:30 | 5.6 % |
+| 3 · Motor, impeller and motor cable | 5–17 | 16:30 | 36.7 % |
+| 4 · Impeller protection and bellmouth | 18–21 | 5:15 | 11.7 % |
+| 5 · Mechanical filters and filter cover | 22–26 | 5:45 | 12.8 % |
+| 6 · Exterior identification and filter clamping | 27–31 | 5:45 | 12.8 % |
+| 7 · Cable and pressure gauge | 32–35 | 3:30 | 7.8 % |
+| 8 · Fibre bed filter and electrical verification | 36–38 | 3:00 | 6.7 % |
+| 9 · Final check and storage | 39–40 | 1:30 | 3.3 % |
+| **Total** | **40** | **45:00** | **100 %** |
+
+| Collapsed step card (full-width 3D view) | Dashboard: cycle plan vs actual (test records) |
+|---|---|
+| ![Collapsed](docs/screenshots/68-v29-step-card-collapsed.png) | ![Plan](docs/screenshots/69-v29-cycle-plan.png) |
+
+| Delete unit confirmation | ✋ palm up: animation paused |
+|---|---|
+| ![Delete](docs/screenshots/70-v29-delete-unit.png) | ![Pause](docs/screenshots/71-v29-palm-pause.png) |
 
 ## 0.v28 What's new in version 2.8
 
@@ -977,6 +1039,36 @@ own sequence, reorder `steps` in `assembly.json` (each step lists its `nodes`) �
 | **iPhone / iPad**, Safari (iOS 12+) | **AR Quick Look** (ARKit) | Apple does not support WebXR in Safari. The app generates a USDZ on the device: **the current step** (its motion loops — use it to stay step-by-step) or the **full sequence** (≈ 97 s); ARKit handles placement, scaling and rotation. Narration, BOM and NEXT / PREVIOUS stay in the web page |
 | Desktop browsers | — | Full 3D viewer with narration and automatic camera. **AR options** explains why there is no AR here and offers the **camera overlay (not AR)**, the link and USDZ downloads (current step / full sequence) |
 
+**Unit installation in AR (v2.9).** All 40 steps are available in AR:
+
+| | Android, WebXR (Chrome + ARCore) | iPhone / iPad, AR Quick Look (Safari) |
+|---|---|---|
+| Start | *View in AR* on any step (capability check first: secure page, WebXR `immersive-ar`, camera permission, embedding policy — the button says what is missing) | *AR options* → **Prepare step N** → **Open step N in AR** (two taps: Safari opens Quick Look only from a tap) |
+| Placement / scale | Floor found by hit-test, tap to place at **1:1**, 1:2 / 1:4 button, pinch 5–300 %, 1-finger rotate, 2-finger move, ⊕ re-place | ARKit: placed on the floor at 1:1, pinch / rotate / move by Quick Look |
+| Steps | PREVIOUS / NEXT in the AR bar (every step without leaving the session); NEXT is disabled on step 40 — the run is finished in the page | One file per position: close Quick Look, NEXT STEP in Safari, open the next step |
+| Animation | The step's own animation (same sequencer and tracks as the 3D viewer); **Replay**; **Pause / Resume** (exact frame) | The step's motion — parts, tools and their moving components, appearing effects — sampled from the same tracks (10 per second) and looped; moving parts end at their CAD pose (checked) |
+| Instructions / specs | AR panel: step N / 40, title, instruction, components (sizes, quantities, status), tools, planned time; *Hide* / *Instructions* | In the page (Quick Look is a separate system viewer) |
+| Errors | Camera blocked / unsupported device → explained with what to do; tracking lost → *move your phone slowly*; session ended by the system → back in the viewer at the same step with a message; hidden / blurred session → paused, resumed when visible | File generation failed → message, the viewer keeps working |
+
+Not available in AR: hand gestures (WebXR gives the page no camera picture — the on-screen Pause and arrows replace
+them), the run window (finish a run after leaving AR) and, in Quick Look, effects that change shape (a growing bead, the
+coiling cable — shown in their final shape) and the narration. The unit USDZ files are 25–45 MB and take a few seconds
+to generate on a phone.
+
+**AR test procedure (v2.9, per release).** Automated: `ONLY=unitar npm test` (WebXR emulation: placement, all 40 steps,
+controls, pause / resume, scale, tracking-lost and system-end handling; simulated iPhone: Quick Look dialog and a step
+USDZ generated and checked). On hardware, before release:
+
+1. Android with ARCore, Chrome, the HTTPS address: *View in AR* on step 18 → allow the camera → the reticle appears on
+   the floor → tap: the unit stands on the floor at 1:1 and the guard installation plays; the AR panel shows *Step 18 /
+   40*, the instruction, the sheet metal screws and *Planned time 1:15*.
+2. NEXT / PREVIOUS through steps 18–22, Replay, Pause (the animation and voice stop) / Resume (continue from there),
+   1:2 / 1:4, pinch, rotate, ⊕ re-place; cover the camera for a few seconds (tracking-lost hint), pull down the
+   notification shade (pauses, resumes), Exit.
+3. iPhone / iPad, Safari: step 29 → AR options → Prepare → Open in AR: the brackets are tapped in a loop on the floor at
+   1:1; repeat for the overview (finished unit). Note the generation time and any Quick Look error.
+4. Deny the camera once (Android): the AR button turns to *AR: allow camera* with the fix described; allow it and retry.
+
 Tracking method: markerless plane detection (ARCore/ARKit). Marker-based libraries (AR.js, MindAR)
 were not used: they need a printed target, give less stable scale and add dependencies; WebXR gives
 true metric scale, which matters for a 0.43 × 0.70 × 0.44 m product.
@@ -1011,7 +1103,7 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8: 24 checks), and `tests/analytics.test.mjs` runs 19 calculation checks first. **234 checks in v2.8** (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
+v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8, v2.9), section 16 the unit installation in AR (v2.9: WebXR emulation and a simulated iPhone with Quick Look), and `tests/analytics.test.mjs` runs 22 calculation checks first. **263 checks in v2.9** (22 + 241; v2.9 adds: the 45:00 plan file and m:ss display, plan / elapsed / remaining / schedule calculations, ✋ palm-up classifier, 0.6 s trigger and pause / resume end to end with exact frame, Space / Resume and the swap option, unit pause with the run clock running, terminology / thread texts, the planned time and smaller type on the step card, collapse, the plan panel, Delete unit — confirmation, cancel / Escape, double click, in-progress run stopped, failure, API mode — and the 11 AR checks). 234 checks in v2.8 (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
 steps 1 and 17, the impeller guard screws and drill, the anchored step label, the step-16 reference view, the calls to
 action). 180 checks in v2.5 (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
 one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
@@ -1100,6 +1192,12 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 * Real hardware devices were not available in this environment: the AR flow was verified with WebXR
   emulation (IWER) and the USDZ was generated and inspected, but not opened on a physical iPhone/Android device. Test on target hardware before release.
 * Quick Look shows the animation only; per-step navigation, narration and BOM interaction are web-only on iOS.
+* v2.9 AR for the unit installation was verified with WebXR emulation (IWER) and a simulated iPhone browser (Quick Look
+  dialog, USDZ generated and its contents checked) — not on a physical ARCore phone or iPhone, and the unit USDZ files
+  were not opened in Quick Look here. Follow the AR test procedure in § 7 on hardware before release.
+* v2.9 ✋ palm-up pause: verified on synthetic palm-up poses built from real MediaPipe landmarks (rotated in 3D) and
+  end to end with scripted hands, not with a person in front of a camera. Adjust `palmMaxTiltDeg` / `palmMinReach`
+  (`GestureClassifier.js`) and the 0.6 s hold (`CONFIG.gestures.trigger.holdMs.palm`) on the target device if needed.
 * Natural voice (v1.4): the recordings were checked objectively (speech recognition, loudness, pace — see
   `docs/narration-review.md`) and the voice was chosen from listening samples, but the full set was not
   listened to on the target devices in this environment — do a listening pass before release. Kokoro is a
@@ -1137,6 +1235,18 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **2.9** — Advanced interaction, production time management, dashboard and AR (see § 0.v29): step 17 warning label
+  cropped to the label and applied flat; *sheet metal screws* in steps 18, 19, 21 (text, narration, hardware, report);
+  #8-32 UNC (step 29) and 1/4 in NPT (step 33) in text, tap labels and narration (5 recordings re-generated); ✋ open
+  palm facing up (either hand, 0.6 s, debounced) = pause / resume at the exact frame with camera and narration, same
+  as Pause and Space (animation only: the run keeps timing); collapsible step card with smaller type; 45-minute cycle
+  plan (40 planned step times = 45:00 exactly, docs/cycle-plan-45min.md) in the step card, AR and dashboard (m:ss
+  display, Cycle plan vs actual panel: planned, elapsed, remaining, schedule status, progress, timeline); dashboard
+  *Delete unit* (selected unit only, confirmation, local or `DELETE /api/assemblies/:id`, in-progress run stopped in
+  the assembly view); every unit step in AR — WebXR panel with instruction, specs, planned time, Replay, Pause / Resume,
+  tracking-lost / system-end handling; AR Quick Look per position with the step's own motion baked from the tracks
+  (`js/ar/UnitQuickLook.js`); help text updated. Tests: unit AR section [16], palm classifier / trigger / end to end,
+  plan calculations, delete flows (local, failure, API).
 * **2.8** — Production update (see § 0.v28, § 11): green-dot-only run indicator (no elapsed time in the operator view;
   background timing unchanged; replay is not a new visit; a hand in view is activity); Step 40 → FINISH RUN → Assembly
   Run window in finish mode → explicit Confirm completion (idempotent, saved before anything else, retry on failure)
@@ -1271,8 +1381,8 @@ Workflow: the **unit installation** (40 steps, read from `assets/unit/assembly.j
 | Store | `js/runs/RunStore.js` | IndexedDB `mf550-assembly-runs` / store `runs` on the device (in-memory fallback, reported as *not kept*, where IndexedDB is blocked). |
 | Data service | `js/runs/DataService.js` | `analytics()`, `summary(id)`: mode **local** (this device) or **api** (backend); `pusher()` sends runs to the API. |
 | Calculations | `js/runs/analytics.js` | Pure functions (no DOM): summaries, totals, bottleneck, units per day, history. A Node backend can import it. |
-| Targets | `assets/unit/step-targets.json` | v2.8: `cycle_target_sec` = the overall target cycle time (**10 800 s = 180 min = 3 h**, the one central value); `targets` = engineering target seconds per step title — **none approved yet**. |
-| Dashboard | `dashboard.html`, `js/dashboard/main.js`, `js/dashboard/charts.js`, `css/dashboard.css` | Page, state, SVG charts; the app's tokens and components (`app.css`). |
+| Targets | `assets/unit/step-targets.json` | v2.9: `cycle_target_sec` = the overall target cycle time (**2 700 s = 45:00 per unit**, the one central value); `targets` = the planned seconds of every step (40, adding up to exactly 45:00) and `basis` = why — [docs/cycle-plan-45min.md](docs/cycle-plan-45min.md). (v2.8: 3 h, no step targets.) |
+| Dashboard | `dashboard.html`, `js/dashboard/main.js`, `js/dashboard/charts.js`, `css/dashboard.css` | Page, state, SVG charts; the app's tokens and components (`app.css`). v2.9: *Cycle plan vs actual* panel, *Delete unit* (confirmation dialog, `DataService.delete`, `RunStore.delete`, channel message `{ type: 'deleted', id }` → `RunRecorder.discard`). |
 | Run controls | `js/ui/RunControls.js` | v2.8: the header dot (grey / green / completed) and the Assembly Run window: serial number, steps completed, Complete run / Abandon run, *finish* mode after step 40 (Confirm completion → saved → Start next unit). No time is shown. |
 
 **Configuration** (`js/config.js`, `CONFIG.dashboard`): `apiBaseUrl` (`''` = this device only), `idleMinutes` (5),
@@ -1281,7 +1391,7 @@ Workflow: the **unit installation** (40 steps, read from `assets/unit/assembly.j
 **Backend.** None existed, and GitHub Pages serves static files only: with `apiBaseUrl` empty every station sees only
 its own runs (one browser profile on one device), and clearing the browser's site data deletes them. Shared, multi-
 station history needs a backend that implements § 11.3, hosted elsewhere, with CORS allowing
-`https://opinofaeroex.github.io` (methods GET, PUT; header Content-Type) and its own authentication in front of it
+`https://opinofaeroex.github.io` (methods GET, PUT, DELETE; header Content-Type) and its own authentication in front of it
 (network allow-list or an auth proxy — the static frontend cannot keep a secret). Set `apiBaseUrl` to its origin.
 
 ### 11.2 Assembly timing (definitions)
@@ -1311,11 +1421,16 @@ station history needs a backend that implements § 11.3, hosted elsewhere, with 
 |---|---|---|
 | `GET` | `/api/assemblies/analytics?workflow=unit` | `analytics()` shape: `{ workflow, time_zone, cycle_target_sec, steps: [{ step_number, step_name, phase, phase_title, target_duration_sec }], runs: [completed runs in completion order: { id, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, total_duration_sec, steps_completed, steps_total, steps: [{ step_number, actual_duration_sec }] }], recent_runs: [{ id, unit_serial_number, status, started_at, completed_at }] }` |
 | `GET` | `/api/assemblies/:id/summary` | `summarize()` shape: `{ id, workflow, workflow_version, unit_serial_number, status, started_at, completed_at, assembly_date, completed_time, current_step_number, total_duration_sec, total_target_duration_sec, total_target_source, steps_target_total_sec, total_variance_sec, steps_completed, steps_total, targets_set, idle_excluded_sec, interrupted_visits, bottleneck: { state: "step" \| "insufficient", step_number, step_name, actual_duration_sec, target_duration_sec, variance_sec, variance_pct }, steps: [{ step_number, step_name, phase, target_duration_sec, actual_duration_sec, variance_sec, recorded_sec, started_at, completed_at, visits, idle_excluded_sec, interrupted_visits, status }] }` |
+| `DELETE` | `/api/assemblies/:id` | v2.9: delete ONE stored unit (run record) — the dashboard's *Delete unit*, after confirmation. 2xx = deleted, 404 = already gone (reported as such), anything else = nothing removed (shown, retry possible). No bulk delete exists. |
 | `PUT` | `/api/assemblies/:id` | The run record (create or replace) — `{ id, schema: 1, workflow: "unit", workflow_version, steps_total, unit_serial_number, status, started_at, completed_at, updated_at, time_zone, idle_limit_sec, min_step_sec, steps: [{ step_number, step_name, active_ms, idle_ms, visits, first_started_at, last_ended_at, completed_at, interrupted, passed_through }], open_visit }`; answers 2xx. |
 
 Durations in seconds (records: milliseconds), timestamps ISO 8601 UTC, dates `YYYY-MM-DD` in the station's time zone.
 `null` = no valid value (never zero). Status values: `on_target`, `over_target` (v2.8), `bottleneck`, `no_target`, `pending`,
 `in_progress`. v2.8 additions are backwards compatible (new fields; the dashboard converts seconds to minutes itself).
+v2.9: the summary has a `plan` object — `{ state, cycle_sec, planned_total_sec, planned_matches_cycle, elapsed_sec,
+remaining_sec, earned_plan_sec, schedule_variance_sec, progress_pct, steps_completed, steps_total, current: {
+step_number, planned_sec, recorded_sec } }` (`planOf()` in analytics.js; states `no_plan`, `not_started`, `on_schedule`,
+`behind`, `over_target`, `completed_on_target`, `completed_over_target`).
 The test suite runs a mock backend built on `analytics.js` (`tests/smoke.cjs`, `startMockApi`) to check the contract.
 A failed request is shown with *Retry*; a failed `PUT` is kept on the device and sent again with the next update.
 
@@ -1329,7 +1444,8 @@ A failed request is shown with *Retry*; a failed `PUT` is kept on the device and
 | Total target / target cycle time | v2.8: the overall target cycle time `cycle_target_sec` (10 800 s = **180.0 min**), authoritative; without it Σ step targets when **every** step has one, else *Not set* |
 | Total variance / last build ± | total − total target — only when every step is completed and a total target exists |
 | Bottleneck step | v2.8: the completed step with the **longest actual duration** (not the largest variance); a tie goes to the **lower step number**; shown with its minutes and, where a step target exists, target, variance and %; *Insufficient Data* without a completed step |
-| Display | every duration in **minutes**, one decimal (`seconds / 60`, rounded only for display: 45 s → 0.8 min, 3 600 s → 60.0 min) |
+| Display | v2.9: every duration as **minutes:seconds** (`clock()`: 2 700 s → 45:00, 75 s → 1:15, 3 725 s → 1:02:05; signed −0:42 / +0:31) — exact for the 15-second plan; chart axes in minutes. (v2.8: minutes with one decimal.) |
+| Plan (v2.9) | **elapsed** = Σ recorded time of the run (completed steps, steps passed through, the step in progress); **remaining** = cycle − elapsed (negative: *Over by*); **schedule variance** = Σ actual − Σ planned over the completed steps (> 0 *Behind schedule*, ≤ 0 *On schedule*); **progress** = planned time of the completed steps / Σ planned; a completed unit: *Completed within / over target* (elapsed vs cycle) |
 | Units today / on date | unique **completed** runs whose completion falls on the selected date (local time zone); in-progress, abandoned and duplicate records are not counted |
 | History (charts) | completed runs whose completion date is within the range (day / 7 / 30 days / all) ending on the selected date, in completion order |
 
@@ -1345,8 +1461,15 @@ and TOTAL row; charts in plain SVG (no library), full width (v2.8):
   palette — a unit keeps its colour while shown); *Steps* view: all 40 or one phase; the chart scrolls horizontally
   when the groups need more room. Hover a step: every shown unit's minutes + the step target; click a bar: select that
   unit.
+* **Cycle plan vs actual** (v2.9, the selected unit) — planned cycle, actual elapsed (with the step in progress and its
+  time so far), remaining, schedule status (badge with icon and text), progress; a timeline from 0:00 to 45:00 (further
+  when the unit runs over): *Plan* = the 40 planned step times end to end (completed part lighter, current step
+  outlined), *Actual* = the recorded step times end to end (blue within the planned time, orange over it, the step in
+  progress striped), the dashed cycle target; hover a segment for planned / actual / difference. Without a selected
+  unit the plan alone is shown.
+* **Delete unit** (v2.9) — next to the unit selector; removes the selected unit only after the confirmation dialog.
 * **Units developed vs time per unit** — two plots on one date axis (no dual y axis): minutes per unit (one dot per
-  completed unit on its completion day, the 180-min target as a dashed line) above, units completed per day (bars)
+  completed unit on its completion day, the target cycle time — 45:00 since v2.9 — as a dashed line) above, units completed per day (bars)
   below; every day of the range is shown, days without production stay empty. Hover a day: count, each unit's minutes,
   the day's average, the target; click a dot: select that unit. The header gives the units and the average of the period.
 
@@ -1359,13 +1482,15 @@ refreshes every 30 s while visible and at once when a run is completed in anothe
 
 * No backend: without `apiBaseUrl` the history is per device and per browser profile; production-wide figures need §
   11.3 implemented and hosted. Clearing site data deletes the local runs.
-* No step targets: only the overall 3 h cycle target exists, so step variances and statuses against a step target
-  stay *No target* until engineering approves step values (the bottleneck — the longest step — needs none).
+* v2.9: the 45-minute plan and its 40 step allocations are a planning benchmark derived from the operations of the work
+  instruction, not times measured on the shop floor; rebalance them in the targets file once real runs are recorded.
+* Delete unit: with `apiBaseUrl` set, a run deleted from one station while another station is still timing it is not
+  stopped there (the channel reaches only tabs of the same browser); that station would send it again with its next
+  update. Delete in-progress runs from the station that times them.
 * Time is screen time with an idle rule: work done with no input for more than 5 min on a step is partly left out
   (recorded as idle and shown in the summary); work on a step after leaving it is not attributed. Times depend on the
-  operator using NEXT / FINISH RUN when a step is done. With a 3 h target (≈ 4.5 min per step on average) hands-free
-  steps longer than 5 min lose time unless the operator's hand is seen by gesture tracking (v2.8) — consider raising
-  `CONFIG.dashboard.idleMinutes` (e.g. 15) if steps are done without touching the screen and without gestures.
+  operator using NEXT / FINISH RUN when a step is done. With the 45-minute plan (v2.9) no step is planned longer than
+  3:30, so the 5-min idle rule rarely cuts real work; a hand seen by gesture tracking also counts as activity (v2.8).
 * Gestures: not during WebXR AR (the browser gives the page no camera picture); the camera overlay uses the device's
   default rear camera, so on a tablet the hands must be in front of the rear camera.
 * The 69-step parts assembly is not timed (decision for this release); the dashboard covers the unit installation.

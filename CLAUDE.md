@@ -54,11 +54,20 @@ sessions.
   `public/js/runs/analytics.js` (shared with any backend). Timing hooks stay on the central navigation (Sequencer
   `change`) — animation loops must never create time. Keep the API base URL in `CONFIG.dashboard`; no credentials.
   v2.8: the operator view shows the run as a dot only — never an elapsed time; durations are seconds in records,
-  analytics and the API and minutes only on screen; the 3 h cycle target is the single `cycle_target_sec` value; a run
+  analytics and the API and minutes (v2.9: m:ss) only on screen; the cycle target (v2.9: 45:00) is the single `cycle_target_sec` value; a run
   is completed only by an explicit click (gestures and NEXT open the window, never confirm it).
 - **Gestures (v2.8).** Both hands are equal: one `GestureTrigger` for every hand, symmetric classifier rules, the
   handedness label is display only. Every gesture action goes through the central `App.next()` / `App.prev()` /
   `seq.replay()`. One camera at a time: the camera overlay's stream is shared (`useSource`), never a second stream.
+  v2.9: ✋ palm up goes through `App.togglePlayback()` like the Pause button, Space and AR Pause; the palm rule alone
+  uses the tracker's raw hand label (`h.label`, it must match the landmark geometry — never the swapped display label).
+- **Cycle plan and deletion (v2.9).** The 45-minute plan lives only in `assets/unit/step-targets.json` (40 planned
+  step times that add up to `cycle_target_sec` — the analytics test fails otherwise; docs/cycle-plan-45min.md). The
+  operator view shows planned times only. *Delete unit* deletes the selected record only, after a confirmation, through
+  `DataService.delete()`; never add a bulk delete. A run deleted while timed must be stopped with `RunRecorder.discard()`.
+- **AR (v2.9).** Every unit step must work in WebXR (AR panel, controls) and in AR Quick Look (`UnitQuickLook`: the
+  step's motion is baked from the UnitRig tracks — never hand-animate a USDZ). Run `ONLY=unitar npm test` after AR,
+  sequencer, rig or overlay changes.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -67,7 +76,7 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16)
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps
 npm run unit:review -- --out /tmp/after --compare /tmp/base # prove a refactor changed nothing
 npm run camera:plans                                        # parts tutorial: after explode / model / camera changes

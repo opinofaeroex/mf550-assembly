@@ -66,7 +66,7 @@
       </div>
       <div class="topbar-actions">
         <a class="btn btn-ghost" id="btn-dashboard" href="dashboard.html" title="Assembly &amp; Performance Dashboard" aria-label="Assembly &amp; Performance Dashboard"><svg><use href="#i-chart"/></svg><span class="hide-md">Dashboard</span></a>
-        <button class="btn btn-ghost" id="btn-gestures" title="Gesture control: thumbs up / down or ☝ with either hand" aria-expanded="false" aria-controls="gesture-panel"><svg><use href="#i-hand"/></svg><span class="hide-sm">Gestures</span></button>
+        <button class="btn btn-ghost" id="btn-gestures" title="Gesture control: thumbs up / down, ☝ replay, ✋ palm up pause — either hand" aria-expanded="false" aria-controls="gesture-panel"><svg><use href="#i-hand"/></svg><span class="hide-sm">Gestures</span></button>
         <button class="btn btn-ghost icon-only" id="btn-help" title="Help &amp; shortcuts" aria-label="Help"><svg><use href="#i-help"/></svg></button>
         <button class="btn btn-accent btn-ar" id="btn-ar" title="Checking AR support…" data-ar="checking" disabled>
           <svg><use href="#i-ar"/></svg><span id="btn-ar-label">View in AR</span><i class="ar-dot" aria-hidden="true"></i>
@@ -89,12 +89,18 @@
           <div class="step-card-head">
             <span class="step-badge" id="step-badge">Overview</span>
             <span class="step-kind" id="step-kind"></span>
+            <span class="step-mini" id="step-mini" aria-hidden="true"></span>
+            <button class="card-toggle" id="step-card-toggle" type="button" aria-expanded="true" aria-controls="step-card-body" title="Collapse the step card (more room for the 3D view)" aria-label="Collapse the step card"><svg><use href="#i-chev"/></svg></button>
           </div>
+          <div class="step-card-body" id="step-card-body"><div class="step-card-inner">
           <h2 class="step-title" id="step-title">Loading…</h2>
           <p class="step-desc" id="step-desc"></p>
+          <p class="step-target" id="step-target" hidden></p>
           <p class="step-components" id="step-components" hidden></p>
           <p class="step-check" id="step-check" hidden></p>
           <div class="step-note" id="step-note" hidden></div>
+          </div></div>
+          <!-- v2.9: the voice / playback controls stay visible when the card is collapsed -->
           <div class="narration" id="narration" role="group" aria-label="Voice narration">
             <button class="nbtn nbtn-main" id="nar-play" aria-label="Play narration"><svg><use href="#i-play"/></svg><span id="nar-play-label">Play</span></button>
             <button class="nbtn" id="nar-replay" title="Replay narration and step animation" aria-label="Replay narration and step animation"><svg><use href="#i-replay"/></svg><span>Replay</span></button>
@@ -131,7 +137,7 @@
             <h3><svg><use href="#i-hand"/></svg>Gesture control</h3>
             <button class="btn btn-ghost icon-only" id="gp-close" aria-label="Close gesture control"><svg><use href="#i-close"/></svg></button>
           </header>
-          <p class="gp-help"><b>Left or right hand:</b> 👍 thumbs up = <b>next step</b> · 👎 thumbs down = <b>previous step</b> · ☝ index finger up = <b>replay the step animation</b>. Hold the gesture for about a quarter of a second (☝ about half a second); return your hand to neutral before the next one. Works in the camera overlay too.</p>
+          <p class="gp-help"><b>Left or right hand:</b> 👍 thumbs up = <b>next step</b> · 👎 thumbs down = <b>previous step</b> · ☝ index finger up = <b>replay the step animation</b> · ✋ open palm facing up = <b>pause / resume</b> the step (animation, camera and voice). Hold the gesture for about a quarter of a second (☝ about half a second, ✋ about 0.6 s); return your hand to neutral before the next one. Works in the camera overlay too.</p>
           <button class="btn btn-accent gp-toggle" id="gp-toggle" aria-pressed="false">Enable gesture control</button>
           <div class="gp-preview" id="gp-preview" hidden><canvas id="gp-canvas"></canvas></div>
           <dl class="gp-status">
@@ -240,12 +246,20 @@
       <button class="ar-btn" id="ar-reposition" aria-label="Reposition"><svg><use href="#i-move"/></svg></button>
     </div>
     <div class="ar-info" id="ar-info" hidden>
-      <div class="ar-info-head"><span class="step-badge" id="ar-step-badge"></span><span id="ar-scale"></span></div>
+      <div class="ar-info-head"><span class="step-badge" id="ar-step-badge"></span><span class="ar-tag" id="ar-play-state" hidden>Paused</span><span class="ar-scale-txt" id="ar-scale"></span>
+        <button class="ar-link" id="ar-details" type="button" aria-expanded="false" aria-controls="ar-step-body">Instructions</button></div>
       <div class="ar-info-title" id="ar-step-title"></div>
+      <!-- v2.9: the step's instruction, components / tools and planned time inside AR -->
+      <div class="ar-info-body" id="ar-step-body" hidden>
+        <p class="ar-info-text" id="ar-step-text"></p>
+        <div class="ar-info-specs" id="ar-step-specs" hidden></div>
+        <p class="ar-info-plan" id="ar-step-plan" hidden></p>
+      </div>
       <div class="ar-info-sel" id="ar-selection" hidden></div>
     </div>
     <div class="ar-bottom" id="ar-controls" hidden>
       <button class="ar-btn" id="ar-prev" aria-label="Previous step"><svg><use href="#i-prev"/></svg></button>
+      <button class="ar-btn" id="ar-replay" aria-label="Replay the step animation"><svg><use href="#i-replay"/></svg></button>
       <button class="ar-btn" id="ar-voice" aria-label="Play narration"><svg><use href="#i-play"/></svg></button>
       <button class="ar-btn ar-btn-main" id="ar-next" aria-label="Next step"><svg><use href="#i-next"/></svg></button>
       <button class="ar-btn" id="ar-mute" aria-label="Mute narration"><svg><use href="#i-volume"/></svg></button>
@@ -267,10 +281,11 @@
       <header><h3>How to use</h3><button class="btn btn-ghost icon-only" value="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
       <div class="help-body">
         <p>You control the progression: press <b>NEXT STEP</b> to continue and <b>PREVIOUS STEP</b> to go back (overview → exploded parts kit → steps 1 to the final step). Nothing advances automatically. The current step's animation repeats until you move on; its instruction is spoken once when you enter the step. The highlighted part, the BOM row, the step card and the narration always refer to the same step.</p>
-        <p><b>Hands-free:</b> open <b>Gestures</b> and enable gesture control. Show a <b>right-hand thumbs up 👍</b> for the next step or a <b>thumbs down 👎</b> for the previous step; hold it for about a quarter of a second, then return your hand to neutral. The left hand is ignored.</p>
+        <p><b>Hands-free:</b> open <b>Gestures</b> and enable gesture control. With either hand: <b>thumbs up 👍</b> = next step, <b>thumbs down 👎</b> = previous step, <b>index finger up ☝</b> = replay the step animation, <b>open palm facing up ✋</b> = pause / resume the step (animation, camera and voice stop where they are). Hold the gesture briefly, then return your hand to neutral.</p>
+        <p><b>Pause:</b> the Pause button, <kbd>Space</kbd> or ✋ stop the step at the exact frame; Resume (or the same gesture again) continues from there. In the unit installation the production time of the run keeps counting while the animation is paused.</p>
         <table class="kbd-table">
           <tr><td><kbd>→</kbd> <kbd>←</kbd></td><td>Next / previous step</td></tr>
-          <tr><td><kbd>Space</kbd></td><td>Play / pause / resume narration</td></tr>
+          <tr><td><kbd>Space</kbd></td><td>Pause / resume the step (animation and narration)</td></tr>
           <tr><td><kbd>M</kbd></td><td>Mute / unmute narration</td></tr>
           <tr><td><kbd>P</kbd></td><td>Replay narration and step animation</td></tr>
           <tr><td><kbd>E</kbd></td><td>Toggle exploded view</td></tr>

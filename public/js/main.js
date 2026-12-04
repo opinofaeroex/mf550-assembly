@@ -33,6 +33,7 @@ import { detectAR, arErrorText } from './ar/ARSupport.js';
 import { CameraOverlay } from './ar/CameraOverlay.js';
 import { WebXRSession } from './ar/WebXRSession.js';
 import { QuickLook } from './ar/QuickLook.js';
+import { UnitQuickLook } from './ar/UnitQuickLook.js';
 import { Narrator } from './audio/Narrator.js';
 import { narrationText, narrationKeys } from './audio/narrationScript.js';
 import { AppState } from './state/AppState.js';
@@ -48,7 +49,7 @@ import { XRAY } from './unit/standards.js';
 import { RunRecorder } from './runs/RunRecorder.js';
 import { RunStore } from './runs/RunStore.js';
 import { DataService } from './runs/DataService.js';
-import { workflowSteps } from './runs/analytics.js';
+import { workflowSteps, readTargets, planWindows, clock } from './runs/analytics.js';
 import { RunControls } from './ui/RunControls.js';
 
 /** v2.0: which tutorial to show — URL ?tutorial=unit|parts > saved choice > CONFIG default. */
@@ -86,7 +87,7 @@ class App {
     this.inAR = false;
     this.state = new AppState({
       position: ASSEMBLED, animating: false, narration: 'idle', muted: false, voice: null, selection: null,
-      gesture: 'off', lastNavigation: null,
+      gesture: 'off', lastNavigation: null, playback: 'playing', lastPlayback: null,
     });
   }
 
@@ -159,9 +160,11 @@ class App {
       viewer, model, loaded, explode: this.explode, cfg: { ...CONFIG.camera, frameBudgetMs: S.planningBudgetMs },
       isSolid: (id, pos) => this.#isSolid(id, pos),
       variant: () => (this.opts.ghost ? 'ghost' : 'solid'),
+      paused: () => !!(this.seq && this.seq.paused),
     });
     // v2.1: the unit camera follows the per-operation shots of the step clock (after seq.update)
-    if (this.unit) viewer.onCamera.push((dt) => this.cameraCtl.update(dt));
+    // v2.9: a paused step freezes the camera too (the shots follow the stopped step clock; no smoothing drift)
+    if (this.unit) viewer.onCamera.push((dt) => this.cameraCtl.update(this.seq.paused ? 0 : dt));
     const plans = await this.cameraPlans;
     if (!this.unit) this.cameraCtl.usePrecomputed(plans, CameraController.planKey(model, this.cameraCtl.cfg, viewer.camera.fov, [CONFIG.explodeScale, CONFIG.explodeSoftCap]));
     viewer.controls.addEventListener('start', () => {   // user orbit / zoom / pan
@@ -171,6 +174,8 @@ class App {
 
     this.#initHeader();
     this.#initPanels();
+    this.#initStepCard();
+    if (this.unit) await this.#loadStepTargets();
     this.#initTransport();
     this.#initViewportInput();
     this.#initKeyboard();
@@ -180,6 +185,7 @@ class App {
 
     this.seq.addEventListener('change', () => this.#onPosition());
     this.seq.addEventListener('animstate', () => this.state.set({ animating: this.seq.animating }));
+    this.seq.addEventListener('pausestate', () => { this.state.set({ playback: this.seq.paused ? 'paused' : 'playing' }); this.#updateAROverlay(); });
     this.state.addEventListener('change', () => this.#renderNavigation());
     this.#trackInsets();
 
@@ -310,6 +316,62 @@ class App {
   }
 
   // ---------------------------------------------------------------- panels
+  /** v2.9: the step card collapses to one compact row (badge, title, toggle) — more room for the 3D view. */
+  #initStepCard() {
+    const card = $('step-card'), btn = $('step-card-toggle');
+    const set = (c) => {
+      card.classList.toggle('is-collapsed', c);
+      $('step-card-body').inert = c;                   // hidden text is out of the tab order / reading order
+      btn.setAttribute('aria-expanded', String(!c));
+      btn.setAttribute('aria-label', c ? 'Expand the step card' : 'Collapse the step card');
+      btn.title = c ? 'Expand the step card (title, instructions, components)' : 'Collapse the step card (more room for the 3D view; the voice controls stay)';
+      if (c) $('nar-pop').hidden = true;
+      try { localStorage.setItem('mf550.stepcard.collapsed', JSON.stringify(c)); } catch { /* storage unavailable */ }
+    };
+    let c = false;
+    try { c = JSON.parse(localStorage.getItem('mf550.stepcard.collapsed') || 'false') === true; } catch { /* default */ }
+    set(c);
+    btn.addEventListener('click', () => set(!card.classList.contains('is-collapsed')));
+    this.toggleStepCard = () => set(!card.classList.contains('is-collapsed'));
+  }
+
+  /**
+   * v2.9: the planned time of each step (production cycle target, assets/unit/step-targets.json) is shown in the step
+   * card — the plan only; the operator view never shows elapsed time.
+   */
+  async #loadStepTargets() {
+    try {
+      const r = await fetch(CONFIG.dashboard.targetsUrl, { cache: 'no-cache' });
+      const steps = workflowSteps(this.model.steps);
+      this.stepTargets = r.ok ? readTargets(await r.json(), steps) : null;
+      this.stepPlan = this.stepTargets ? planWindows(steps, this.stepTargets) : null;     // v2.9: each step's window in the cycle
+    } catch { this.stepTargets = null; this.stepPlan = null; }
+  }
+
+  #renderStepTarget(pos) {
+    const el = $('step-target');
+    const T = this.stepTargets;
+    if (!this.unit || !T) { el.hidden = true; return; }
+    // v2.9: the step's planned time and its window in the 45:00 cycle plan (planned values only: the operator view shows
+    // no elapsed time — the dashboard compares the actual times)
+    const cyc = T.cycle ? clock(T.cycle) : null;
+    if (this.seq.isStep) {
+      const v = T.byName.get(this.model.steps[pos].title);
+      const w = this.stepPlan ? this.stepPlan[pos] : null;
+      el.hidden = v === undefined;
+      if (v !== undefined) {
+        el.innerHTML = `Planned time <b>${clock(v)}</b>${w && cyc ? ` · plan ${clock(w.start_sec)} → ${clock(w.end_sec)} of the <b>${cyc}</b> cycle` : cyc ? ` · cycle target ${cyc} per unit` : ''}`;
+        el.title = `Planned time ${clock(v)} (minutes:seconds) — from ${clock(w ? w.start_sec : 0)} to ${clock(w ? w.end_sec : v)} into the cycle plan${cyc ? ` of ${cyc} per unit` : ''}`;
+      }
+    } else {
+      el.hidden = !cyc;
+      if (cyc) {
+        el.innerHTML = `Cycle target <b>${cyc}</b> per unit · ${T.set} steps with a planned time${T.stepsTotal !== null ? ` (total ${clock(T.stepsTotal)})` : ''}`;
+        el.title = 'Planned production time of one unit (minutes:seconds)';
+      }
+    }
+  }
+
   #initPanels() {
     this.bom = new BomPanel(this.model, {
       bomBody: document.querySelector('#bom-table tbody'),
@@ -427,6 +489,40 @@ class App {
   next(source = 'button') { return this.#navigate(1, source); }
   prev(source = 'button') { return this.#navigate(-1, source); }
 
+  /**
+   * v2.9 — pause / resume the step playback from every input (Pause button, Space, AR voice button, ✋ palm-up gesture):
+   * the step animation, its camera shots and the narration stop together at the exact current time and continue from
+   * there. Production timing is NOT paused (the operator usually works while the demonstration is paused; absence is
+   * handled by the idle rule). On the overview / parts kit (no step animation) it plays / pauses the narration only.
+   * Returns 'pause' | 'resume' | 'narration'.
+   */
+  togglePlayback(source = 'button') {
+    const { seq, narrator } = this;
+    let action;
+    if (seq.paused) {
+      seq.resume();
+      if (this.narrationPausedByPlayback) {
+        if (narrator.status === 'paused') narrator.resume(); else if (narrator.status === 'idle') narrator.play();
+      }
+      this.narrationPausedByPlayback = false;
+      action = 'resume';
+    } else if (narrator.status === 'blocked') {
+      narrator.play();                               // the browser blocked autoplay: this click starts the voice
+      action = 'narration';
+    } else if (seq.isStep) {
+      seq.pause();
+      this.narrationPausedByPlayback = narrator.status === 'speaking' || narrator.status === 'loading';
+      if (this.narrationPausedByPlayback) narrator.pause();
+      action = 'pause';
+    } else {
+      narrator.toggle();
+      action = 'narration';
+    }
+    this.state.set({ lastPlayback: { source, action, pos: seq.pos, t: Date.now() } });
+    this.viewer.requestRender();
+    return action;
+  }
+
   #navigate(dir, source) {
     // v2.8: NEXT on the final step of a timed run finishes it — the Assembly Run window opens to review and confirm
     // (it never confirms by itself: a click does). Same for every input (button, key, AR button, either hand).
@@ -478,6 +574,13 @@ class App {
     // v2.8: the dashboard (another tab) refreshes as soon as a run is completed
     try { this.runChannel = new BroadcastChannel('mf550-runs'); } catch { this.runChannel = null; }
     this.runs.addEventListener('complete', (e) => { try { this.runChannel && this.runChannel.postMessage({ type: 'complete', id: e.detail && e.detail.id }); } catch { /* closed */ } });
+    // v2.9: a unit deleted in the dashboard (another tab) — if it is the run being timed here, timing stops at once and
+    // nothing of it is saved again; the next run starts at step 1
+    if (this.runChannel) this.runChannel.onmessage = (e) => {
+      const m = e.data || {};
+      if (m.type !== 'deleted' || !m.id) return;
+      this.runs.discard(m.id).then((was) => { if (was) this.#toast('This unit was deleted in the dashboard: its timing stopped. A new run starts at step 1.'); });
+    };
   }
 
   /** The final step can be finished: unit installation, a run being timed, the final step on screen. */
@@ -530,11 +633,13 @@ class App {
       },
     });
     // v2.8: either hand; 👍 / 👎 go through the same App.next() / App.prev() as the buttons (👍 on the final step of a
-    // timed run opens the run window to finish it); ☝ replays the step animation like the Replay button / P key
+    // timed run opens the run window to finish it); ☝ replays the step animation like the Replay button / P key;
+    // v2.9: ✋ palm up pauses / resumes the step like the Pause button / Space
     this.gestures.addEventListener('trigger', (e) => {
       const { gesture, hand } = e.detail;
       let ok;
       if (gesture === 'point') { ok = !!(this.seq && this.seq.isStep); if (ok) this.seq.replay(); }
+      else if (gesture === 'palm') ok = this.seq && (this.seq.isStep || this.seq.paused) ? this.togglePlayback('gesture') : false;
       else ok = gesture === 'up' ? this.next('gesture') : this.prev('gesture');
       this.gesturePanel.feedback(gesture, ok, hand);
     });
@@ -565,7 +670,8 @@ class App {
       const vp = $('viewport').getBoundingClientRect();
       const c = $('step-card').getBoundingClientRect();
       if (!vp.width || !c.width) return;
-      const beside = c.width < vp.width * 0.6;
+      // v2.9: a collapsed card is a short bar along the top: the view keeps its full width below it
+      const beside = c.width < vp.width * 0.6 && !$('step-card').classList.contains('is-collapsed');
       this.viewer.setInsets(beside
         ? { left: c.right - vp.left + 8, top: 0 }
         : { left: 0, top: Math.round((c.bottom - vp.top + 8) / 24) * 24 });   // quantised: no jitter per step
@@ -583,6 +689,7 @@ class App {
     for (const id of ['btn-prev', 'ar-prev']) $(id).disabled = !seq.canPrev;
     $('btn-next').disabled = !seq.canNext && !finish;
     $('ar-next').disabled = !seq.canNext;                 // in WebXR AR the run window is not shown: finish after leaving AR
+    $('ar-replay').disabled = !seq.isStep;
     const N = this.model.stepCount;
     const nb = $('btn-next');
     if (nb.classList.contains('is-finish') !== finish) {
@@ -615,6 +722,7 @@ class App {
       rates: CONFIG.narration.rates,
       isLastStep: () => this.seq.pos === this.seq.last,
       onReplay: () => this.seq.replay(),
+      onPlay: () => this.togglePlayback('button'),
       els: {
         root: $('narration'), play: $('nar-play'), playLabel: $('nar-play-label'), replay: $('nar-replay'),
         mute: $('nar-mute'), muteLabel: $('nar-mute-label'), status: $('nar-status'), settings: $('nar-settings'),
@@ -631,13 +739,17 @@ class App {
     this.narrator.stop();
     this.narrationTimer = setTimeout(() => {
       if (this.seq.pos !== pos) return;            // user moved on in the meantime
-      this.narrator.load(pos, narrationText(this.model, pos), narrationKeys(this.model, pos));
+      // v2.9: paused before the voice started (within the short debounce): load it, play it on resume
+      const paused = this.seq.paused;
+      if (paused) this.narrationPausedByPlayback = true;
+      this.narrator.load(pos, narrationText(this.model, pos), { ...narrationKeys(this.model, pos), autoplay: !paused });
     }, CONFIG.narration.startDelayMs);
   }
 
   // ------------------------------------------------------- position change
   #onPosition() {
     const { seq, model } = this;
+    this.narrationPausedByPlayback = false;      // v2.9: a new position plays (goTo ends a pause)
     const pos = seq.pos;
     const N = model.stepCount;
     this.cameraCtl.onPosition(pos);            // close-up of this step's components (smooth move)
@@ -653,6 +765,8 @@ class App {
     $('step-badge').textContent = t.badge;
     $('step-kind').textContent = t.kind;
     $('step-title').innerHTML = t.title;
+    $('step-mini').textContent = $('step-title').textContent;          // v2.9: title of the collapsed card
+    this.#renderStepTarget(pos);
     $('step-desc').textContent = t.desc;
     const comps = $('step-components');
     comps.hidden = !t.components;
@@ -907,7 +1021,7 @@ class App {
       if (e.target.closest && e.target.closest('input, select, textarea, dialog')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key;
-      if (k === ' ') { this.narrator.toggle(); e.preventDefault(); }
+      if (k === ' ') { this.togglePlayback('key'); e.preventDefault(); }
       else if (k === 'ArrowRight' || k === 'PageDown') { this.next('key'); e.preventDefault(); }
       else if (k === 'ArrowLeft' || k === 'PageUp') { this.prev('key'); e.preventDefault(); }
       else if (k === 'm' || k === 'M') this.narrator.setMuted(!this.narrator.muted);
@@ -940,11 +1054,14 @@ class App {
     btn.disabled = false;
     btn.addEventListener('click', () => this.#onARButton());
     const slug = CONFIG.productName.replace(/\s+/g, '-');
-    this.quickLook = new QuickLook({
-      viewer: this.viewer, appearance: this.appearance, model: this.model, explode: this.explode,
-      fileName: `${slug}-assembly.usdz`,
-      staticUrl: `${CONFIG.modelDir}${this.model.meta.product}-assembly.usdz`,   // optional pre-built file (internal name)
-    });
+    // v2.9: the unit tutorial bakes its own step motion (UnitRig tracks) into one USDZ per position
+    this.quickLook = this.unit
+      ? new UnitQuickLook({ viewer: this.viewer, appearance: this.appearance, model: this.model, rig: this.rig, seq: this.seq })
+      : new QuickLook({
+        viewer: this.viewer, appearance: this.appearance, model: this.model, explode: this.explode,
+        fileName: `${slug}-assembly.usdz`,
+        staticUrl: `${CONFIG.modelDir}${this.model.meta.product}-assembly.usdz`,   // optional pre-built file (internal name)
+      });
     // fallback without immersive AR: the camera picture behind the 3D view (not AR)
     this.cameraView = new CameraOverlay({ container: $('viewport'), video: $('overlay-video'), constraints: this.perf.settings.overlayCamera });
     this.cameraView.addEventListener('state', (e) => {
@@ -1014,12 +1131,16 @@ class App {
           if (this.opts.edges) this.#setOpt('edges', false);
           $('ar-overlay').prepend($('callout-layer'));
           $('ar-hint').hidden = false;
+          $('ar-hint').textContent = 'Move your phone slowly to detect the floor';
           $('ar-controls').hidden = true;
           $('ar-info').hidden = true;
+          this.#setARDetails(this.unit && this.arDetails !== false);     // v2.9: unit tutorial: instructions shown
           this.#updateAROverlay();
         },
-        onEnd: () => {
+        onEnd: ({ requested } = {}) => {
           this.inAR = false;
+          // v2.9: an end the user did not ask for (system, tracking, browser) is explained — nothing is lost
+          if (!requested) this.#toast('The AR session was ended by the browser or the device. Your step is kept: press View in AR to continue.');
           this.cameraCtl.setAR(false);
           this.#renderARButton();
           this.gestures.resume('ar');
@@ -1063,6 +1184,17 @@ class App {
     });
     $('ar-prev').addEventListener('click', () => this.prev('ar'));
     $('ar-next').addEventListener('click', () => this.next('ar'));
+    $('ar-replay').addEventListener('click', () => { if (this.seq.isStep) this.seq.replay(); });     // v2.9: same as Replay / P / ☝
+    $('ar-details').addEventListener('click', () => { this.arDetails = $('ar-step-body').hidden; this.#setARDetails(this.arDetails); });
+    ov.addEventListener('ar-tracking-state', (e) => {                                    // v2.9: tracking lost after placing
+      if (!this.xr || this.xr.placing) return;
+      $('ar-hint').textContent = 'Tracking lost: move your phone slowly over the floor';
+      $('ar-hint').hidden = !e.detail.lost;
+    });
+    ov.addEventListener('ar-visibility', (e) => {
+      if (e.detail.state !== 'visible' && this.seq.isStep && !this.seq.paused) { this.togglePlayback('ar-hidden'); this.arAutoPaused = true; }
+      else if (e.detail.state === 'visible' && this.arAutoPaused) { this.arAutoPaused = false; if (this.seq.paused) this.togglePlayback('ar-visible'); }
+    });
     $('ar-explode').addEventListener('click', () => this.#toggleExplode());
     $('ar-scale-toggle').addEventListener('click', () => {
       const steps = [1, 0.5, 0.25];
@@ -1085,13 +1217,30 @@ class App {
     });
   }
 
+  #setARDetails(open) {
+    $('ar-step-body').hidden = !open;
+    $('ar-details').setAttribute('aria-expanded', String(!!open));
+    $('ar-details').textContent = open ? 'Hide' : 'Instructions';
+  }
+
   #updateAROverlay() {
     if (!this.inAR) return;
-    const t = positionText(this.model, this.seq.pos);
+    const pos = this.seq.pos;
+    const t = positionText(this.model, pos);
     $('ar-step-badge').textContent = t.badge;
     const tmp = document.createElement('div');
     tmp.innerHTML = t.title;
     $('ar-step-title').textContent = tmp.textContent;
+    // v2.9: the same instruction, components / tools and planned time as the step card, and the playback state
+    $('ar-step-text').textContent = t.desc || '';
+    const specs = $('ar-step-specs');
+    specs.hidden = !t.components;
+    specs.innerHTML = t.components || '';
+    const plan = $('ar-step-plan');
+    const v = this.seq.isStep && this.stepTargets ? this.stepTargets.byName.get(this.model.steps[pos].title) : undefined;
+    plan.hidden = v === undefined;
+    if (v !== undefined) plan.innerHTML = `Planned time <b>${clock(v)}</b>${this.stepTargets.cycle ? ` of the ${clock(this.stepTargets.cycle)} cycle` : ''}`;
+    $('ar-play-state').hidden = !this.seq.paused;
     const selEl = $('ar-selection');
     if (this.selection) {
       const r = this.selection.row;
@@ -1108,9 +1257,9 @@ class App {
     const body = $('ar-dialog-body');
     const li = (ok, text) => `<li class="${ok ? 'yes' : 'no'}"><span class="dot"></span><span>${text}</span></li>`;
     const pos = this.seq.pos;
-    const posName = this.seq.isStep ? `step ${pos + 1}` : pos === ASSEMBLED ? 'the overview' : 'the parts kit';
+    const posName = this.seq.isStep ? `step ${pos + 1}` : pos === ASSEMBLED ? (this.unit ? 'the finished unit' : 'the overview') : 'the parts kit';
     const slug = CONFIG.productName.replace(/\s+/g, '-');
-    const stepFile = `${slug}-${this.seq.isStep ? `step-${pos + 1}` : 'overview'}.usdz`;
+    const stepFile = `${slug}-${this.unit ? 'unit-' : ''}${this.seq.isStep ? `step-${pos + 1}` : pos === ASSEMBLED ? (this.unit ? 'finished' : 'overview') : 'kit'}.usdz`;
     const status = (t) => { $('ql-status').textContent = t; };
     const stateText = {
       supported: 'AR available', 'needs-permission': 'AR needs permission', unavailable: 'Immersive AR not available here',
@@ -1133,12 +1282,25 @@ class App {
           b.dataset.url = url;
           status(`Ready (${(this.quickLook.size / 1e6).toFixed(1)} MB USDZ). Tap "${openLabel}".`);
           b.textContent = openLabel;
-        } catch (err) { status(`USDZ export failed: ${err.message}`); }
+        } catch (err) { status(`The AR file could not be generated (${err.message}). The 3D viewer keeps working; try again, or use a device with more memory.`); }
         b.disabled = false;
       };
     };
     const bindOverlay = () => { const o = $('ar-overlay-start'); if (o) o.onclick = () => this.#startCameraView(); };
 
+    if (caps.mode === 'quicklook' && this.unit) {
+      // v2.9: unit installation on iPhone / iPad — one AR file per position, with the step's own motion
+      body.innerHTML = `${head}
+        <p>Safari on iOS/iPadOS has no WebXR. AR Quick Look shows <b>${posName}</b> at real size on your floor${this.seq.isStep ? ', with the step\'s parts and tools moving exactly as in this viewer, in a loop' : ''}. The file is generated on this device.</p>
+        <p>Quick Look is a separate viewer: the instructions, narration and buttons stay on this page. To go on, close Quick Look, press <b>NEXT STEP</b> here and open the next step in AR.</p>
+        <p class="muted" id="ql-status">Prepare the file, then open it.</p>
+        <div class="ar-dialog-actions">
+          <button type="button" class="btn btn-accent" id="ql-step">Prepare ${posName}</button>
+        </div>`;
+      $('ar-dialog').showModal();
+      wire('ql-step', { kind: 'step', pos }, `Open ${posName} in AR`, stepFile);
+      return;
+    }
     if (caps.mode === 'quicklook') {
       body.innerHTML = `${head}
         <p>Safari on iOS/iPadOS has no WebXR, so the model is exported to a USDZ file in your browser, with the same ${CONFIG.explodeScale}× exploded view as this page.</p>
@@ -1185,14 +1347,14 @@ class App {
         ${overlayBtn}
         <button type="button" class="btn" id="ar-copy">Copy link</button>
         <button type="button" class="btn" id="ar-usdz-step">USDZ of ${posName}</button>
-        <button type="button" class="btn" id="ar-usdz">USDZ full sequence</button>
+        ${this.unit ? '' : '<button type="button" class="btn" id="ar-usdz">USDZ full sequence</button>'}
       </div>
       <p class="muted" id="ql-status"></p>`;
     $('ar-dialog').showModal();
     bindOverlay();
     $('ar-copy').onclick = () => navigator.clipboard?.writeText(location.href).then(() => this.#toast('Link copied'));
     wire('ar-usdz-step', { kind: 'step', pos }, 'Download', stepFile, true);
-    wire('ar-usdz', { kind: 'full' }, 'Download', `${slug}-assembly.usdz`, true);
+    if (!this.unit) wire('ar-usdz', { kind: 'full' }, 'Download', `${slug}-assembly.usdz`, true);
   }
 
   #toast(msg) {

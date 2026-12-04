@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mist-Fit 550 · Assembly &amp; Performance Dashboard</title>
-  <meta name="description" content="Mist-Fit 550 unit installation: recorded assembly runs, step times in minutes against the 3-hour target cycle time, bottlenecks and production history.">
+  <meta name="description" content="Mist-Fit 550 unit installation: recorded assembly runs against the 45-minute cycle plan per unit, step times, bottlenecks and production history.">
   <meta name="theme-color" content="#10151b">
   <link rel="icon" type="image/png" sizes="32x32" href="assets/brand/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="assets/brand/icon-192.png">
@@ -16,6 +16,7 @@
 <body class="dash-page">
   <svg class="sprite" aria-hidden="true">
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
@@ -39,6 +40,7 @@
       <label class="dfield"><span>Active unit</span>
         <select id="sel-unit" aria-describedby="unit-hint"><option value="">Loading…</option></select>
       </label>
+      <button class="btn btn-small btn-delete" id="btn-delete" type="button" disabled title="Delete the selected unit (asks for confirmation)" aria-haspopup="dialog"><svg><use href="#i-trash"/></svg><span>Delete unit</span></button>
       <label class="dfield"><span>Date</span><input type="date" id="sel-date"></label>
       <div class="dfield"><span id="range-label">History</span>
         <div class="seg" id="sel-range" role="radiogroup" aria-labelledby="range-label">
@@ -62,6 +64,17 @@
       <article class="kpi" id="kpi-units"><h2 data-h>Units today</h2><p class="kv" data-v>—</p><p class="ks" data-s></p></article>
     </section>
 
+    <!-- v2.9: the 45-minute cycle plan against the selected unit -->
+    <section class="dpanel dplan" aria-labelledby="plan-title">
+      <header class="dpanel-head">
+        <h2 id="plan-title">Cycle plan vs actual</h2>
+        <p class="dmeta" id="plan-meta"></p>
+      </header>
+      <div class="plan-stats" id="plan-stats"></div>
+      <div class="legend legend-top plan-key" id="plan-key" aria-label="Key"></div>
+      <div class="chart plan-line" id="plan-line"></div>
+    </section>
+
     <section class="dpanel" aria-labelledby="sum-title">
       <header class="dpanel-head">
         <h2 id="sum-title">Active run / post-assembly summary table</h2>
@@ -69,7 +82,7 @@
       </header>
       <div class="dtable-wrap" id="sum-wrap">
         <table class="dtable" id="sum-table">
-          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Target (min)</th><th scope="col" class="num">Actual (min)</th><th scope="col" class="num">Variance (min)</th><th scope="col">Status</th></tr></thead>
+          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Planned (m:ss)</th><th scope="col" class="num">Actual (m:ss)</th><th scope="col" class="num">Variance (m:ss)</th><th scope="col">Status</th></tr></thead>
           <tbody id="sum-body"></tbody>
           <tfoot id="sum-foot"></tfoot>
         </table>
@@ -80,7 +93,7 @@
     <section class="dcharts">
       <article class="dpanel" aria-labelledby="bars-title">
         <header class="dpanel-head"><h2 id="bars-title">Step duration by unit</h2>
-          <p class="dmeta">Completed units · actual minutes per step, one bar per unit · dashed = step target</p></header>
+          <p class="dmeta">Completed units · actual minutes per step, one bar per unit · dashed = planned step time</p></header>
         <div class="legend legend-top" id="legend-bars" aria-label="Units and steps shown in the chart"></div>
         <div class="chart" id="chart-bars"></div>
         <details class="dtwin"><summary>Data table</summary><div class="dtwin-body" id="twin-bars"></div></details>
@@ -98,5 +111,22 @@
   </main>
 
   <div class="dtip" id="tip" role="tooltip" hidden></div>
+  <div class="dstatus" id="dstatus" role="status" aria-live="polite" hidden></div>
+
+  <!-- v2.9: delete ONE stored unit — the selected one — after an explicit confirmation -->
+  <dialog class="dialog del-dialog" id="del-dialog" aria-labelledby="del-title" aria-describedby="del-text">
+    <form method="dialog">
+      <header><h3 id="del-title">Delete this unit?</h3></header>
+      <div>
+        <p class="del-unit" id="del-unit"></p>
+        <p class="del-text" id="del-text"></p>
+        <p class="del-err" id="del-err" role="alert" hidden></p>
+        <div class="del-actions">
+          <button class="btn" type="button" id="del-cancel" value="cancel" autofocus>Cancel</button>
+          <button class="btn btn-danger" type="button" id="del-confirm"><svg><use href="#i-trash"/></svg><span>Delete unit</span></button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

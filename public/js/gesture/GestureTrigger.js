@@ -21,7 +21,7 @@
  *
  * Pure and clock-agnostic (`t` in ms), so it is unit-tested without a camera.
  */
-export const GESTURES = ['up', 'down', 'point'];
+export const GESTURES = ['up', 'down', 'point', 'palm'];   // v2.9: ✋ palm up = pause / resume
 export const DEFAULT_TRIGGER = {
   tauMs: 110,          // smoothing time constant of the evidence
   fireLevel: 0.6,      // smoothed evidence needed for a gesture
@@ -32,7 +32,7 @@ export const DEFAULT_TRIGGER = {
   neutralMs: 250,      // …for this long
   cooldownMs: 600,     // minimum time between two triggers
   minConfidence: 0.5,  // per-frame confidence below this counts as neutral
-  holdMs: { point: 400 },   // v2.8: per-gesture hold (default minHoldMs)
+  holdMs: { point: 400, palm: 600 },   // v2.8/v2.9: per-gesture hold (default minHoldMs)
 };
 
 export class GestureTrigger {
@@ -44,7 +44,7 @@ export class GestureTrigger {
 
   reset() {
     this.state = 'ready';        // 'ready' | 'arming' | 'locked'
-    this.e = { up: 0, down: 0, point: 0, none: 1 };
+    this.e = { up: 0, down: 0, point: 0, palm: 0, none: 1 };
     this.lastT = null;
     this.candidate = null;
     this.since = 0;
@@ -55,10 +55,10 @@ export class GestureTrigger {
   }
 
   /**
-   * @param {'up'|'down'|'point'|'none'|null} obs  the gesture seen this frame (null: no hand in view)
+   * @param {'up'|'down'|'point'|'palm'|'none'|null} obs  the gesture seen this frame (null: no hand in view)
    * @param {number} t     timestamp in ms
    * @param {number} conf  confidence 0..1 of this observation (default 1)
-   * @returns {{fire: 'up'|'down'|'point'|null, state: string, candidate: string|null, progress: number, evidence: object}}
+   * @returns {{fire: 'up'|'down'|'point'|'palm'|null, state: string, candidate: string|null, progress: number, evidence: object}}
    */
   update(obs, t, conf = 1) {
     const c = this.cfg;
@@ -68,7 +68,7 @@ export class GestureTrigger {
     this.lastT = t;
     const a = 1 - Math.exp(-dt / c.tauMs);
     const w = g === 'none' ? 1 : Math.min(1, conf);
-    const target = { up: 0, down: 0, point: 0, none: 1 - (g === 'none' ? 0 : w) };
+    const target = { up: 0, down: 0, point: 0, palm: 0, none: 1 - (g === 'none' ? 0 : w) };
     if (g !== 'none') target[g] = w;
     for (const k of [...GESTURES, 'none']) this.e[k] += a * (target[k] - this.e[k]);
     const e = this.e;

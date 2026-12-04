@@ -5,14 +5,15 @@ import { classifyGesture } from './GestureClassifier.js';
 import { GestureTrigger } from './GestureTrigger.js';
 
 /**
- * GestureController — thumbs up / thumbs down / ☝ with EITHER hand → 'trigger' events (v2.8: bilateral).
+ * GestureController — thumbs up / thumbs down / ☝ / ✋ palm up with EITHER hand → 'trigger' events (v2.8: bilateral;
+ * v2.9: ✋ palm up = pause / resume the step animation).
  *
  *   camera frame ─► HandTracker (MediaPipe, up to 2 hands) ─► physicalHand() (label for the display only)
  *                ─► classifyGesture() for every hand (symmetric rules: a left and a right hand are equal)
  *                ─► one observation per frame: the gesture shown (both hands showing the SAME gesture = one
  *                   observation; two DIFFERENT gestures at once = neutral, nothing fires)
  *                ─► GestureTrigger (stable, once, cooldown, neutral) — ONE trigger for both hands
- *                ─► 'trigger' {gesture: 'up' | 'down' | 'point', hand}   → App.next() / App.prev() / replay
+ *                ─► 'trigger' {gesture: 'up' | 'down' | 'point' | 'palm', hand} → App.next() / prev() / replay / pause-resume
  *
  * The controller never navigates by itself: the app maps triggers onto the same NEXT / PREVIOUS / Replay functions
  * as the buttons. Lifecycle:
@@ -240,7 +241,9 @@ export class GestureController extends EventTarget {
     })).filter((h) => h.hand && h.score >= c.minHandScore);
     const maxTilt = (c.classifier && c.classifier.maxTiltDeg) || 65;
     for (const h of hands) {
-      const cls = classifyGesture(h.landmarks, h.world, { aspect: frame.width / frame.height }, c.classifier);
+      // the ✋ rule needs the hand label that matches the landmark geometry: the tracker's own label for this picture
+      // (h.label), not the physical hand shown to the user (the mirror / swap options change that label, not the landmarks)
+      const cls = classifyGesture(h.landmarks, h.world, { aspect: frame.width / frame.height, hand: h.label }, c.classifier);
       h.gesture = cls.gesture;
       // confidence = handedness score × verticality of the thumb / index finger (feeds the smoothed trigger)
       const tilt = cls.metrics && Number.isFinite(cls.metrics.tiltDeg) ? cls.metrics.tiltDeg : 0;

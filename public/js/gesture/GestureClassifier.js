@@ -15,8 +15,15 @@
  * v2.8 — ☝ "point" (index finger up = replay the step animation), checked only when the pose is not a thumbs
  * gesture: the index finger extended and straight, middle, ring and pinky curled, the index finger within
  * `pointMaxTiltDeg` of the image vertical, pointing UP, and its tip the topmost point of the hand.
- * The classifier never looks at handedness: every rule is symmetric left/right (only the image vertical is used),
+ * The thumbs and ☝ rules never look at handedness: they are symmetric left/right (only the image vertical is used),
  * so a left hand and a right hand — and a mirrored or non-mirrored camera — give the same result.
+ * v2.9 — ✋ "palm" (open palm facing UP = pause / resume the step animation): at least `palmMinExtended` of the four
+ * fingers extended and the palm's normal within `palmMaxTiltDeg` of straight up (3D world landmarks). Which side of the
+ * hand is the palm depends on the hand, so this rule takes the tracker's label for the hand in THIS picture (frame.hand,
+ * 'Left' | 'Right' as MediaPipe reports it — the label that matches the landmark geometry, before any swap option): palm
+ * direction = ±(index MCP − wrist) × (pinky MCP − wrist), − for a right hand, + for a left hand (y down, z away from
+ * the camera, as MediaPipe's world landmarks). Mirroring the picture flips both the cross product and the label, so
+ * the result is the same. An open hand facing the camera (the neutral pose) or palm down is never ✋.
  * Everything else (open hand, pointing down or sideways, fist, victory, partial hand) is 'none' = neutral.
  *
  * Pure function: no DOM, no MediaPipe import, so it is unit-tested with real landmark
@@ -36,6 +43,10 @@ export const DEFAULT_CLASSIFIER = {
   pointMinReach: 1.15,     // index tip farther from the wrist than its PIP / MCP by this factor (extended)
   pointMinStraight: 0.9,   // |MCP→tip| / (|MCP→PIP| + |PIP→DIP| + |DIP→tip|)
   pointMaxTiltDeg: 40,     // index direction vs. image vertical (stricter than the thumb: a deliberate pose)
+  // v2.9 ✋ palm up (open palm facing the ceiling). Real landmarks: open hand (right_hands.jpg) finger reach 1.30–1.45
+  palmMinExtended: 3,      // of index, middle, ring, pinky: reach >= palmMinReach × max(|PIP − wrist|, |MCP − wrist|)
+  palmMinReach: 1.12,
+  palmMaxTiltDeg: 40,      // palm normal vs. straight up
 };
 
 const FINGERS = [[5, 6, 8], [9, 10, 12], [13, 14, 16], [17, 18, 20]];   // MCP, PIP, tip
@@ -51,9 +62,10 @@ function toArrays(points, scaleX = 1) {
 /**
  * @param {Array} landmarks  21 normalised image landmarks ({x,y,z} or [x,y,z]; y down)
  * @param {Array} [world]    21 world landmarks (metres, any unit) — preferred for shape tests
- * @param {{aspect?: number}} [frame]  image width / height (normalised x is scaled by it)
+ * @param {{aspect?: number, hand?: 'Left'|'Right'}} [frame]  image width / height (normalised x is scaled by it); the
+ *        tracker's hand label for this picture (v2.9, needed only by the ✋ palm-up rule)
  * @param {object} [cfg]
- * @returns {{gesture: 'up'|'down'|'point'|'none', reason: string, metrics: object}}
+ * @returns {{gesture: 'up'|'down'|'point'|'palm'|'none', reason: string, metrics: object}}
  */
 export function classifyGesture(landmarks, world, frame = {}, cfg = DEFAULT_CLASSIFIER) {
   const c = { ...DEFAULT_CLASSIFIER, ...cfg };
@@ -108,7 +120,30 @@ export function classifyGesture(landmarks, world, frame = {}, cfg = DEFAULT_CLAS
   const p = pointUp(img, shp, palmImg, c);
   Object.assign(metrics, p.metrics);
   if (p.ok) return { gesture: 'point', reason: 'index finger up', metrics: { ...metrics, tiltDeg: p.metrics.pointTiltDeg } };
+  // v2.9 ✋ open palm facing up (world landmarks only: the palm's facing is a 3D property)
+  if (world && world.length >= 21) {
+    const q = palmUp(shp, frame.hand, c);
+    Object.assign(metrics, q.metrics);
+    if (q.ok) return { gesture: 'palm', reason: 'open palm facing up', metrics: { ...metrics, tiltDeg: q.metrics.palmTiltDeg } };
+  }
   return res;
+}
+
+/** ✋: an open hand (fingers extended) whose palm faces up. Needs the physical hand to know which side is the palm. */
+function palmUp(w, hand, c) {
+  let extended = 0;
+  for (const [mcp, pip, tip] of FINGERS) {
+    const ref = Math.max(dist(w[pip], w[0]), dist(w[mcp], w[0])) || 1e-6;
+    if (dist(w[tip], w[0]) >= c.palmMinReach * ref) extended++;
+  }
+  const a = sub(w[5], w[0]), b = sub(w[17], w[0]);
+  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const nl = len(n) || 1e-6;
+  const sign = hand === 'Right' ? -1 : hand === 'Left' ? 1 : 0;
+  const up = sign ? (-sign * n[1]) / nl : 0;                  // cos(angle between the palm direction and straight up, y down)
+  const tilt = Math.acos(Math.max(-1, Math.min(1, up))) * 180 / Math.PI;
+  const metrics = { palmExtended: extended, palmUpCos: +up.toFixed(3), palmTiltDeg: +tilt.toFixed(1) };
+  return { ok: !!sign && extended >= c.palmMinExtended && tilt <= c.palmMaxTiltDeg, metrics };
 }
 
 /** ☝: index extended and straight, the other three fingers curled, index up and its tip the topmost point. */

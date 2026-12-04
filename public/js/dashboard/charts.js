@@ -20,7 +20,12 @@ export const TARGET_COLOUR = '#d28e05';   // the overall target cycle time (dash
 const SVGNS = 'http://www.w3.org/2000/svg';
 const SURFACE = '#151c24';
 
+import { clock } from '../runs/analytics.js';
+
 const minNum = (sec) => (sec / 60).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+/** v2.9: spoken form of a duration for screen readers ("1 min 15 s"); the visible form is clock() "1:15". */
+export const spokenDur = (sec) => { const t = Math.round(Math.abs(sec)), m = Math.floor(t / 60), x = t % 60;
+  return `${sec < 0 ? 'minus ' : ''}${m ? `${m} min` : ''}${m && x ? ' ' : ''}${x || !m ? `${x} s` : ''}`; };
 /** seconds → "12.5 min" (display only; one decimal). */
 export const fmtMin = (sec) => `${minNum(sec)} min`;
 /** signed seconds → "+3.5 min" / "−1.0 min" / "±0.0 min". */
@@ -101,7 +106,7 @@ function yAxis(svg, { T, y, padL, x2, title, plotTop, plotH }) {
 /**
  * STEP DURATION BY UNIT — grouped bars: one group per workflow step (in workflow order), one bar per shown unit
  * (completed run, chronological), height = the step's actual minutes in that unit. A missing measurement draws no bar
- * (the tooltip says so). A short dashed line marks the step target where one is set. Hover a step: every shown unit
+ * (the tooltip says so). A short dashed line marks the step's planned time (v2.9 cycle plan). Hover a step: every shown unit
  * at that step; click a bar: select that unit.
  */
 export function stepUnitBars(host, { units, steps, selectedId, onSelect, tip, emptyText }) {
@@ -135,7 +140,7 @@ export function stepUnitBars(host, { units, steps, selectedId, onSelect, tip, em
       const d = barPath(x0 + k * (bw + 2), y(v), bw, yBase);
       if (!d) return;
       const b = el('path', { class: 'ubar' + (u.id === selectedId ? ' is-sel' : ''), d, fill: u.colour, 'data-run': u.id,
-        tabindex: 0, role: 'button', 'aria-label': `${u.label}, step ${s.step_number} ${s.step_name}: ${fmtMin(v)}. Select this unit.` }, g);
+        tabindex: 0, role: 'button', 'aria-label': `${u.label}, step ${s.step_number} ${s.step_name}: ${spokenDur(v)}. Select this unit.` }, g);
       b.addEventListener('click', (ev) => { ev.stopPropagation(); onSelect(u.id); });
       b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(u.id); } });
       b.addEventListener('focus', () => { const r = b.getBoundingClientRect(); describe({ clientX: r.right, clientY: r.top + 10 }); });
@@ -148,9 +153,9 @@ export function stepUnitBars(host, { units, steps, selectedId, onSelect, tip, em
       cross.setAttribute('x', gx); cross.setAttribute('visibility', 'visible');
       const rows = units.map((u) => {
         const v = u.byStep.get(s.step_number);
-        return { value: v === null || v === undefined ? 'no measurement' : fmtMin(v), label: u.label, colour: u.colour, kind: 'rect' };
+        return { value: v === null || v === undefined ? 'no measurement' : clock(v), label: u.label, colour: u.colour, kind: 'rect' };
       });
-      rows.push({ value: t !== null && t !== undefined ? fmtMin(t) : 'not set', label: 'step target' });
+      rows.push({ value: t !== null && t !== undefined ? clock(t) : 'not set', label: 'planned' });
       tip.show(ev, `Step ${s.step_number} · ${s.step_name}`, rows);
     };
     const hit = el('rect', { class: 'hit', x: gx, y: padT, width: groupW, height: plotH, fill: 'transparent' }, g);
@@ -194,7 +199,7 @@ export function unitsVsTime(host, { days, target, selectedId, onSelect, tip, emp
   if (target) {
     const ty = y1(target / 60);
     el('line', { class: 'tline', x1: padL, x2: W - padR, y1: ty, y2: ty, stroke: TARGET_COLOUR }, svg);
-    el('text', { class: 'lbl-strong', x: W - padR + 6, y: ty + 4 }, svg, `Target ${minNum(target)}`);
+    el('text', { class: 'lbl-strong', x: W - padR + 6, y: ty + 4 }, svg, `Target ${clock(target)}`);
   }
   const every = Math.max(1, Math.ceil(44 / slot));
   const bw = Math.min(18, slot * 0.6);
@@ -207,7 +212,7 @@ export function unitsVsTime(host, { days, target, selectedId, onSelect, tip, emp
       const ux = k > 1 ? cx - spread / 2 + (spread * j) / (k - 1) : cx;
       const dot = el('circle', { class: 'udot' + (u.id === selectedId ? ' is-sel' : ''), cx: ux, cy: y1(u.total_sec / 60), r: u.id === selectedId ? 6 : 4.5,
         fill: DUR_COLOUR, stroke: SURFACE, 'stroke-width': 2, tabindex: 0, role: 'button', 'data-run': u.id,
-        'aria-label': `${u.label}, completed ${d.date}: ${fmtMin(u.total_sec)}. Select this unit.` }, svg);
+        'aria-label': `${u.label}, completed ${d.date}: ${spokenDur(u.total_sec)}. Select this unit.` }, svg);
       dot.addEventListener('click', () => onSelect(u.id));
       dot.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(u.id); } });
     });
@@ -221,12 +226,96 @@ export function unitsVsTime(host, { days, target, selectedId, onSelect, tip, emp
     const d = days[i];
     band.setAttribute('x', padL + slot * i); band.setAttribute('visibility', 'visible');
     const rows = [{ value: `${d.units.length}`, label: `unit${d.units.length === 1 ? '' : 's'} completed`, colour: COUNT_COLOUR, kind: 'rect' }];
-    for (const u of d.units) rows.push({ value: fmtMin(u.total_sec), label: u.label, colour: DUR_COLOUR });
-    if (d.units.length > 1) rows.push({ value: fmtMin(d.units.reduce((a, u) => a + u.total_sec, 0) / d.units.length), label: 'average that day' });
-    if (target) rows.push({ value: fmtMin(target), label: 'target cycle time', colour: TARGET_COLOUR, kind: 'line' });
+    for (const u of d.units) rows.push({ value: clock(u.total_sec), label: u.label, colour: DUR_COLOUR });
+    if (d.units.length > 1) rows.push({ value: clock(d.units.reduce((a, u) => a + u.total_sec, 0) / d.units.length), label: 'average that day' });
+    if (target) rows.push({ value: clock(target), label: 'target cycle time', colour: TARGET_COLOUR, kind: 'line' });
     tip.show(ev, d.date, rows);
   };
   svg.addEventListener('pointermove', show);
   svg.addEventListener('pointerleave', () => { band.setAttribute('visibility', 'hidden'); tip.hide(); });
+  host.replaceChildren(svg);
+}
+
+export const PLAN_COLOURS = Object.freeze({
+  planDone: '#5b6b7c', planTodo: '#323e4b',          // the plan lane: neutral (completed part lighter)
+  within: DUR_COLOUR, over: '#ff7a1a',                // actual lane: within the planned time / over it (+ ▲ in the tooltip)
+  current: '#ff7a1a',                                 // outline of the step in progress (the app's current-step colour)
+});
+
+/**
+ * v2.9 CYCLE PLAN VS ACTUAL — one unit on a time axis from 0 to the cycle target (further when the unit runs over):
+ *   Plan    the planned time of every step end to end (the whole lane = the cycle plan, e.g. 45:00); the part of the
+ *           plan already completed is lighter, the step in progress outlined;
+ *   Actual  the recorded time of every step of the unit end to end, in step order: blue within the step's planned
+ *           time, orange over it; the step in progress is striped (still counting).
+ * A dashed line marks the cycle target. Hover a segment: the step's planned and actual time.
+ * plan:   [{ step_number, step_name, planned_sec }]          (workflow order; empty = no plan)
+ * actual: [{ step_number, step_name, sec, planned_sec, live, done }]   (steps with recorded time)
+ */
+export function planTimeline(host, { plan, actual = [], cycle, currentStep = null, tip, label = '' }) {
+  if (!plan.length || !cycle) { state(host, 'No cycle plan: planned step times are not set.'); return; }
+  const elapsed = actual.reduce((a, r) => a + r.sec, 0);
+  const span = Math.max(cycle, elapsed);
+  const avail = Math.max(300, host.clientWidth - 24);
+  const padL = 62, padR = 70, padT = 10, laneH = 20, laneGap = 12, axisH = 26;
+  const W = avail, H = padT + laneH * 2 + laneGap + axisH;
+  const x = (sec) => padL + (sec / span) * (W - padL - padR);
+  const y1 = padT, y2 = padT + laneH + laneGap;
+  const svg = el('svg', { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: 'img',
+    'aria-label': `Cycle plan ${spokenDur(cycle)} over ${plan.length} steps${actual.length ? `; ${label || 'this unit'}: ${spokenDur(elapsed)} recorded` : ''}` });
+  const defs = el('defs', {}, svg);
+  const pat = el('pattern', { id: 'plan-live', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+  el('rect', { width: 6, height: 6, fill: PLAN_COLOURS.within, opacity: 0.35 }, pat);
+  el('rect', { width: 3, height: 6, fill: PLAN_COLOURS.within }, pat);
+  const axis = el('g', { class: 'axis' }, svg), grid = el('g', { class: 'grid' }, svg);
+  const T = ticks(span / 60, Math.max(3, Math.min(9, Math.floor((W - padL - padR) / 90))));
+  for (const m of T) {
+    if (m * 60 > span + 1e-6) continue;
+    el('line', { x1: x(m * 60), x2: x(m * 60), y1: padT - 2, y2: y2 + laneH + 4 }, grid);
+    el('text', { x: x(m * 60), y: H - 8, 'text-anchor': 'middle' }, axis, clock(m * 60));
+  }
+  el('text', { x: padL - 10, y: y1 + 14, 'text-anchor': 'end' }, axis, 'Plan');
+  el('text', { x: padL - 10, y: y2 + 14, 'text-anchor': 'end' }, axis, 'Actual');
+  const segs = el('g', {}, svg);
+  const describe = (ev, r) => {
+    const rows = [{ value: clock(r.planned_sec), label: 'planned', colour: PLAN_COLOURS.planDone, kind: 'rect' }];
+    const a = actual.find((q) => q.step_number === r.step_number);
+    if (a) {
+      const over = a.planned_sec !== null && a.planned_sec !== undefined && a.sec > a.planned_sec;
+      rows.push({ value: clock(a.sec), label: a.live ? 'so far (in progress)' : a.done ? 'actual' : 'recorded (not completed)',
+        colour: over ? PLAN_COLOURS.over : PLAN_COLOURS.within, kind: 'rect' });
+      if (a.planned_sec !== null && a.planned_sec !== undefined) rows.push({ value: clock(a.sec - a.planned_sec, { signed: true }), label: over ? '▲ over the planned time' : 'within the planned time' });
+    } else rows.push({ value: '—', label: 'no time recorded' });
+    tip.show(ev, `Step ${r.step_number} · ${r.step_name}`, rows);
+  };
+  let t = 0;
+  const doneSet = new Set(actual.filter((a) => a.done).map((a) => a.step_number));
+  for (const r of plan) {
+    const x0 = x(t), x1 = x(t + r.planned_sec);
+    const cur = r.step_number === currentStep;
+    const g = el('g', { class: 'pseg', 'data-step': r.step_number }, segs);
+    el('rect', { x: x0 + 1, y: y1, width: Math.max(1, x1 - x0 - 2), height: laneH, rx: 2,
+      fill: doneSet.has(r.step_number) ? PLAN_COLOURS.planDone : PLAN_COLOURS.planTodo,
+      stroke: cur ? PLAN_COLOURS.current : 'none', 'stroke-width': cur ? 2 : 0 }, g);
+    g.addEventListener('pointermove', (ev) => describe(ev, r));
+    g.addEventListener('pointerleave', () => tip.hide());
+    t += r.planned_sec;
+  }
+  el('text', { class: 'lbl-strong', x: x(t) + 8, y: y1 + 14 }, svg, clock(t));
+  let u = 0;
+  for (const a of actual) {
+    const x0 = x(u), x1 = x(u + a.sec);
+    const over = a.planned_sec !== null && a.planned_sec !== undefined && a.sec > a.planned_sec;
+    const g = el('g', { class: 'aseg' + (a.live ? ' is-live' : ''), 'data-step': a.step_number }, segs);
+    el('rect', { x: x0 + 1, y: y2, width: Math.max(1, x1 - x0 - 2), height: laneH, rx: 2,
+      fill: a.live ? 'url(#plan-live)' : over ? PLAN_COLOURS.over : PLAN_COLOURS.within, opacity: a.done || a.live ? 1 : 0.55 }, g);
+    const r = plan.find((p) => p.step_number === a.step_number) || { step_number: a.step_number, step_name: a.step_name, planned_sec: a.planned_sec };
+    g.addEventListener('pointermove', (ev) => describe(ev, r));
+    g.addEventListener('pointerleave', () => tip.hide());
+    u += a.sec;
+  }
+  if (actual.length) el('text', { class: 'lbl-strong', x: x(u) + 8, y: y2 + 14 }, svg, clock(u));
+  const tx = x(cycle);
+  el('line', { class: 'tline', x1: tx, x2: tx, y1: padT - 4, y2: y2 + laneH + 4, stroke: TARGET_COLOUR }, svg);
   host.replaceChildren(svg);
 }
