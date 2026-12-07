@@ -67,6 +67,9 @@ export class BomPanel extends EventTarget {
     if (this.model.meta.tutorial === 'unit') {
       // v2.0: grouped by phase, with the hardware of each step (v2.1: no warning badge for open engineering items)
       let phase = null; const items = [];
+      // v3.0: before the numbered steps (not a step: numbering unchanged) — the work area and the clip-nut preparation
+      items.push('<li class="prep-row" data-prep="1" tabindex="0"><span class="sn">—</span><span class="st">Before you start'
+        + '<span class="sa">Review the work area and separate the clip nuts by step (steps 2, 11 and 24).</span></span></li>');
       this.model.steps.forEach((s, i) => {
         if (s.phase !== phase) { phase = s.phase; items.push(`<li class="phase-head" aria-hidden="true">Phase ${s.phase} · ${esc(s.phaseTitle)}</li>`); }
         const hw = (s.hardware || []).filter((h) => h.name).map((h) => `${h.qty}× ${esc(h.name)}`).join(', ');
@@ -109,6 +112,7 @@ export class BomPanel extends EventTarget {
       if (tr) this.dispatchEvent(new CustomEvent('select-part-group', { detail: { entry: this.model.partsList[+tr.dataset.part] } }));
     });
     this.els.stepsList.addEventListener('click', (e) => {
+      if (e.target.closest('li[data-prep]')) { this.dispatchEvent(new CustomEvent('open-prep')); return; }
       const li = e.target.closest('li[data-step]');
       if (li) this.dispatchEvent(new CustomEvent('goto-step', { detail: { index: +li.dataset.step } }));
     });

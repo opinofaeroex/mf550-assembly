@@ -39,6 +39,7 @@ function keyNum(k, t) {
   return a[1] + (b[1] - a[1]) * ease(u0);
 }
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _mc = new THREE.Matrix4(), _mc2 = new THREE.Matrix4(), _mcar = new THREE.Matrix4();   // v3.0 carrier
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _Y = new THREE.Vector3(0, 1, 0);
 
 /** Interpolate a keyed channel; returns [index, u] of the segment containing t. */
@@ -183,6 +184,8 @@ export class UnitRig {
     this.stageRoot = new THREE.Group(); this.stageRoot.name = 'unit-stage';   // v2.5: static surroundings (storage rack, stored units)
     this.root.add(this.stageRoot);
     this.carrierOff = new THREE.Vector3();         // v2.5: rigid offset of the whole unit (storage step)
+    this.carrier = new THREE.Matrix4();            // v3.0: rigid pose of the whole unit (identity = assembly position)
+    this.carrierInv = new THREE.Matrix4();
     this.tools = {};                               // id -> { group, nodes:{name:Object3D}, base:{name:Matrix4}, info }
     this.parts = new Map();                        // nid -> { obj, L0, A, Ainv }
     this.moved = new Set();
@@ -479,7 +482,7 @@ export class UnitRig {
         out.push(m);
       }
     }
-    for (const o of out) { o.visible = false; (o.userData.fx.type === 'storage' ? this.stageRoot : this.fxRoot).add(o); }
+    for (const o of out) { o.visible = false; (o.userData.fx.type === 'storage' || o.userData.fx.static ? this.stageRoot : this.fxRoot).add(o); }   // v3.0: static props stay when the unit turns
     this.fx.set(index, out);
     return out;
   }
@@ -534,17 +537,42 @@ export class UnitRig {
   }
 
   /** v2.5: rigid offset of the whole unit (parts, effects, tools) — the stage (storage rack, stored copies) stays put. */
-  #setCarrier(x, y, z) {
-    const o0 = this.carrierOff;
-    if (o0.x === x && o0.y === y && o0.z === z) return;
+  #setCarrier(x, y, z) { this.#setCarrierMatrix(_mc.makeTranslation(x, y, z)); }
+
+  /**
+   * v3.0: rigid pose of the whole unit (model frame → stage frame) — the unit turned over in steps 20 and 21. Every child of
+   * the model root except the static stage keeps its own base transform B and is set to C · B; parts whose keys are given in
+   * the stage frame (stageUntil) are premultiplied by C⁻¹ in apply().
+   */
+  #setCarrierMatrix(C) {
+    if (this.carrier.equals(C)) return;
     this.carrierBase = this.carrierBase || new Map();
-    for (const o of this.root.children) {                  // children added later are taken at their current offset
+    for (const o of this.root.children) {                  // children added later are taken at the current carrier pose
       if (o === this.stageRoot) continue;
-      if (!this.carrierBase.has(o)) this.carrierBase.set(o, o.position.clone().sub(o0));
-      o.position.copy(this.carrierBase.get(o)).add(_v.set(x, y, z)); o.updateMatrix(); o.matrixWorldNeedsUpdate = true;
+      if (!this.carrierBase.has(o)) { o.updateMatrix(); this.carrierBase.set(o, _mc2.copy(this.carrierInv).multiply(o.matrix).clone()); }
+      _mc2.multiplyMatrices(C, this.carrierBase.get(o)).decompose(o.position, o.quaternion, o.scale);
+      o.updateMatrix(); o.matrixWorldNeedsUpdate = true;
     }
-    o0.set(x, y, z);
+    this.carrier.copy(C); this.carrierInv.copy(C).invert();
+    this.carrierOff.setFromMatrixPosition(C);
     this.viewer.requestRender();
+  }
+
+  /** v3.0: carrier pose of step `s` at time t from its 'carrier' fx (null when the step does not turn the unit). */
+  #carrierAt(s, t, out) {
+    const f = s.tracks.fx.find((x) => x.type === 'carrier');
+    if (!f) return null;
+    const k = f.keys;
+    const [i, u0] = seg(k, t === Infinity ? k[k.length - 1][0] : t);
+    const a = k[i], b = k[Math.min(i + 1, k.length - 1)], u = b[8] ? ease(u0) : u0;
+    _v.set(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u);
+    _q.set(a[4], a[5], a[6], a[7]); _q2.set(b[4], b[5], b[6], b[7]); _q.slerp(_q2, u);
+    const P = f._pivot || (f._pivot = new THREE.Vector3().fromArray(f.pivot));
+    // C = Tr(T) · Tr(P) · R(q) · Tr(-P)
+    out.makeRotationFromQuaternion(_q);
+    _v2.copy(P).applyMatrix4(out);
+    out.setPosition(_v.x + P.x - _v2.x, _v.y + P.y - _v2.y, _v.z + P.z - _v2.z);
+    return out;
   }
   get carrierObjs() { return this.root.children.filter((o) => o !== this.stageRoot).map((o) => [o]); }
 
@@ -554,7 +582,7 @@ export class UnitRig {
    * storage slot). Interior parts (hidden behind the closed panels) and small fasteners are left out.
    */
   #buildStoredCopies(o, f, index) {
-    const keep = this.carrierOff.clone();
+    const keep = this.carrier.clone();
     this.#setCarrier(0, 0, 0);
     this.root.updateMatrixWorld(true);
     const rootInv = new THREE.Matrix4().copy(this.root.matrixWorld).invert();
@@ -614,7 +642,7 @@ export class UnitRig {
       copies.add(im); tris += (merged.index ? merged.index.count : merged.attributes.position.count) / 3;
     }
     o.add(copies); o.userData.copies = copies; o.userData.triangles = tris * slots.length;
-    this.#setCarrier(keep.x, keep.y, keep.z);
+    this.#setCarrierMatrix(keep);
   }
 
   /** v2.3 cable tie: band wrapped round the cable(s) and the support, pulled tight, tail cut off. */
@@ -1016,11 +1044,15 @@ export class UnitRig {
   apply(index, t) {
     const s = this.model.steps[index];
     if (!s) return;
+    const C = this.#carrierAt(s, t, _mcar);           // v3.0: the whole unit turned over (steps 20, 21)
+    if (C) this.#setCarrierMatrix(C);
     const D = new THREE.Matrix4();
     for (const tr of s.tracks.parts) {
       const p = this.parts.get(tr.node); if (!p) continue;
       const F = this.follow.get(tr.node) || new THREE.Matrix4();
-      this.#setLocal(p, this.#delta(tr, t, D, F)); this.moved.add(tr.node);
+      this.#delta(tr, t, D, F);
+      if (C && tr.stageUntil !== undefined && t <= tr.stageUntil) { D.premultiply(this.carrierInv); F.copy(D); }   // stage-frame keys
+      this.#setLocal(p, D); this.moved.add(tr.node);
       this.follow.set(tr.node, F);
     }
     // several tracks may drive the same tool (one per fastener): the one working at t is applied last (shown)

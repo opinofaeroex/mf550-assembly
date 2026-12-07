@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>hardware thumbnails</title>
+<script type="importmap">{ "imports": { "three": "/public/vendor/three/three.module.min.js", "three/addons/": "/public/vendor/three/addons/" } }</script>
+<style>html,body{margin:0;background:transparent}</style></head>
+<body><canvas id="c" width="320" height="320"></canvas>
+<script type="module">
+// v3.0 hardware pictures (tools/render-hardware.cjs): one item at a time from the unit GLB (CAD geometry, its own
+// materials), framed on a transparent background; items without a CAD model get a simple representative shape.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const gltf = await loader.loadAsync('/public/assets/unit/MF-550-210-B_GROUPED_ASSEMBLY.glb');
+gltf.scene.updateMatrixWorld(true);
+const objects = new Map();
+gltf.scene.traverse((o) => { if (o.userData && o.userData.nid) objects.set(o.userData.nid, o); });
+
+function lights(scene) {
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f96, 1.25));
+  const d = new THREE.DirectionalLight(0xffffff, 2.2); d.position.set(2, 3, 2.5); scene.add(d);
+  const b = new THREE.DirectionalLight(0xffffff, 0.8); b.position.set(-2.5, 1, -2); scene.add(b);
+}
+const steel = (c = 0xb9bec6) => new THREE.MeshStandardMaterial({ color: c, metalness: 0.55, roughness: 0.38 });
+
+function representative(shape) {
+  const g = new THREE.Group();
+  if (shape.startsWith('cartridge')) {          // caulking cartridge (310 ml class): tube, end cap, nozzle
+    const col = shape === 'cartridge-black' ? 0x1c1d20 : 0x9aa0a6;
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.2, 40), new THREE.MeshStandardMaterial({ color: col, roughness: 0.55 }));
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0243, 0.0243, 0.08, 40), new THREE.MeshStandardMaterial({ color: 0xf2f2f0, roughness: 0.6 }));
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.024, 0.02, 40), new THREE.MeshStandardMaterial({ color: 0xe8e8e6, roughness: 0.5 }));
+    cap.position.y = 0.11;
+    const noz = new THREE.Mesh(new THREE.ConeGeometry(0.006, 0.07, 24), new THREE.MeshStandardMaterial({ color: 0xe8e8e6, roughness: 0.5 }));
+    noz.position.y = 0.155;
+    g.add(tube, band, cap, noz); g.rotation.z = -0.9;
+  } else if (shape === 'cable-tie') {           // small nylon tie, closed loop with its head and tail
+    const mat = new THREE.MeshStandardMaterial({ color: 0xf1efe7, roughness: 0.6 });
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.0013, 10, 64), mat); loop.scale.set(1, 1, 1);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.0045, 0.0042), mat); head.position.set(0.02, 0, 0);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.0025, 0.0012), mat); tail.position.set(0.044, 0.004, 0); tail.rotation.z = 0.25;
+    g.add(loop, head, tail); g.rotation.x = -1.0;
+  } else if (shape === 'tape-roll') {           // 1 in rubber gasket tape on a roll
+    const mat = new THREE.MeshStandardMaterial({ color: 0x232427, roughness: 0.92 });
+    const shp = new THREE.Shape(); shp.absarc(0, 0, 0.05, 0, Math.PI * 2, false);
+    const hole = new THREE.Path(); hole.absarc(0, 0, 0.028, 0, Math.PI * 2, true); shp.holes.push(hole);
+    const roll = new THREE.Mesh(new THREE.ExtrudeGeometry(shp, { depth: 0.0254, bevelEnabled: false, curveSegments: 48 }), mat);
+    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.0254, 48, 1, true), new THREE.MeshStandardMaterial({ color: 0xb08b5a, roughness: 0.9, side: THREE.DoubleSide }));
+    core.rotation.x = Math.PI / 2; core.position.z = 0.0127;
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.0048, 0.0254), mat); strip.position.set(0.05, -0.052, 0.0127);
+    g.add(roll, core, strip); g.rotation.set(-0.6, 0.5, 0);
+  }
+  return g;
+}
+
+window.renderItem = (item) => {
+  const scene = new THREE.Scene(); lights(scene);
+  const holder = new THREE.Group(); scene.add(holder);
+  let longAxis = null;
+  if (item.render.shape) holder.add(representative(item.render.shape));
+  else {
+    for (const nid of item.render.nodes) {
+      const o = objects.get(nid); if (!o) continue;
+      o.traverse((m) => {
+        if (!m.isMesh) return;
+        const c = new THREE.Mesh(m.geometry, m.material);
+        c.matrixAutoUpdate = false; c.matrix.copy(m.matrixWorld); holder.add(c);
+      });
+    }
+  }
+  holder.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(holder);
+  const size = box.getSize(new THREE.Vector3()), ctr = box.getCenter(new THREE.Vector3());
+  const ax = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+  const order = [0, 1, 2].sort((a, b) => size.getComponent(a) - size.getComponent(b));      // small, mid, long
+  const [sm, md, lg] = order.map((i) => ax[i]);
+  const view = item.render.view || 'iso';
+  let dir;
+  if (view === 'top') dir = sm.clone().multiplyScalar(1).addScaledVector(md, 0.45).addScaledVector(lg, 0.3);
+  else if (view === 'front') dir = sm.clone().multiplyScalar(1).addScaledVector(md, 0.28).addScaledVector(lg, 0.22);
+  else if (view === 'bolt' || view === 'clip') { dir = sm.clone().multiplyScalar(1).addScaledVector(md, 0.75).addScaledVector(lg, 0.45); longAxis = lg; }
+  else if (view === 'insert') dir = new THREE.Vector3(0.7, 1.0, 0.55);
+  else dir = new THREE.Vector3(1, 0.75, 1.1);
+  if (item.render.shape) dir = new THREE.Vector3(0.15, 0.25, 1);
+  dir.normalize();
+  const r = Math.max(1e-4, size.length() / 2);
+  const cam = new THREE.PerspectiveCamera(28, 1, r / 50, r * 50);
+  cam.position.copy(ctr).addScaledVector(dir, r / Math.sin(THREE.MathUtils.degToRad(14)) * 1.02);
+  if (longAxis) {
+    // the head (the wider end along the long axis) at the top of the picture
+    const pts = []; const v = new THREE.Vector3();
+    holder.traverse((m) => { if (!m.isMesh) return; const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i += 3) pts.push(v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).clone()); });
+    const proj = pts.map((p) => p.clone().sub(ctr).dot(longAxis)); const L = Math.max(...proj), l0 = Math.min(...proj), band = (L - l0) * 0.15;
+    const spread = (sel) => { const q = pts.filter((_, i) => sel(proj[i])); if (!q.length) return 0; let r = 0; for (const p of q) { const d = p.clone().sub(ctr); d.addScaledVector(longAxis, -d.dot(longAxis)); r = Math.max(r, d.length()); } return r; };
+    if (spread((x) => x < l0 + band) > spread((x) => x > L - band)) longAxis.negate();
+    cam.up.copy(longAxis);
+  } else if (Math.abs(dir.y) > 0.9) cam.up.set(0, 0, -1);
+  cam.lookAt(ctr);
+  renderer.render(scene, cam);
+  return canvas.toDataURL('image/png');
+};
+window.ready = true;
+</script></body></html>

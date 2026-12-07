@@ -282,7 +282,7 @@ class STRIP:
     jacket_colour = "#1a1b1e"
     conductor_len = 38.1          # v2.4: mm of the nine leads exposed beyond the jacket = the 1.5 in jacket cutback (engineering)
     cut_len = 5.0                 # v2.4: mm factory end cut off each lead except GND (length not specified: illustrative)
-    strip_len = 12.7              # mm = 0.50 in, the stated MINIMUM exposed conductor (engineering)
+    strip_len = 6.35              # v3.0: mm = 1/4 in exposed conductor (engineering: half of the 0.50 in shown up to v2.9; no ferrules)
     core_d = 0.65                 # mm 22 AWG conductor
     core_colour = "#c47a46"       # copper
     slug_slide = 0.5              # s insulation slug pulled off

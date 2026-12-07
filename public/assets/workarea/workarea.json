@@ -1,0 +1,9095 @@
+{
+ "version": 1,
+ "generated": "pipeline/workarea/build_workarea.py",
+ "source": "Six photographs of the MF-550 assembly bench (WorkArea1-6, Aeroex, 2026-12-07) — see docs/work-area.md",
+ "frame": "metres; x along the bench (left to right as photographed), y up (floor 0, bench top 0.90), z towards the operator",
+ "overview": {
+  "target": [
+   0.0,
+   1.25,
+   0.0
+  ],
+  "position": [
+   0.35,
+   1.95,
+   4.4
+  ]
+ },
+ "stations": [
+  {
+   "id": "power",
+   "name": "Power tools and charging",
+   "short": "Power tools",
+   "summary": "Cordless drill / drivers lined up on the bench, chargers and power bar on the board.",
+   "camera": {
+    "target": [
+     -1.45,
+     1.15,
+     0.05
+    ],
+    "position": [
+     -1.25,
+     1.55,
+     1.45
+    ]
+   },
+   "objects": [
+    "air-hose",
+    "drills",
+    "chargers",
+    "tapdrill",
+    "heat-gun",
+    "shop-vac"
+   ],
+   "tools": [
+    "drill",
+    "tapdrill"
+   ],
+   "hardware": [],
+   "steps": [
+    13,
+    18,
+    19,
+    26,
+    29,
+    31,
+    33,
+    34
+   ]
+  },
+  {
+   "id": "hardware",
+   "name": "Hardware bins and clip-nut preparation",
+   "short": "Hardware",
+   "summary": "Fasteners in the bin wall; the clip nuts of the unit counted out and separated by step on the bench in front.",
+   "camera": {
+    "target": [
+     -0.68,
+     1.12,
+     0.02
+    ],
+    "position": [
+     -0.55,
+     1.5,
+     1.4
+    ]
+   },
+   "objects": [
+    "bins",
+    "cable-ties",
+    "clip-nut-prep"
+   ],
+   "tools": [],
+   "hardware": [
+    "clip-nut",
+    "npta12-body",
+    "npta12-oring",
+    "npta12-nut",
+    "npta12-locknut",
+    "lock-washer",
+    "motor-bolt",
+    "cable-tie",
+    "hex-flange-bolt",
+    "connector-hood",
+    "m20-gland-body",
+    "m20-gland-nut",
+    "cshm-insert",
+    "guard-screw",
+    "bm-screw",
+    "plate-screw",
+    "bonded-washer",
+    "data-tag-rivet",
+    "pan-head-screw",
+    "clamp-bolt",
+    "hex-nut"
+   ],
+   "steps": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    10,
+    11,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    21,
+    24,
+    26,
+    28,
+    31,
+    32,
+    34
+   ]
+  },
+  {
+   "id": "handtools",
+   "name": "Hand tools (pegboard)",
+   "short": "Hand tools",
+   "summary": "Torque wrench, ratchet, wrenches, screwdrivers, pliers, strippers, crimper and rivet gun on the pegboard.",
+   "camera": {
+    "target": [
+     0.3,
+     1.38,
+     -0.3
+    ],
+    "position": [
+     0.4,
+     1.55,
+     1.25
+    ]
+   },
+   "objects": [
+    "torque-wrench",
+    "ratchet",
+    "wrench-set",
+    "adjustable-wrench",
+    "screwdrivers",
+    "side-cutters",
+    "stripper",
+    "crimper",
+    "rivet-gun",
+    "marker-basket",
+    "snips",
+    "tape-measure"
+   ],
+   "tools": [
+    "torquewrench",
+    "ratchet",
+    "wrench",
+    "screwdriver",
+    "cutter",
+    "stripper",
+    "crimper",
+    "rivetgun",
+    "marker"
+   ],
+   "hardware": [],
+   "steps": [
+    4,
+    7,
+    8,
+    10,
+    15,
+    16,
+    17,
+    28,
+    31,
+    32,
+    34
+   ]
+  },
+  {
+   "id": "labels",
+   "name": "Labels, decals and documents",
+   "short": "Labels",
+   "summary": "Label rolls, the front decal sheets, the data tags and the work documents.",
+   "camera": {
+    "target": [
+     0.95,
+     1.35,
+     -0.25
+    ],
+    "position": [
+     1.05,
+     1.55,
+     1.15
+    ]
+   },
+   "objects": [
+    "label-rolls",
+    "decal-sheets",
+    "data-tags",
+    "documents",
+    "tape-dispenser"
+   ],
+   "tools": [],
+   "hardware": [
+    "label-rotation-arrow",
+    "label-plug-warning",
+    "label-230",
+    "label-f001",
+    "label-f002",
+    "decal-aeroex",
+    "decal-mistfit",
+    "decal-mf550",
+    "data-tag",
+    "label-motor-info",
+    "label-warning-orange",
+    "label-caution",
+    "label-level"
+   ],
+   "steps": [
+    9,
+    17,
+    22,
+    23,
+    27,
+    28,
+    35
+   ]
+  },
+  {
+   "id": "sealing",
+   "name": "Sealing and finishing (right end)",
+   "short": "Sealing",
+   "summary": "Caulking gun, cleaning alcohol, boxed hardware and protective equipment.",
+   "camera": {
+    "target": [
+     1.52,
+     1.1,
+     -0.05
+    ],
+    "position": [
+     1.1,
+     1.55,
+     1.25
+    ]
+   },
+   "objects": [
+    "caulking-gun",
+    "blue-tool",
+    "alcohol",
+    "parts-boxes",
+    "ppe"
+   ],
+   "tools": [
+    "caulking"
+   ],
+   "hardware": [
+    "sealant-ht200",
+    "gasket-tape",
+    "black-silicone"
+   ],
+   "steps": [
+    3,
+    25
+   ]
+  },
+  {
+   "id": "storage",
+   "name": "Storage: packaging and motor stock",
+   "short": "Storage",
+   "summary": "Packaging pads on the top shelf, boxed motors under the bench.",
+   "camera": {
+    "target": [
+     0.0,
+     1.2,
+     0.0
+    ],
+    "position": [
+     0.2,
+     1.75,
+     4.2
+    ]
+   },
+   "objects": [
+    "packaging",
+    "motor-stock"
+   ],
+   "tools": [],
+   "hardware": [],
+   "steps": []
+  }
+ ],
+ "tools": [
+  {
+   "id": "drill",
+   "name": "Cordless drill + socket",
+   "object": "drills",
+   "station": "power",
+   "location": "Cordless drill / drivers (row on the bench)",
+   "steps": [
+    13,
+    18,
+    19,
+    26,
+    31,
+    34
+   ],
+   "purpose": "Drives the bolts and screws (sockets resized to each hex) — and turns the taps",
+   "model": "assets/unit/tools/drill.glb",
+   "note": "Twelve drill / drivers stand on the bench in the photographs (yellow-green Ryobi); shown with the drill model used in the tutorial."
+  },
+  {
+   "id": "tapdrill",
+   "name": "Drill with tap",
+   "object": "tapdrill",
+   "station": "power",
+   "location": "Tapping: drill with tap (location not visible in the photographs)",
+   "steps": [
+    29,
+    33
+   ],
+   "purpose": "Taps the clamp-bracket holes (#8-32 UNC) and the gauge hole (1/4 in NPT)",
+   "model": "assets/unit/tools/tapdrill.glb",
+   "note": "The tap itself is not visible in the photographs — shown with the drills; confirm where the taps are kept."
+  },
+  {
+   "id": "torquewrench",
+   "name": "Torque wrench + 10 mm socket",
+   "object": "torque-wrench",
+   "station": "handtools",
+   "location": "Torque wrench (pegboard, upper left)",
+   "steps": [
+    7
+   ],
+   "purpose": "Tightens the four motor mounting bolts",
+   "model": "assets/unit/tools/torquewrench.glb",
+   "note": null
+  },
+  {
+   "id": "ratchet",
+   "name": "3/8 in ratchet + deep socket",
+   "object": "ratchet",
+   "station": "handtools",
+   "location": "3/8 in ratchet with extension (pegboard)",
+   "steps": [
+    4
+   ],
+   "purpose": "Tightens the L-connector locknut from inside",
+   "model": "assets/unit/tools/ratchet.glb",
+   "note": null
+  },
+  {
+   "id": "wrench",
+   "name": "Adjustable wrench",
+   "object": "adjustable-wrench",
+   "station": "handtools",
+   "location": "Adjustable wrenches (pegboard)",
+   "steps": [
+    31,
+    34
+   ],
+   "purpose": "Holds the clamp bolt heads; tightens the pressure gauge",
+   "model": "assets/unit/tools/wrench.glb",
+   "note": null
+  },
+  {
+   "id": "screwdriver",
+   "name": "Phillips screwdriver",
+   "object": "screwdrivers",
+   "station": "handtools",
+   "location": "Screwdrivers (pegboard)",
+   "steps": [
+    16,
+    17
+   ],
+   "purpose": "PE clamp screw and the four connector-insert screws",
+   "model": "assets/unit/tools/screwdriver.glb",
+   "note": null
+  },
+  {
+   "id": "cutter",
+   "name": "Side cutter",
+   "object": "side-cutters",
+   "station": "handtools",
+   "location": "Pliers and side cutters (pegboard)",
+   "steps": [
+    10,
+    32
+   ],
+   "purpose": "Cuts the cable-tie tails",
+   "model": null,
+   "note": "Side cutter: the tutorial cuts the cable-tie tails with a generic cutter (not supplied)."
+  },
+  {
+   "id": "stripper",
+   "name": "Wire cutter / stripper",
+   "object": "stripper",
+   "station": "handtools",
+   "location": "Wire stripper (pegboard)",
+   "steps": [
+    15
+   ],
+   "purpose": "Cuts the factory ends and strips 1/4 in from the motor leads",
+   "model": "assets/unit/tools/stripper.glb",
+   "note": "The photographs show automatic wire strippers; the tutorial uses a GENERIC cutter / stripper model (not supplied)."
+  },
+  {
+   "id": "crimper",
+   "name": "Ratchet crimping pliers",
+   "object": "crimper",
+   "station": "handtools",
+   "location": "Ratchet crimping pliers (pegboard)",
+   "steps": [],
+   "purpose": "Not used in the unit installation since v3.0",
+   "model": "assets/unit/tools/crimper.glb",
+   "note": "Not used in the unit installation since v3.0 (no ferrules, no crimping in step 15)."
+  },
+  {
+   "id": "rivetgun",
+   "name": "Rivet gun",
+   "object": "rivet-gun",
+   "station": "handtools",
+   "location": "Hand rivet gun (pegboard, lower right)",
+   "steps": [
+    28
+   ],
+   "purpose": "Sets the two closed-end rivets of the data tag",
+   "model": "assets/unit/tools/rivetgun.glb",
+   "note": "The photographs show a manual hand riveter; the tutorial animates the supplied cordless blind-rivet gun model (step 28) — confirm which tool is used."
+  },
+  {
+   "id": "marker",
+   "name": "Marker",
+   "object": "marker-basket",
+   "station": "handtools",
+   "location": "Markers and pens (basket)",
+   "steps": [
+    8
+   ],
+   "purpose": "Draws the tightening marks on the motor bolts",
+   "model": "assets/unit/tools/marker.glb",
+   "note": null
+  },
+  {
+   "id": "caulking",
+   "name": "Caulking gun",
+   "object": "caulking-gun",
+   "station": "sealing",
+   "location": "Caulking gun (right end of the bench)",
+   "steps": [
+    3,
+    25
+   ],
+   "purpose": "HT 200 bead on the L-connector thread; black silicone on the door gasket",
+   "model": "assets/unit/tools/caulking.glb",
+   "note": "The cartridge gun lies at the right end of the bench in the photographs; sealant cartridges (HT 200, black silicone) are not visible — representative."
+  }
+ ],
+ "hardwareLocations": [
+  {
+   "id": "clip-nut",
+   "station": "hardware",
+   "location": "Hardware bins; counted out on the clip-nut preparation tray"
+  },
+  {
+   "id": "npta12-body",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "npta12-oring",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "npta12-nut",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "npta12-locknut",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "sealant-ht200",
+   "station": "sealing",
+   "location": "Sealing and finishing (cartridges not visible in the photographs)"
+  },
+  {
+   "id": "lock-washer",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "motor-bolt",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "label-rotation-arrow",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "cable-tie",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "hex-flange-bolt",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "connector-hood",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "m20-gland-body",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "m20-gland-nut",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "cshm-insert",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "label-plug-warning",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "label-230",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "guard-screw",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "bm-screw",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "plate-screw",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "label-f001",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "label-f002",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "gasket-tape",
+   "station": "sealing",
+   "location": "Supplied on the filter cover (already applied)"
+  },
+  {
+   "id": "black-silicone",
+   "station": "sealing",
+   "location": "Sealing and finishing (cartridges not visible in the photographs)"
+  },
+  {
+   "id": "bonded-washer",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "decal-aeroex",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "decal-mistfit",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "decal-mf550",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "data-tag",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "data-tag-rivet",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "label-motor-info",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "label-warning-orange",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "label-caution",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  },
+  {
+   "id": "pan-head-screw",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "clamp-bolt",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "hex-nut",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "label-level",
+   "station": "labels",
+   "location": "Labels, decals and documents"
+  }
+ ],
+ "prep": {
+  "item": "clip-nut",
+  "total": 14,
+  "groups": [
+   {
+    "step": 2,
+    "qty": 8,
+    "title": "Install the base clip nuts"
+   },
+   {
+    "step": 11,
+    "qty": 4,
+    "title": "Install the motor assembly in the unit"
+   },
+   {
+    "step": 24,
+    "qty": 2,
+    "title": "Install the access door clip nuts"
+   }
+  ],
+  "slots": [
+   {
+    "step": 2,
+    "pos": [
+     -1.005,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -0.965,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -0.925,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -0.885,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -1.005,
+     0.945,
+     0.24
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -0.965,
+     0.945,
+     0.24
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -0.925,
+     0.945,
+     0.24
+    ]
+   },
+   {
+    "step": 2,
+    "pos": [
+     -0.885,
+     0.945,
+     0.24
+    ]
+   },
+   {
+    "step": 11,
+    "pos": [
+     -0.8,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 11,
+    "pos": [
+     -0.76,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 11,
+    "pos": [
+     -0.72,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 11,
+    "pos": [
+     -0.68,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 24,
+    "pos": [
+     -0.595,
+     0.945,
+     0.195
+    ]
+   },
+   {
+    "step": 24,
+    "pos": [
+     -0.555,
+     0.945,
+     0.195
+    ]
+   }
+  ],
+  "object": "clip-nut-prep",
+  "station": "hardware"
+ },
+ "steps": [
+  {
+   "step": 1,
+   "title": "Inspect the main body",
+   "tools": [],
+   "hardware": []
+  },
+  {
+   "step": 2,
+   "title": "Install the base clip nuts",
+   "tools": [],
+   "hardware": [
+    "clip-nut"
+   ]
+  },
+  {
+   "step": 3,
+   "title": "Seal and fit the L-connector",
+   "tools": [
+    "caulking"
+   ],
+   "hardware": [
+    "npta12-body",
+    "npta12-oring",
+    "npta12-nut",
+    "sealant-ht200"
+   ]
+  },
+  {
+   "step": 4,
+   "title": "Tighten the L-connector locknut",
+   "tools": [
+    "ratchet"
+   ],
+   "hardware": [
+    "npta12-locknut"
+   ]
+  },
+  {
+   "step": 5,
+   "title": "Set the motorized impeller on the worktable",
+   "tools": [],
+   "hardware": [
+    "motorized-impeller"
+   ]
+  },
+  {
+   "step": 6,
+   "title": "Install the motorized impeller in the motor mounting bracket",
+   "tools": [],
+   "hardware": [
+    "motor-bracket",
+    "lock-washer",
+    "motor-bolt"
+   ]
+  },
+  {
+   "step": 7,
+   "title": "Tighten the motor mounting bolts",
+   "tools": [
+    "torquewrench"
+   ],
+   "hardware": [
+    "motor-bolt"
+   ]
+  },
+  {
+   "step": 8,
+   "title": "Mark the motor mounting bolts",
+   "tools": [
+    "marker"
+   ],
+   "hardware": [
+    "motor-bolt"
+   ]
+  },
+  {
+   "step": 9,
+   "title": "Apply the rotation arrow sticker",
+   "tools": [],
+   "hardware": [
+    "label-rotation-arrow"
+   ]
+  },
+  {
+   "step": 10,
+   "title": "Tie the motor cable to the bracket tab",
+   "tools": [
+    "cutter"
+   ],
+   "hardware": [
+    "cable-tie"
+   ]
+  },
+  {
+   "step": 11,
+   "title": "Install the motor assembly in the unit",
+   "tools": [],
+   "hardware": [
+    "clip-nut"
+   ]
+  },
+  {
+   "step": 12,
+   "title": "Route the motor cable through the L-connector",
+   "tools": [],
+   "hardware": []
+  },
+  {
+   "step": 13,
+   "title": "Fasten the motor mounting bracket",
+   "tools": [
+    "drill"
+   ],
+   "hardware": [
+    "hex-flange-bolt"
+   ]
+  },
+  {
+   "step": 14,
+   "title": "Fit the connector hood and cut back the outer jacket",
+   "tools": [],
+   "hardware": [
+    "connector-hood",
+    "m20-gland-body",
+    "m20-gland-nut"
+   ]
+  },
+  {
+   "step": 15,
+   "title": "Prepare the motor leads and insert them into the insert",
+   "tools": [
+    "stripper"
+   ],
+   "hardware": [
+    "cshm-insert"
+   ]
+  },
+  {
+   "step": 16,
+   "title": "Lock the connector insert terminals",
+   "tools": [
+    "screwdriver"
+   ],
+   "hardware": [
+    "cshm-insert"
+   ]
+  },
+  {
+   "step": 17,
+   "title": "Fit the connector hood over the insert",
+   "tools": [
+    "screwdriver"
+   ],
+   "hardware": [
+    "connector-hood",
+    "m20-gland-body",
+    "label-plug-warning",
+    "label-230"
+   ]
+  },
+  {
+   "step": 18,
+   "title": "Install the impeller guard",
+   "tools": [
+    "drill"
+   ],
+   "hardware": [
+    "impeller-guard",
+    "guard-screw"
+   ]
+  },
+  {
+   "step": 19,
+   "title": "Assemble the inlet bellmouth on its mounting plate",
+   "tools": [
+    "drill"
+   ],
+   "hardware": [
+    "bellmouth-plate",
+    "bellmouth",
+    "bm-screw"
+   ]
+  },
+  {
+   "step": 20,
+   "title": "Turn the unit over and install the bellmouth plate assembly",
+   "tools": [],
+   "hardware": [
+    "bellmouth-plate",
+    "bellmouth"
+   ]
+  },
+  {
+   "step": 21,
+   "title": "Fasten the bellmouth plate and turn the unit upright",
+   "tools": [],
+   "hardware": [
+    "plate-screw"
+   ]
+  },
+  {
+   "step": 22,
+   "title": "Install Stage Filter 1",
+   "tools": [],
+   "hardware": [
+    "stage-filter-1",
+    "label-f001"
+   ]
+  },
+  {
+   "step": 23,
+   "title": "Install Stage Filter 2",
+   "tools": [],
+   "hardware": [
+    "stage-filter-2",
+    "label-f002"
+   ]
+  },
+  {
+   "step": 24,
+   "title": "Install the access door clip nuts",
+   "tools": [],
+   "hardware": [
+    "clip-nut"
+   ]
+  },
+  {
+   "step": 25,
+   "title": "Apply the black silicone to the door gasket",
+   "tools": [
+    "caulking"
+   ],
+   "hardware": [
+    "filter-cover",
+    "gasket-tape",
+    "black-silicone"
+   ]
+  },
+  {
+   "step": 26,
+   "title": "Install and fasten the filter cover",
+   "tools": [
+    "drill"
+   ],
+   "hardware": [
+    "filter-cover",
+    "bonded-washer",
+    "hex-flange-bolt"
+   ]
+  },
+  {
+   "step": 27,
+   "title": "Apply the front panel decals",
+   "tools": [],
+   "hardware": [
+    "decal-aeroex",
+    "decal-mistfit",
+    "decal-mf550"
+   ]
+  },
+  {
+   "step": 28,
+   "title": "Rivet the data tag and apply the back-panel labels",
+   "tools": [
+    "rivetgun"
+   ],
+   "hardware": [
+    "data-tag",
+    "data-tag-rivet",
+    "label-motor-info",
+    "label-warning-orange",
+    "label-caution"
+   ]
+  },
+  {
+   "step": 29,
+   "title": "Tap the filter clamp bolt brackets",
+   "tools": [
+    "tapdrill"
+   ],
+   "hardware": [
+    "clamp-bracket"
+   ]
+  },
+  {
+   "step": 30,
+   "title": "Position the filter clamp bolt brackets",
+   "tools": [],
+   "hardware": [
+    "clamp-bracket"
+   ]
+  },
+  {
+   "step": 31,
+   "title": "Fasten the filter clamp bolt brackets",
+   "tools": [
+    "drill",
+    "wrench"
+   ],
+   "hardware": [
+    "pan-head-screw",
+    "clamp-bolt",
+    "hex-nut"
+   ]
+  },
+  {
+   "step": 32,
+   "title": "Coil the motor cable and secure it with two cable ties",
+   "tools": [
+    "cutter"
+   ],
+   "hardware": [
+    "cable-tie"
+   ]
+  },
+  {
+   "step": 33,
+   "title": "Tap the gauge mounting hole",
+   "tools": [
+    "tapdrill"
+   ],
+   "hardware": []
+  },
+  {
+   "step": 34,
+   "title": "Install the pressure gauge and its box cover",
+   "tools": [
+    "drill",
+    "wrench"
+   ],
+   "hardware": [
+    "pressure-gauge",
+    "gauge-box-cover",
+    "pan-head-screw"
+   ]
+  },
+  {
+   "step": 35,
+   "title": "Apply the level sticker and check the pressure gauge",
+   "tools": [],
+   "hardware": [
+    "label-level"
+   ]
+  },
+  {
+   "step": 36,
+   "title": "Install the Fibre Bed Filter",
+   "tools": [],
+   "hardware": [
+    "fibre-bed-filter"
+   ]
+  },
+  {
+   "step": 37,
+   "title": "Electrical system verification",
+   "tools": [],
+   "hardware": []
+  },
+  {
+   "step": 38,
+   "title": "Remove the Fibre Bed Filter",
+   "tools": [],
+   "hardware": [
+    "fibre-bed-filter"
+   ]
+  },
+  {
+   "step": 39,
+   "title": "Final assembly overview",
+   "tools": [],
+   "hardware": []
+  },
+  {
+   "step": 40,
+   "title": "Move the unit to workshop storage",
+   "tools": [],
+   "hardware": []
+  }
+ ],
+ "objects": [
+  {
+   "id": "bench",
+   "name": "Assembly bench (pallet-rack frame, plywood top and pegboard)",
+   "kind": "fixture",
+   "station": null,
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.08,
+      2.75,
+      0.08
+     ],
+     "pos": [
+      -1.93,
+      1.375,
+      -0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f3f73",
+     "rough": 0.5,
+     "metal": 0.3
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.08,
+      2.75,
+      0.08
+     ],
+     "pos": [
+      -1.93,
+      1.375,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f3f73",
+     "rough": 0.5,
+     "metal": 0.3
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.08,
+      2.75,
+      0.08
+     ],
+     "pos": [
+      1.93,
+      1.375,
+      -0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f3f73",
+     "rough": 0.5,
+     "metal": 0.3
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.08,
+      2.75,
+      0.08
+     ],
+     "pos": [
+      1.93,
+      1.375,
+      0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f3f73",
+     "rough": 0.5,
+     "metal": 0.3
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.94,
+      0.12,
+      0.05
+     ],
+     "pos": [
+      0,
+      0.8,
+      0.41
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1d2a44",
+     "rough": 0.45,
+     "metal": 0.25
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.94,
+      0.12,
+      0.05
+     ],
+     "pos": [
+      0,
+      2.11,
+      0.41
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1d2a44",
+     "rough": 0.45,
+     "metal": 0.25
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.94,
+      0.12,
+      0.05
+     ],
+     "pos": [
+      0,
+      2.11,
+      -0.43
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1d2a44",
+     "rough": 0.45,
+     "metal": 0.25
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.86,
+      0.03,
+      0.8
+     ],
+     "pos": [
+      0,
+      0.885,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d6b88c",
+     "rough": 0.85,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.3,
+      0.004,
+      0.76
+     ],
+     "pos": [
+      1.2,
+      0.902,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b99a6e",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.86,
+      1.15,
+      0.02
+     ],
+     "pos": [
+      0,
+      1.475,
+      -0.4
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d6b88c",
+     "rough": 0.85,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      1.15,
+      0.62
+     ],
+     "pos": [
+      1.92,
+      1.475,
+      -0.1
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c9a774",
+     "rough": 0.85,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.86,
+      0.025,
+      0.86
+     ],
+     "pos": [
+      0,
+      2.18,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c9a774",
+     "rough": 0.85,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      3.86,
+      0.03,
+      0.8
+     ],
+     "pos": [
+      0,
+      0.1,
+      0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c9a774",
+     "rough": 0.9,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.03,
+      0.004,
+      3.7
+     ],
+     "pos": [
+      0,
+      2.03,
+      -0.36
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#ffd23f",
+     "rough": 0.5,
+     "metal": 0.0,
+     "emissive": "#ffc21a"
+    }
+   ],
+   "info": {
+    "note": "About 3.9 m long, 0.8 m deep, top at about 0.9 m — proportions from the photographs (not measured)."
+   }
+  },
+  {
+   "id": "air-hose",
+   "name": "Coiled air hose (yellow) along the top of the pegboard",
+   "kind": "fixture",
+   "station": "power",
+   "prims": [
+    {
+     "shape": "helix",
+     "a": [
+      -1.85,
+      2.0,
+      -0.33
+     ],
+     "b": [
+      1.85,
+      2.0,
+      -0.33
+     ],
+     "radius": 0.035,
+     "turns": 46,
+     "tube": 0.007,
+     "color": "#f4c20d"
+    }
+   ],
+   "info": {}
+  },
+  {
+   "id": "drills",
+   "name": "Cordless drill / drivers (row on the bench)",
+   "kind": "tool",
+   "station": "power",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.78,
+      1.06,
+      0.06
+     ],
+     "rot": [
+      -90,
+      -60,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.63,
+      1.06,
+      0.06
+     ],
+     "rot": [
+      -90,
+      -52,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.48,
+      1.06,
+      0.06
+     ],
+     "rot": [
+      -90,
+      -44,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.33,
+      1.06,
+      0.06
+     ],
+     "rot": [
+      -90,
+      -36,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.74,
+      1.06,
+      0.2
+     ],
+     "rot": [
+      -90,
+      -60,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.59,
+      1.06,
+      0.2
+     ],
+     "rot": [
+      -90,
+      -52,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.44,
+      1.06,
+      0.2
+     ],
+     "rot": [
+      -90,
+      -44,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.29,
+      1.06,
+      0.2
+     ],
+     "rot": [
+      -90,
+      -36,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.7,
+      1.06,
+      0.32
+     ],
+     "rot": [
+      -90,
+      -60,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.55,
+      1.06,
+      0.32
+     ],
+     "rot": [
+      -90,
+      -52,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.4,
+      1.06,
+      0.32
+     ],
+     "rot": [
+      -90,
+      -44,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    },
+    {
+     "shape": "tool",
+     "tool": "drill",
+     "pos": [
+      -1.25,
+      1.06,
+      0.32
+     ],
+     "rot": [
+      -90,
+      -36,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    }
+   ],
+   "info": {
+    "tool": "drill",
+    "note": "Twelve drill / drivers stand on the bench in the photographs (yellow-green Ryobi); shown with the drill model used in the tutorial.",
+    "steps": [
+     13,
+     18,
+     19,
+     26,
+     31,
+     34
+    ],
+    "purpose": "Drives the bolts and screws (sockets resized to each hex) — and turns the taps"
+   }
+  },
+  {
+   "id": "chargers",
+   "name": "Battery chargers (2) and power bar",
+   "kind": "fixture",
+   "station": "power",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.12,
+      0.17,
+      0.07
+     ],
+     "pos": [
+      -1.36,
+      1.45,
+      -0.35
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#202326",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.12,
+      0.15,
+      0.07
+     ],
+     "pos": [
+      -1.18,
+      1.44,
+      -0.35
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#202326",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.05,
+      0.62,
+      0.04
+     ],
+     "pos": [
+      -1.72,
+      1.4,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c9ccd1",
+     "rough": 0.4,
+     "metal": 0.5
+    }
+   ],
+   "info": {}
+  },
+  {
+   "id": "tapdrill",
+   "name": "Tapping: drill with tap (location not visible in the photographs)",
+   "kind": "tool",
+   "station": "power",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "tapdrill",
+     "pos": [
+      -1.24,
+      1.06,
+      0.3
+     ],
+     "rot": [
+      -90,
+      -40,
+      0
+     ],
+     "scale": 1.0,
+     "order": "YXZ"
+    }
+   ],
+   "info": {
+    "tool": "tapdrill",
+    "identify": false,
+    "note": "The tap itself is not visible in the photographs — shown with the drills; confirm where the taps are kept.",
+    "steps": [
+     29,
+     33
+    ],
+    "purpose": "Taps the clamp-bracket holes (#8-32 UNC) and the gauge hole (1/4 in NPT)"
+   }
+  },
+  {
+   "id": "heat-gun",
+   "name": "Heat gun (blue), hanging on the left upright",
+   "kind": "tool",
+   "station": "power",
+   "prims": [
+    {
+     "shape": "cyl",
+     "r": 0.03,
+     "r2": 0.03,
+     "h": 0.2,
+     "pos": [
+      -1.88,
+      1.05,
+      0.46
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#2152c4",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.12,
+      0.05
+     ],
+     "pos": [
+      -1.93,
+      0.96,
+      0.46
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2152c4",
+     "rough": 0.8,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "note": "Not used in the 40 unit-installation steps."
+   }
+  },
+  {
+   "id": "shop-vac",
+   "name": "Hand vacuum (left of the drills)",
+   "kind": "fixture",
+   "station": "power",
+   "prims": [
+    {
+     "shape": "cyl",
+     "r": 0.06,
+     "r2": 0.06,
+     "h": 0.26,
+     "pos": [
+      -1.8,
+      1.03,
+      -0.25
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8ced6",
+     "rough": 0.2,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.05,
+     "r2": 0.05,
+     "h": 0.06,
+     "pos": [
+      -1.8,
+      1.19,
+      -0.25
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#202326",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    }
+   ],
+   "info": {}
+  },
+  {
+   "id": "bins",
+   "name": "Hardware bins (red / blue / yellow, on rails)",
+   "kind": "hardware",
+   "station": "hardware",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.12,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.12,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -1.043,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -1.043,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.966,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.966,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.889,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.889,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.812,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.812,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.735,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.735,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.66,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.66,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.583,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.583,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.506,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.506,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.429,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.429,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.352,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.352,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.42,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.442,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.35,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c8302c",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.372,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.28,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.302,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.21,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.232,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.14,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.162,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.07,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.092,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.072,
+      0.058,
+      0.11
+     ],
+     "pos": [
+      -0.275,
+      1.0,
+      -0.325
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2b913",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.06,
+      0.012,
+      0.07
+     ],
+     "pos": [
+      -0.275,
+      1.022,
+      -0.32
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#8f969e",
+     "rough": 0.6,
+     "metal": 0.4
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.12,
+      0.08,
+      0.2
+     ],
+     "pos": [
+      -0.55,
+      0.94,
+      -0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.12,
+      0.08,
+      0.2
+     ],
+     "pos": [
+      -0.42,
+      0.94,
+      -0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.12,
+      0.08,
+      0.2
+     ],
+     "pos": [
+      -0.29,
+      0.94,
+      -0.28
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1f4fbf",
+     "rough": 0.55,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.09,
+      0.025
+     ],
+     "pos": [
+      -0.55,
+      0.93,
+      -0.178
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "text": [
+      "REV D",
+      "T-Bolts"
+     ]
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.09,
+      0.025
+     ],
+     "pos": [
+      -0.29,
+      0.93,
+      -0.178
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#ffffff",
+     "text": [
+      "Door Handles"
+     ]
+    }
+   ],
+   "info": {
+    "identify": false,
+    "note": "Fasteners and fittings in about 90 small bins; the contents of each bin cannot be identified from the photographs, so no MF-550 item is assigned to a particular bin."
+   }
+  },
+  {
+   "id": "cable-ties",
+   "name": "Cable ties and small parts (bench)",
+   "kind": "consumable",
+   "station": "hardware",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.03,
+      0.07
+     ],
+     "pos": [
+      -0.12,
+      0.915,
+      0.05
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e9e6dc",
+     "rough": 0.8,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "hardware": [
+     "cable-tie"
+    ],
+    "identify": false,
+    "note": "Representative: the photographs do not show where the cable ties are kept."
+   }
+  },
+  {
+   "id": "clip-nut-prep",
+   "name": "Clip-nut preparation tray — 14 clip nuts, separated by step",
+   "kind": "prep",
+   "station": "hardware",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.62,
+      0.012,
+      0.2
+     ],
+     "pos": [
+      -0.74,
+      0.906,
+      0.23
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e7e9ec",
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.19,
+      0.03,
+      0.18
+     ],
+     "pos": [
+      -0.945,
+      0.921,
+      0.23
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f6f7f8",
+     "rough": 0.65,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.17,
+      0.035
+     ],
+     "pos": [
+      -0.945,
+      0.9375,
+      0.3
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "color": "#1b242e",
+     "text": [
+      "Step 2",
+      "8 clip nuts"
+     ],
+     "ink": "#ffffff"
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -1.005,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.965,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.925,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      40,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.885,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -1.005,
+      0.945,
+      0.24
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.965,
+      0.945,
+      0.24
+     ],
+     "rot": [
+      0,
+      40,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.925,
+      0.945,
+      0.24
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.885,
+      0.945,
+      0.24
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.19,
+      0.03,
+      0.18
+     ],
+     "pos": [
+      -0.74,
+      0.921,
+      0.23
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f6f7f8",
+     "rough": 0.65,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.17,
+      0.035
+     ],
+     "pos": [
+      -0.74,
+      0.9375,
+      0.3
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "color": "#1b242e",
+     "text": [
+      "Step 11",
+      "4 clip nuts"
+     ],
+     "ink": "#ffffff"
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.8,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.76,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.72,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      40,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.68,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.19,
+      0.03,
+      0.18
+     ],
+     "pos": [
+      -0.535,
+      0.921,
+      0.23
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f6f7f8",
+     "rough": 0.65,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.17,
+      0.035
+     ],
+     "pos": [
+      -0.535,
+      0.9375,
+      0.3
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "color": "#1b242e",
+     "text": [
+      "Step 24",
+      "2 clip nuts"
+     ],
+     "ink": "#ffffff"
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.595,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.555,
+      0.945,
+      0.195
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    }
+   ],
+   "info": {
+    "hardware": [
+     "clip-nut"
+    ],
+    "prep": true,
+    "note": "Preparation layout proposed for this bench (not in the photographs): the clip nuts of the unit counted out before the assembly and separated by the step that installs them — they are still installed in steps 2, 11, 24."
+   }
+  },
+  {
+   "id": "torque-wrench",
+   "name": "Torque wrench (pegboard, upper left)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "torquewrench",
+     "pos": [
+      -0.4,
+      1.72,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": 62
+    }
+   ],
+   "info": {
+    "tool": "torquewrench",
+    "steps": [
+     7
+    ],
+    "purpose": "Tightens the four motor mounting bolts"
+   }
+  },
+  {
+   "id": "ratchet",
+   "name": "3/8 in ratchet with extension (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "ratchet",
+     "pos": [
+      -0.46,
+      1.56,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": 55
+    },
+    {
+     "shape": "cyl",
+     "r": 0.006,
+     "r2": 0.006,
+     "h": 0.18,
+     "pos": [
+      -0.33,
+      1.5,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      40
+     ],
+     "color": "#b8bcc2",
+     "rough": 0.3,
+     "metal": 0.8,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "tool": "ratchet",
+    "steps": [
+     4
+    ],
+    "purpose": "Tightens the L-connector locknut from inside"
+   }
+  },
+  {
+   "id": "wrench-set",
+   "name": "Combination wrench set (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.24,
+      0.004
+     ],
+     "pos": [
+      0.02,
+      1.58,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.02,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.02,
+      1.6232,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.223,
+      0.004
+     ],
+     "pos": [
+      0.065,
+      1.5885,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.065,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.065,
+      1.6286,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.206,
+      0.004
+     ],
+     "pos": [
+      0.11,
+      1.597,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.11,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.11,
+      1.6341,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.189,
+      0.004
+     ],
+     "pos": [
+      0.155,
+      1.6055,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.155,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.155,
+      1.6395,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.172,
+      0.004
+     ],
+     "pos": [
+      0.2,
+      1.614,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.2,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.2,
+      1.645,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.155,
+      0.004
+     ],
+     "pos": [
+      0.245,
+      1.6225,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.245,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.245,
+      1.6504,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.138,
+      0.004
+     ],
+     "pos": [
+      0.29,
+      1.631,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.29,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.29,
+      1.6558,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.121,
+      0.004
+     ],
+     "pos": [
+      0.335,
+      1.6395,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.335,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.335,
+      1.6613,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.014,
+      0.104,
+      0.004
+     ],
+     "pos": [
+      0.38,
+      1.648,
+      -0.378
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85
+    },
+    {
+     "shape": "cyl",
+     "r": 0.014,
+     "r2": 0.014,
+     "h": 0.006,
+     "pos": [
+      0.38,
+      1.7,
+      -0.378
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#c4c8ce",
+     "rough": 0.3,
+     "metal": 0.85,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.016,
+      0.012,
+      0.005
+     ],
+     "pos": [
+      0.38,
+      1.6667,
+      -0.376
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e0332b",
+     "rough": 0.6,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "note": "Generic: no MF-550 step names these wrenches."
+   }
+  },
+  {
+   "id": "adjustable-wrench",
+   "name": "Adjustable wrenches (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "wrench",
+     "pos": [
+      0.56,
+      1.58,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": 0
+    },
+    {
+     "shape": "tool",
+     "tool": "wrench",
+     "pos": [
+      0.47,
+      1.17,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 0.9,
+     "fit": "board",
+     "angle": -8
+    }
+   ],
+   "info": {
+    "tool": "wrench",
+    "steps": [
+     31,
+     34
+    ],
+    "purpose": "Holds the clamp bolt heads; tightens the pressure gauge"
+   }
+  },
+  {
+   "id": "screwdrivers",
+   "name": "Screwdrivers (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "screwdriver",
+     "pos": [
+      0.06,
+      1.26,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": 0
+    },
+    {
+     "shape": "cyl",
+     "r": 0.011,
+     "r2": 0.011,
+     "h": 0.11,
+     "pos": [
+      0.12,
+      1.3,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2672a",
+     "rough": 0.5,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.011,
+     "r2": 0.011,
+     "h": 0.11,
+     "pos": [
+      0.17,
+      1.3,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1b1d22",
+     "rough": 0.5,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.011,
+     "r2": 0.011,
+     "h": 0.11,
+     "pos": [
+      0.22,
+      1.3,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#c93a2f",
+     "rough": 0.5,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.011,
+     "r2": 0.011,
+     "h": 0.11,
+     "pos": [
+      0.27,
+      1.3,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#1b1d22",
+     "rough": 0.5,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.011,
+     "r2": 0.011,
+     "h": 0.11,
+     "pos": [
+      0.32,
+      1.3,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#e2672a",
+     "rough": 0.5,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.003,
+     "r2": 0.003,
+     "h": 0.12,
+     "pos": [
+      0.12,
+      1.19,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8bcc2",
+     "rough": 0.3,
+     "metal": 0.9,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.003,
+     "r2": 0.003,
+     "h": 0.12,
+     "pos": [
+      0.17,
+      1.19,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8bcc2",
+     "rough": 0.3,
+     "metal": 0.9,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.003,
+     "r2": 0.003,
+     "h": 0.12,
+     "pos": [
+      0.22,
+      1.19,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8bcc2",
+     "rough": 0.3,
+     "metal": 0.9,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.003,
+     "r2": 0.003,
+     "h": 0.12,
+     "pos": [
+      0.27,
+      1.19,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8bcc2",
+     "rough": 0.3,
+     "metal": 0.9,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.003,
+     "r2": 0.003,
+     "h": 0.12,
+     "pos": [
+      0.32,
+      1.19,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b8bcc2",
+     "rough": 0.3,
+     "metal": 0.9,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "tool": "screwdriver",
+    "steps": [
+     16,
+     17
+    ],
+    "purpose": "PE clamp screw and the four connector-insert screws"
+   }
+  },
+  {
+   "id": "side-cutters",
+   "name": "Pliers and side cutters (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.012,
+      0.11,
+      0.01
+     ],
+     "pos": [
+      0.128,
+      1.02,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      6
+     ],
+     "color": "#2b5fc4",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.012,
+      0.11,
+      0.01
+     ],
+     "pos": [
+      0.152,
+      1.02,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      -6
+     ],
+     "color": "#2b5fc4",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.05,
+      0.012
+     ],
+     "pos": [
+      0.14,
+      1.1,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9aa0a7",
+     "rough": 0.3,
+     "metal": 0.8
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.012,
+      0.11,
+      0.01
+     ],
+     "pos": [
+      0.248,
+      1.02,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      6
+     ],
+     "color": "#2b5fc4",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.012,
+      0.11,
+      0.01
+     ],
+     "pos": [
+      0.272,
+      1.02,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      -6
+     ],
+     "color": "#2b5fc4",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.05,
+      0.012
+     ],
+     "pos": [
+      0.26,
+      1.1,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9aa0a7",
+     "rough": 0.3,
+     "metal": 0.8
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.012,
+      0.11,
+      0.01
+     ],
+     "pos": [
+      0.368,
+      1.02,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      6
+     ],
+     "color": "#1b1d22",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.012,
+      0.11,
+      0.01
+     ],
+     "pos": [
+      0.392,
+      1.02,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      -6
+     ],
+     "color": "#1b1d22",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.05,
+      0.012
+     ],
+     "pos": [
+      0.38,
+      1.1,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9aa0a7",
+     "rough": 0.3,
+     "metal": 0.8
+    }
+   ],
+   "info": {
+    "tool": "cutter",
+    "note": "Side cutter: the tutorial cuts the cable-tie tails with a generic cutter (not supplied).",
+    "steps": [
+     10,
+     32
+    ],
+    "purpose": "Cuts the cable-tie tails"
+   }
+  },
+  {
+   "id": "stripper",
+   "name": "Wire stripper (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "stripper",
+     "pos": [
+      0.78,
+      1.08,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": 8
+    }
+   ],
+   "info": {
+    "tool": "stripper",
+    "note": "The photographs show automatic wire strippers; the tutorial uses a GENERIC cutter / stripper model (not supplied).",
+    "steps": [
+     15
+    ],
+    "purpose": "Cuts the factory ends and strips 1/4 in from the motor leads"
+   }
+  },
+  {
+   "id": "crimper",
+   "name": "Ratchet crimping pliers (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "crimper",
+     "pos": [
+      1.04,
+      1.42,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": -6
+    }
+   ],
+   "info": {
+    "tool": "crimper",
+    "note": "Not used in the unit installation since v3.0 (no ferrules, no crimping in step 15).",
+    "steps": [],
+    "purpose": "Not used in the unit installation since v3.0"
+   }
+  },
+  {
+   "id": "rivet-gun",
+   "name": "Hand rivet gun (pegboard, lower right)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.24,
+      0.025,
+      0.02
+     ],
+     "pos": [
+      0.98,
+      1.06,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      25
+     ],
+     "color": "#1b1d22",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.2,
+      0.022,
+      0.02
+     ],
+     "pos": [
+      1.0,
+      1.12,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      5
+     ],
+     "color": "#e6c21a",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "cyl",
+     "r": 0.012,
+     "r2": 0.012,
+     "h": 0.05,
+     "pos": [
+      0.87,
+      1.11,
+      -0.36
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#9aa0a7",
+     "rough": 0.6,
+     "metal": 0.8,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "tool": "rivetgun",
+    "identify": false,
+    "note": "The photographs show a manual hand riveter; the tutorial animates the supplied cordless blind-rivet gun model (step 28) — confirm which tool is used.",
+    "steps": [
+     28
+    ],
+    "purpose": "Sets the two closed-end rivets of the data tag"
+   }
+  },
+  {
+   "id": "marker-basket",
+   "name": "Markers and pens (basket)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.16,
+      0.07,
+      0.07
+     ],
+     "pos": [
+      -0.1,
+      1.4,
+      -0.345
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#6b7078",
+     "rough": 0.7,
+     "metal": 0.0
+    },
+    {
+     "shape": "tool",
+     "tool": "marker",
+     "pos": [
+      -0.13,
+      1.45,
+      -0.345
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": -6
+    },
+    {
+     "shape": "tool",
+     "tool": "marker",
+     "pos": [
+      -0.08,
+      1.46,
+      -0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "board",
+     "angle": 10
+    }
+   ],
+   "info": {
+    "tool": "marker",
+    "steps": [
+     8
+    ],
+    "purpose": "Draws the tightening marks on the motor bolts"
+   }
+  },
+  {
+   "id": "snips",
+   "name": "Tin snips and scissors (pegboard)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.16,
+      0.01
+     ],
+     "pos": [
+      0.9,
+      1.47,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      12
+     ],
+     "color": "#d4552a",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.16,
+      0.01
+     ],
+     "pos": [
+      0.92,
+      1.47,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      -12
+     ],
+     "color": "#d4552a",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.16,
+      0.01
+     ],
+     "pos": [
+      1.15,
+      1.47,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      10
+     ],
+     "color": "#d4552a",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.02,
+      0.16,
+      0.01
+     ],
+     "pos": [
+      1.17,
+      1.47,
+      -0.37
+     ],
+     "rot": [
+      0,
+      0,
+      -10
+     ],
+     "color": "#d4552a",
+     "rough": 0.8,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "note": "Not named in the 40 unit-installation steps."
+   }
+  },
+  {
+   "id": "tape-measure",
+   "name": "Tape measure (bench)",
+   "kind": "tool",
+   "station": "handtools",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.07,
+      0.07,
+      0.035
+     ],
+     "pos": [
+      0.22,
+      0.935,
+      0.18
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f3c623",
+     "rough": 0.5,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "note": "Not named in the steps; the decal positions in step 27 are given as dimensions."
+   }
+  },
+  {
+   "id": "label-rolls",
+   "name": "Label rolls on a rod (warning / caution labels)",
+   "kind": "label",
+   "station": "labels",
+   "prims": [
+    {
+     "shape": "cyl",
+     "r": 0.035,
+     "r2": 0.035,
+     "h": 0.05,
+     "pos": [
+      0.62,
+      1.76,
+      -0.34
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#f2f2ef",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.035,
+     "r2": 0.035,
+     "h": 0.05,
+     "pos": [
+      0.69,
+      1.76,
+      -0.34
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#f2f2ef",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.035,
+     "r2": 0.035,
+     "h": 0.05,
+     "pos": [
+      0.76,
+      1.76,
+      -0.34
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#f2f2ef",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.045,
+      0.4
+     ],
+     "pos": [
+      0.62,
+      1.54,
+      -0.305
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f6f1e8"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.045,
+      0.4
+     ],
+     "pos": [
+      0.69,
+      1.54,
+      -0.305
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f7e7c9"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.045,
+      0.4
+     ],
+     "pos": [
+      0.76,
+      1.54,
+      -0.305
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#d7322b"
+    },
+    {
+     "shape": "cyl",
+     "r": 0.006,
+     "r2": 0.006,
+     "h": 0.3,
+     "pos": [
+      0.69,
+      1.76,
+      -0.34
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#202326",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "identify": false,
+    "note": "Rolls of printed warning and caution labels; their exact artwork cannot be read in the photographs — the MF-550 labels of steps 17 and 28 are listed with their purchasing data in the hardware panel."
+   }
+  },
+  {
+   "id": "decal-sheets",
+   "name": "AEROEX / MIST-FIT front decal sheets",
+   "kind": "label",
+   "station": "labels",
+   "prims": [
+    {
+     "shape": "plane",
+     "size": [
+      0.46,
+      0.12
+     ],
+     "pos": [
+      1.18,
+      0.98,
+      -0.2
+     ],
+     "rot": [
+      -12,
+      0,
+      0
+     ],
+     "color": "#f3f3f1",
+     "text": [
+      "AEROEX",
+      "MIST-FIT"
+     ],
+     "ink": "#5d636b"
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.46,
+      0.12
+     ],
+     "pos": [
+      1.2,
+      0.98,
+      -0.17
+     ],
+     "rot": [
+      -12,
+      0,
+      0
+     ],
+     "color": "#f3f3f1",
+     "text": [
+      "AEROEX",
+      "MIST-FIT"
+     ],
+     "ink": "#5d636b"
+    }
+   ],
+   "info": {
+    "hardware": [
+     "decal-aeroex",
+     "decal-mistfit",
+     "decal-mf550"
+    ]
+   }
+  },
+  {
+   "id": "data-tags",
+   "name": "Black metal data tags (bench edge, below the pegboard)",
+   "kind": "label",
+   "station": "labels",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.002,
+      0.05
+     ],
+     "pos": [
+      0.1,
+      0.902,
+      -0.33
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2a2c30",
+     "rough": 0.4,
+     "metal": 0.6
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.002,
+      0.05
+     ],
+     "pos": [
+      0.22,
+      0.902,
+      -0.33
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2a2c30",
+     "rough": 0.4,
+     "metal": 0.6
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.002,
+      0.05
+     ],
+     "pos": [
+      0.34,
+      0.902,
+      -0.33
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2a2c30",
+     "rough": 0.4,
+     "metal": 0.6
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.002,
+      0.05
+     ],
+     "pos": [
+      0.46,
+      0.902,
+      -0.33
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2a2c30",
+     "rough": 0.4,
+     "metal": 0.6
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.002,
+      0.05
+     ],
+     "pos": [
+      0.58,
+      0.902,
+      -0.33
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2a2c30",
+     "rough": 0.4,
+     "metal": 0.6
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.1,
+      0.002,
+      0.05
+     ],
+     "pos": [
+      0.7,
+      0.902,
+      -0.33
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2a2c30",
+     "rough": 0.4,
+     "metal": 0.6
+    }
+   ],
+   "info": {
+    "hardware": [
+     "data-tag"
+    ],
+    "note": "Dark plates lying along the pegboard; identified as the data tags from their size and colour — confirm."
+   }
+  },
+  {
+   "id": "documents",
+   "name": "Work documents on the pegboard",
+   "kind": "document",
+   "station": "labels",
+   "prims": [
+    {
+     "shape": "plane",
+     "size": [
+      0.21,
+      0.28
+     ],
+     "pos": [
+      -0.82,
+      1.74,
+      -0.388
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fbfbf8",
+     "text": [
+      "Private Label",
+      "Companies"
+     ]
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.26,
+      0.2
+     ],
+     "pos": [
+      -0.05,
+      1.8,
+      -0.388
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#eef3fb",
+     "text": [
+      "Staples",
+      "(list)"
+     ]
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.26,
+      0.2
+     ],
+     "pos": [
+      0.66,
+      1.86,
+      -0.388
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fbfbf8",
+     "text": [
+      "Unit drawing"
+     ]
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.2,
+      0.28
+     ],
+     "pos": [
+      0.98,
+      1.8,
+      -0.388
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fbfbf8",
+     "text": [
+      "Motor to",
+      "Unit List"
+     ]
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.2,
+      0.27
+     ],
+     "pos": [
+      1.3,
+      1.3,
+      -0.388
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#fbfbf8",
+     "text": [
+      "Stickers for",
+      "the box",
+      "(Elliott units)"
+     ]
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.18,
+      0.3
+     ],
+     "pos": [
+      1.55,
+      1.62,
+      -0.388
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f6f6f2",
+     "text": [
+      "Calendar"
+     ]
+    }
+   ],
+   "info": {
+    "note": "Lists and drawings pinned to the board (motor-to-unit list, private-label rules, box stickers, a unit drawing)."
+   }
+  },
+  {
+   "id": "tape-dispenser",
+   "name": "Packaging tape dispenser",
+   "kind": "tool",
+   "station": "labels",
+   "prims": [
+    {
+     "shape": "cyl",
+     "r": 0.05,
+     "r2": 0.05,
+     "h": 0.05,
+     "pos": [
+      1.22,
+      1.52,
+      -0.33
+     ],
+     "rot": [
+      90,
+      0,
+      0
+     ],
+     "color": "#e8e1d0",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.04,
+      0.12,
+      0.05
+     ],
+     "pos": [
+      1.22,
+      1.45,
+      -0.34
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2152c4",
+     "rough": 0.8,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "note": "Not named in the 40 unit-installation steps."
+   }
+  },
+  {
+   "id": "caulking-gun",
+   "name": "Caulking gun (right end of the bench)",
+   "kind": "tool",
+   "station": "sealing",
+   "prims": [
+    {
+     "shape": "tool",
+     "tool": "caulking",
+     "pos": [
+      1.5,
+      0.94,
+      0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0,
+     "fit": "bench",
+     "angle": 12
+    }
+   ],
+   "info": {
+    "tool": "caulking",
+    "hardware": [
+     "sealant-ht200",
+     "black-silicone"
+    ],
+    "note": "The cartridge gun lies at the right end of the bench in the photographs; sealant cartridges (HT 200, black silicone) are not visible — representative.",
+    "steps": [
+     3,
+     25
+    ],
+    "purpose": "HT 200 bead on the L-connector thread; black silicone on the door gasket"
+   }
+  },
+  {
+   "id": "blue-tool",
+   "name": "Blue cylindrical air tool (right end)",
+   "kind": "tool",
+   "station": "sealing",
+   "prims": [
+    {
+     "shape": "cyl",
+     "r": 0.03,
+     "r2": 0.03,
+     "h": 0.22,
+     "pos": [
+      1.73,
+      1.01,
+      -0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2152c4",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.032,
+     "r2": 0.032,
+     "h": 0.04,
+     "pos": [
+      1.73,
+      1.14,
+      -0.12
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f3c623",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "identify": false,
+    "note": "Not identified from the photographs — confirm what it is and whether the unit installation uses it."
+   }
+  },
+  {
+   "id": "alcohol",
+   "name": "Isopropyl alcohol spray bottle",
+   "kind": "consumable",
+   "station": "sealing",
+   "prims": [
+    {
+     "shape": "cyl",
+     "r": 0.04,
+     "r2": 0.04,
+     "h": 0.2,
+     "pos": [
+      1.66,
+      1.0,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f6f8",
+     "rough": 0.3,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.012,
+     "r2": 0.012,
+     "h": 0.05,
+     "pos": [
+      1.66,
+      1.125,
+      0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#2152c4",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "note": "Not named in the steps (surface cleaning before sealant or labels is not specified)."
+   }
+  },
+  {
+   "id": "parts-boxes",
+   "name": "White parts boxes and yellow bin with hardware",
+   "kind": "hardware",
+   "station": "sealing",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.26,
+      0.08,
+      0.18
+     ],
+     "pos": [
+      1.3,
+      0.94,
+      -0.15
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f2f2f2",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.22,
+      0.12,
+      0.16
+     ],
+     "pos": [
+      1.44,
+      1.0,
+      -0.2
+     ],
+     "rot": [
+      0,
+      0,
+      -18
+     ],
+     "color": "#f2f2f2",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.18,
+      0.07,
+      0.12
+     ],
+     "pos": [
+      1.02,
+      0.935,
+      -0.22
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f3c623",
+     "rough": 0.55,
+     "metal": 0.0
+    }
+   ],
+   "info": {
+    "identify": false,
+    "note": "Boxed hardware; contents not identifiable from the photographs."
+   }
+  },
+  {
+   "id": "ppe",
+   "name": "Face shield and respirators (right board)",
+   "kind": "ppe",
+   "station": "sealing",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.2,
+      0.16,
+      0.02
+     ],
+     "pos": [
+      1.9,
+      1.62,
+      0.02
+     ],
+     "rot": [
+      0,
+      90,
+      0
+     ],
+     "color": "#f3c623",
+     "rough": 0.8,
+     "metal": 0.0
+    },
+    {
+     "shape": "cyl",
+     "r": 0.04,
+     "r2": 0.04,
+     "h": 0.05,
+     "pos": [
+      1.88,
+      1.42,
+      0.12
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#e9ebee",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    },
+    {
+     "shape": "cyl",
+     "r": 0.04,
+     "r2": 0.04,
+     "h": 0.05,
+     "pos": [
+      1.88,
+      1.42,
+      -0.02
+     ],
+     "rot": [
+      0,
+      0,
+      90
+     ],
+     "color": "#e9ebee",
+     "rough": 0.6,
+     "metal": 0.0,
+     "seg": 24
+    }
+   ],
+   "info": {
+    "note": "Personal protective equipment kept at the bench."
+   }
+  },
+  {
+   "id": "packaging",
+   "name": "Packaging pads on the top shelf (rear, side, front pads)",
+   "kind": "storage",
+   "station": "storage",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.9,
+      0.42,
+      0.7
+     ],
+     "pos": [
+      -1.05,
+      2.405,
+      -0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9a7a55",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.09,
+      0.06
+     ],
+     "pos": [
+      -1.25,
+      2.11,
+      0.437
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f7f7f5",
+     "text": [
+      "Rear Pads"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.8,
+      0.22,
+      0.7
+     ],
+     "pos": [
+      -0.3,
+      2.305,
+      -0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9a7a55",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "box",
+     "size": [
+      1.0,
+      0.46,
+      0.7
+     ],
+     "pos": [
+      0.75,
+      2.425,
+      -0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9a7a55",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.09,
+      0.06
+     ],
+     "pos": [
+      0.5,
+      2.11,
+      0.437
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f7f7f5",
+     "text": [
+      "Side Pads"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.7,
+      0.36,
+      0.7
+     ],
+     "pos": [
+      1.55,
+      2.375,
+      -0.02
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#9a7a55",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.09,
+      0.06
+     ],
+     "pos": [
+      1.45,
+      2.11,
+      0.437
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f7f7f5",
+     "text": [
+      "Front Pads"
+     ]
+    }
+   ],
+   "info": {
+    "note": "Corrugated pads used for packing finished units; shelf tags read Rear Pads, Side Pads and Front Pads."
+   }
+  },
+  {
+   "id": "motor-stock",
+   "name": "Motor stock under the bench (TECHTOP boxes)",
+   "kind": "storage",
+   "station": "storage",
+   "prims": [
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -1.55,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -1.55,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -1.55,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -1.55,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -1.09,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -1.09,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -1.09,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -1.09,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -0.63,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -0.63,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -0.63,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -0.63,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -0.17,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -0.17,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      -0.17,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      -0.17,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      0.29,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      0.29,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      0.29,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      0.29,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      0.75,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      0.75,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      0.75,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      0.75,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      1.21,
+      0.29,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      1.21,
+      0.29,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    },
+    {
+     "shape": "box",
+     "size": [
+      0.42,
+      0.33,
+      0.4
+     ],
+     "pos": [
+      1.21,
+      0.63,
+      0.0
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#b9925f",
+     "rough": 0.95,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.16,
+      0.2
+     ],
+     "pos": [
+      1.21,
+      0.63,
+      0.201
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f4f2ec",
+     "text": [
+      "TECHTOP",
+      "motor"
+     ]
+    }
+   ],
+   "info": {
+    "note": "Boxed three-phase motors (TECHTOP labels) stored under the bench; the MF-550 uses the CFM motorized impeller instead."
+   }
+  }
+ ]
+}

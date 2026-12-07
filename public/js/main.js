@@ -51,6 +51,8 @@ import { RunStore } from './runs/RunStore.js';
 import { DataService } from './runs/DataService.js';
 import { workflowSteps, readTargets, planWindows, clock } from './runs/analytics.js';
 import { RunControls } from './ui/RunControls.js';
+import { HardwareCatalog } from './unit/Hardware.js';
+import { HardwareTray } from './ui/HardwareTray.js';
 
 /** v2.0: which tutorial to show — URL ?tutorial=unit|parts > saved choice > CONFIG default. */
 function chooseTutorial() {
@@ -175,6 +177,8 @@ class App {
     this.#initHeader();
     this.#initPanels();
     this.#initStepCard();
+    if (this.unit) await this.#initHardware();       // v3.0: central hardware + purchasing data, hardware tray
+    this.#initWorkArea();                             // v3.0: WORK AREA (top bar, "Before you start")
     if (this.unit) await this.#loadStepTargets();
     this.#initTransport();
     this.#initViewportInput();
@@ -672,13 +676,18 @@ class App {
       if (!vp.width || !c.width) return;
       // v2.9: a collapsed card is a short bar along the top: the view keeps its full width below it
       const beside = c.width < vp.width * 0.6 && !$('step-card').classList.contains('is-collapsed');
+      // v3.0: the hardware panel on the right (desktop layout, when shown and expanded) is kept clear too
+      const tray = $('hw-tray'), tr = tray && !tray.hidden && !tray.classList.contains('is-collapsed') ? tray.getBoundingClientRect() : null;
+      const right = beside && tr && tr.top < vp.top + vp.height * 0.5 && tr.width < vp.width * 0.4 ? Math.round((vp.right - tr.left + 8) / 24) * 24 : 0;
       this.viewer.setInsets(beside
-        ? { left: c.right - vp.left + 8, top: 0 }
+        ? { left: c.right - vp.left + 8, top: 0, right }
         : { left: 0, top: Math.round((c.bottom - vp.top + 8) / 24) * 24 });   // quantised: no jitter per step
     };
     const ro = new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(update); });
     ro.observe($('viewport'));
     ro.observe($('step-card'));
+    ro.observe($('hw-tray'));
+    this.updateInsets = () => { if (!raf) raf = requestAnimationFrame(update); };
     update();
   }
 
@@ -746,6 +755,65 @@ class App {
     }, CONFIG.narration.startDelayMs);
   }
 
+  // ------------------------------------------------------- v3.0 hardware and work area
+  async #initHardware() {
+    try { this.hardware = await HardwareCatalog.load(this.tut.modelDir); } catch (err) { console.warn('[hardware]', err); this.hardware = null; return; }
+    this.hwTray = new HardwareTray({
+      root: $('hw-tray'), list: $('hw-cards'), toggle: $('hw-tray-toggle'), count: $('hw-tray-count'), catalog: this.hardware,
+      onSelect: (item) => {                      // a card selects its parts in 3D (and the BOM row)
+        const ids = item.nodes.filter((id) => this.model.node(id) && this.model.rowByNode.get(id));
+        if (ids.length) this.select({ row: this.model.rowByNode.get(ids[0]), nodeIds: ids });
+      },
+    });
+    this.details.hardwareOf = (id) => this.hardware.byNode.get(id) || null;
+  }
+
+  #initWorkArea() {
+    const open = (start, opts) => this.openWorkArea(start, opts);
+    $('btn-workarea').addEventListener('click', () => open('overview'));
+    $('prep-workarea').addEventListener('click', () => open('overview'));
+    $('prep-clipnuts').addEventListener('click', () => open('prep', { play: false }));
+    this.bom.addEventListener('open-prep', () => open('prep', { play: false }));
+  }
+
+  /** v3.0: open the work area ('overview' | 'prep' | station id), the assembly viewer suspended meanwhile. */
+  async openWorkArea(start = 'overview', { play = true, step = null } = {}) {
+    if (!this.workArea) {
+      const { WorkArea } = await import('./workarea/WorkArea.js');
+      const el = (id) => $(id);
+      this.workArea = new WorkArea({
+        root: el('work-area'), base: 'assets/', catalog: this.unit ? this.hardware : null,
+        els: { canvas: el('wa-canvas'), tags: el('wa-tags'), info: el('wa-info'), stations: el('wa-stations'), progress: el('wa-progress'),
+          play: el('wa-play'), playLabel: el('wa-play-label'), prev: el('wa-prev'), next: el('wa-next'), replay: el('wa-replay'),
+          overview: el('wa-overview'), close: el('wa-close'), stepSel: el('wa-step') },
+        onGoToStep: (k) => this.#workAreaGoTo(k - 1),
+        onStart: () => this.#workAreaGoTo(this.unit ? 0 : -1),
+        onClose: () => {
+          this.viewer.suspended = false; this.viewer.requestRender();
+          if (this.waPaused && this.seq.paused) this.togglePlayback('workarea');
+          this.waPaused = false;
+          $('btn-workarea').setAttribute('aria-expanded', 'false');
+          $('btn-workarea').focus();
+        },
+      });
+    }
+    this.waPaused = false;
+    if (!this.seq.paused && this.seq.isStep) { this.togglePlayback('workarea'); this.waPaused = true; }   // the step waits (animation, voice)
+    else if (!this.seq.isStep && this.narrator) this.narrator.stop();
+    this.viewer.suspended = true;
+    $('btn-workarea').setAttribute('aria-expanded', 'true');
+    await this.workArea.open(start, { play, step: step ?? (this.unit && this.seq.isStep ? this.seq.pos + 1 : null) });
+  }
+
+  /** From the work area to a step of the unit installation (the parts tutorial switches to it). */
+  #workAreaGoTo(index) {
+    this.waPaused = false;
+    if (this.unit) { if (index >= 0) this.seq.goTo(index); return; }
+    try { localStorage.setItem('mf550.tutorial', 'unit'); } catch { /* storage unavailable */ }
+    const q = new URLSearchParams(location.search); q.set('tutorial', 'unit');
+    location.href = `${location.pathname}?${q}${index >= 0 ? `#step=${index + 1}` : ''}`;
+  }
+
   // ------------------------------------------------------- position change
   #onPosition() {
     const { seq, model } = this;
@@ -769,8 +837,20 @@ class App {
     this.#renderStepTarget(pos);
     $('step-desc').textContent = t.desc;
     const comps = $('step-components');
+    if (this.unit && this.hardware && seq.isStep) {
+      // v3.0: one line per hardware item of the step with its supplier and vendor P/N (assets/unit/hardware.json), then the tools
+      t.components = this.hardware.cardHtml(pos, (model.steps[pos].tools || []).map((x) => x.label));
+    }
     comps.hidden = !t.components;
     comps.innerHTML = t.components || '';
+    if (this.hwTray) { this.hwTray.setPosition(seq.isStep ? pos : -1); if (this.updateInsets) this.updateInsets(); }
+    const prep = $('step-prep');                 // v3.0: before the numbered steps: work area tour and clip-nut preparation
+    prep.hidden = !(this.unit && this.hardware && !seq.isStep);
+    if (!prep.hidden) {
+      const p = this.hardware.prep;
+      $('step-prep-text').textContent = `Review the work area and its tools, then count out the ${p.total} clip nuts of the unit and separate them by step: `
+        + p.groups.map((g) => `${g.qty} for step ${g.step}`).join(', ') + '.';
+    }
     const chk = $('step-check');            // v2.3: operator check with an icon (e.g. listen to the impeller)
     const st2 = seq.isStep ? model.steps[pos] : null;
     chk.hidden = !(st2 && st2.check);
@@ -860,7 +940,8 @@ class App {
     // v2.5: camera.xrayUntil — the step's x-ray view (and its highlight) ends at that time: the unit is seen closed again
     // (e.g. the gauge is read from the front after the impeller animation)
     const after = !!(cam && cam.xrayUntil !== undefined && seq.t >= cam.xrayUntil);
-    const xray = !!(cam && cam.xray && !after);
+    const before = !!(cam && cam.xrayFrom !== undefined && seq.t < cam.xrayFrom);     // v3.0: x-ray starts later (unit turned over first)
+    const xray = !!(cam && cam.xray && !after && !before);
     this.xrayOn = xray;
     let active = seq.isStep ? (after ? new Set() : this.activeParts[pos]) : null;
     // v2.6: inspection step — only the rivets of the face in view are highlighted (camera.inspect windows), the body stays plain
@@ -907,8 +988,8 @@ class App {
     const { seq, model } = this;
     if (!seq.isStep) return;
     const cam = model.steps[seq.pos].camera;
-    if (!cam || cam.xrayUntil === undefined) return;
-    const want = !!(cam.xray && seq.t < cam.xrayUntil);
+    if (!cam || (cam.xrayUntil === undefined && cam.xrayFrom === undefined)) return;
+    const want = !!(cam.xray && (cam.xrayUntil === undefined || seq.t < cam.xrayUntil) && (cam.xrayFrom === undefined || seq.t >= cam.xrayFrom));
     if (want !== this.xrayOn) { this.#refreshUnitAppearance(); this.viewer.requestRender(); }
   }
 
@@ -1020,6 +1101,10 @@ class App {
     window.addEventListener('keydown', (e) => {
       if (e.target.closest && e.target.closest('input, select, textarea, dialog')) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (this.workArea && this.workArea.isOpen) {           // v3.0: the work area has its own keys (Esc, Space, arrows)
+        if (!e.target.closest || !e.target.closest('#work-area')) this.workArea.root.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, bubbles: false }));
+        return;
+      }
       const k = e.key;
       if (k === ' ') { this.togglePlayback('key'); e.preventDefault(); }
       else if (k === 'ArrowRight' || k === 'PageDown') { this.next('key'); e.preventDefault(); }

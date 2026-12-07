@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 2.9** (45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 3.0** (hardware panel with supplier and vendor part numbers, clip-nut preparation, WORK AREA view of the assembly bench, steps 15 / 16 / 20 / 21 / 25 corrected — see [§ 0.v30](#0v30-whats-new-in-version-30); v2.9: 45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -26,6 +26,59 @@ mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v30 What's new in version 3.0
+
+**Hardware identification and purchasing data, the clip-nut preparation, a digital work area and five corrected steps
+of the unit installation.** All existing features (both tutorials, the 40 unit steps and the 69 parts steps, BOM,
+exploded views, automatic camera, narration, gestures, AR, dashboard) are unchanged apart from what is listed here.
+
+* **Hardware panel** (`js/ui/HardwareTray.js`, top right of the 3D view beside the view tools; a strip along the bottom on
+  tablets and phones). For every unit step it shows the hardware the operator selects, handles or installs: a picture
+  (the item's own CAD geometry rendered by `tools/render-hardware.cjs`, the label artwork for labels, or a picture marked
+  *Representative image* where no model exists — sealant cartridges, cable tie, gasket tape), the name, the quantity,
+  the identification (measured size), the **supplier with its ERP supplier number** and the **vendor part number**.
+  More than two items switch to compact rows. It depends only on the step — loops, pause / resume, camera moves and
+  3D interaction never change it; steps without hardware hide it. A card selects the item's parts in 3D (and the BOM
+  data sheet shows the same purchasing data). The header collapses it to one line (remembered).
+* **Step card — "Hardware & purchasing"**: one line per item (quantity, name, what it is used for, supplier #,
+  vendor P/N, ERP stock number; "Not provided" where the purchasing list has nothing; Medium / Low ERP matches carry
+  "ERP match to confirm"), then the tools.
+* **One authoritative record per item** — `assets/unit/hardware.json`, built by `npm run unit:hardware`
+  (`pipeline/unit/build_hardware.py` + the picture renderer) from `pipeline/unit/data/hardware-purchasing.csv`, the
+  *Supplier match* sheet of `Mist-Fit-550_Hardware-by-Step_with-Suppliers.xlsx` (matched against Aeroex's
+  `ERP__Suppliers.xlsx`, 2026-12-07). 51 items: 38 with supplier and vendor P/N, 13 *Not provided* (sheet-metal parts,
+  Stage Filter 1, five labels). Nothing is guessed or completed; quantities come from the CAD and the sequence (checked:
+  every fastener family adds up to its CAD count; clip nuts 14 = 8 + 4 + 2).
+* **Before you start** (overview and components view of the unit installation; an unnumbered first row of the step
+  list): *Work area tour* and *Prepare the clip nuts*. The preparation counts out the unit's 14 clip nuts and separates
+  them by the step that installs them — 8 for step 2, 4 for step 11, 2 for step 24 — on a tray in the work area, with
+  the real clip-nut geometry. It installs nothing; the steps keep their numbers and still install the clip nuts.
+* **WORK AREA** (top bar; `js/workarea/WorkArea.js`, data `assets/workarea/workarea.json` from
+  `pipeline/workarea/build_workarea.py`): a 3D model of the assembly bench from the six supplied photographs — bench,
+  pegboard, hardware bins, the tools at their places (the tutorial's own tool models where they exist), labels and
+  documents, sealing station, packaging above and motor stock below — with a guided tour: overview → six stations →
+  each tool / hardware location highlighted with its name, purpose, steps and purchasing data → clip-nut preparation →
+  review → *Start the unit installation*. Play / pause / resume / replay, previous / next station, overview, exit (Esc);
+  orbit, zoom and click any object; *Highlight a step* marks that step's tools and hardware; a step chip opens the step.
+  The assembly viewer is suspended (and the step paused) while it is open. What the photographs do not show clearly is
+  marked *To confirm* (bin contents, the blue tool at the right end, label-roll artwork, the tap location, manual vs
+  cordless rivet gun) — see [docs/work-area.md](docs/work-area.md).
+* **Step 15 — no crimping.** *Prepare the motor leads and insert them into the insert*: cut the factory ends,
+  strip **1/4 in** (half of the 0.50 in shown before; text, call-out, narration), twist the pairs, then push each bare
+  conductor into its open terminal (buttons up) — no ferrules, no splices, no crimper. **Step 16** — *Lock the connector
+  insert terminals*: each orange button pressed down, PE screw, tug test.
+* **Step 20 — the unit is turned over first.** The whole unit is lifted, turned 180° about its front-back axis (base
+  up) and set down — a rigid *carrier* of every part, effect and tool (fx `carrier`; collision-checked against the floor
+  and the worktable) — while the bellmouth plate assembly waits on the worktable; only then is it lifted straight up,
+  carried in through the front filter opening and lowered onto the support track.
+* **Step 21 — screws from the top.** With the unit upside down the eight sheet metal screws go in from the top (views
+  from above, orange rotation arrows; the supplied screwdriver cannot reach them — checked, flagged), then the unit is
+  turned upright again so Stage Filter 1 slides in upright in step 22.
+* **Step 25 — black silicone only.** The door gasket tape comes already applied on the filter cover (shown from the start,
+  never laid); only the black silicone bead is applied.
+* Narration re-recorded for steps 15, 16, 20, 21, 25. The 45-minute plan keeps its values; the five renamed steps keep
+  their v2.9 planned times (to be reviewed in `assets/unit/step-targets.json`).
 
 ## 0.v29 What's new in version 2.9
 
@@ -1103,7 +1156,7 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8, v2.9), section 16 the unit installation in AR (v2.9: WebXR emulation and a simulated iPhone with Quick Look), and `tests/analytics.test.mjs` runs 22 calculation checks first. **263 checks in v2.9** (22 + 241; v2.9 adds: the 45:00 plan file and m:ss display, plan / elapsed / remaining / schedule calculations, ✋ palm-up classifier, 0.6 s trigger and pause / resume end to end with exact frame, Space / Resume and the swap option, unit pause with the run clock running, terminology / thread texts, the planned time and smaller type on the step card, collapse, the plan panel, Delete unit — confirmation, cancel / Escape, double click, in-progress run stopped, failure, API mode — and the 11 AR checks). 234 checks in v2.8 (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
+v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8, v2.9), section 16 the unit installation in AR (v2.9: WebXR emulation and a simulated iPhone with Quick Look), section 17 the v3.0 hardware identification, purchasing data, clip-nut preparation, unit turn-over and work area (`ONLY=v30`), and `tests/analytics.test.mjs` runs 22 calculation checks first. **276 checks in v3.0** (22 + 254; v3.0 adds the 13 checks of section 17 — hardware tray and purchasing rows for every hardware step, *Not provided* for missing data, the clip-nut preparation entry, the step 15 / 16 texts without crimping, the unit turned over in steps 20–21 and upright again, the silicone-only gasket, the WORK AREA guided tour and its controls, the step filter — and updates the unit checks for the new step titles). 263 checks in v2.9 (22 + 241; v2.9 adds: the 45:00 plan file and m:ss display, plan / elapsed / remaining / schedule calculations, ✋ palm-up classifier, 0.6 s trigger and pause / resume end to end with exact frame, Space / Resume and the swap option, unit pause with the run clock running, terminology / thread texts, the planned time and smaller type on the step card, collapse, the plan panel, Delete unit — confirmation, cancel / Escape, double click, in-progress run stopped, failure, API mode — and the 11 AR checks). 234 checks in v2.8 (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
 steps 1 and 17, the impeller guard screws and drill, the anchored step label, the step-16 reference view, the calls to
 action). 180 checks in v2.5 (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
 one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
@@ -1235,6 +1288,15 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **3.0** — Hardware identification and work area (see § 0.v30): hardware panel (pictures, quantities, supplier #,
+  vendor P/N, "Not provided") and "Hardware & purchasing" in the step card from one record per item
+  (`assets/unit/hardware.json`, purchasing source `pipeline/unit/data/hardware-purchasing.csv`); BOM data sheet with the
+  same purchasing data; *Before you start* with the clip-nut preparation (8 / 4 / 2 for steps 2 / 11 / 24, nothing
+  installed); WORK AREA view of the assembly bench from six photographs with a guided tour, step highlight and links to
+  the steps; step 15 strips 1/4 in and inserts the bare conductors (no ferrules, no crimping), step 16 locks the
+  terminals; step 20 turns the whole unit over (rigid carrier, stage-frame keys, static worktable) before the plate
+  assembly is lowered in; step 21 drives the screws from the top and turns the unit upright; step 25 applies only the
+  black silicone (tape pre-applied). Tests: section [17] (`ONLY=v30`) and the updated unit checks.
 * **2.9** — Advanced interaction, production time management, dashboard and AR (see § 0.v29): step 17 warning label
   cropped to the label and applied flat; *sheet metal screws* in steps 18, 19, 21 (text, narration, hardware, report);
   #8-32 UNC (step 29) and 1/4 in NPT (step 33) in text, tap labels and narration (5 recordings re-generated); ✋ open

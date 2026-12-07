@@ -128,7 +128,7 @@ def spec_of(name, p):
         return dict(type="Sealing nut (cable gland)", size="cable bore Ø13.4 mm", length=f"{fmt(L)} mm", drive="hand-tight on the leads",
                     status=meas, confirm="sealing insert range for nine single leads not specified")
     if b == "CSHM 06 Connector Insert":
-        return dict(type="Connector insert, 6 poles + PE (supplied cshm_06.stp)", size="50 × 34 × 40 mm", length="push-release terminals (ferrules / splices)",
+        return dict(type="Connector insert, 6 poles + PE (supplied cshm_06.stp)", size="50 × 34 × 40 mm", length="push-release terminals (bare conductors, v3.0)",
                     drive="—", status="Supplied model (real geometry); wired for 230/3/60",
                     confirm="position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied")
     if b == "1_Cable Strain Relief":
@@ -243,6 +243,8 @@ class Step:
         self.components, self.hardware, self.toolsUsed, self.flags, self.checks = [], [], [], [], []
         self.focus = []
         self.shots = []                            # camera shots (build-time), see _shot / to_json
+        self.carrier = None                        # v3.0: whole-unit carrier keys (turn_unit), fx 'carrier'
+        self.driver_times = []                     # v3.0: (engage, seated, label) per screwdriver target
 
     def cue(self, prefix, t=None):
         """v2.6: narration sync — the spoken sentence that starts with `prefix` begins at step time t (default: now).
@@ -1028,7 +1030,7 @@ class Step:
 
     # ---------------------------------------------------------------- v2.2 gasket, decals on parts, dimensions
     def gasket(self, points, normal, attach, xform, label="door gasket", corner=4.0, width=None, thickness=None, closed=True,
-               shot=True, dur=None):
+               shot=True, dur=None, preapplied=False):
         """Square foam strip pressed by hand along a closed path on a face of `attach` (fx 'gasket', moves with the
         part): laid progressively from its start point as the release liner is peeled off. points / normal in
         the CAD frame on the face; xform = the part's current (staged) delta, for the camera."""
@@ -1038,6 +1040,14 @@ class Step:
         dur = dur or float(Ls[-1] / S.GASKET.lay_mm_per_s)
         R = quat_to_mat(xform[1]); T = np.asarray(xform[0], float)
         c = np.mean(points, axis=0); ext = float(np.max(np.ptp(np.asarray(points), axis=0)))
+        if preapplied:                                 # v3.0: already on the part as supplied — shown from the start, not laid
+            f = dict(type="gasket", points=[list(map(float, p + n * sec / 2)) for p in path], normal=list(map(float, n)),
+                     section=sec, colour=S.GASKET.colour, liner=S.GASKET.liner, grow=[-1.0, -0.999], attach=self.u.ids[attach], label=label,
+                     preapplied=True)
+            if width: f["width"] = width
+            if not closed: f["closed"] = False
+            self.fx.append(f)
+            return self
         if shot: self._shot(self.t, R @ c + T, radius=ext / 2 + 30, kind="wide", axis=R @ n)
         t0 = self.t + 0.3
         f = dict(type="gasket", points=[list(map(float, p + n * sec / 2)) for p in path], normal=list(map(float, n)),
@@ -1334,6 +1344,7 @@ class Step:
             self.fx.append(dict(type="spinArrow", centre=list(map(float, P + Y * 6.0)), axis=list(map(float, Y)), sense=S.SPIN_ARROW.sense,
                                 radius=float(tg.get("r", 3.0) + S.SPIN_ARROW.margin), t=[round(te, 3), round(t1, 3)], turns=turns))
             self._tool_key(tr, t1 + S.DRIVER.retract_dur, P + Y * S.DRIVER.approach, q)
+            self.driver_times.append((round(te, 3), round(t1, 3), tg.get("label", "screw")))      # v3.0: a part turned with the blade
             self.t = t1 + S.DRIVER.retract_dur
             prev = (P, Y, q)
         self._check_tool_path(tr, mesh, set(allow))
@@ -1628,13 +1639,89 @@ class Step:
                             skip=[self.u.ids[n] for n in skip]))
         return self
 
+    # ---------------------------------------------------------------- v3.0 whole unit turned over (rigid carrier)
+    def _carrier_pose(self, t):
+        """Stage-frame pose (T mm, q) of the whole unit at step time t from this step's carrier keys (runtime: lerp T, slerp q,
+        eased segments where the key's ease flag is set) — identity when the step has no carrier."""
+        C = self.carrier
+        if not C: return np.zeros(3), ID_Q.copy()
+        ks = C["keys"]
+        if t <= ks[0][0]: return np.array(ks[0][1:4], float), np.array(ks[0][4:8], float)
+        for a, b in zip(ks, ks[1:]):
+            if t <= b[0]:
+                u = (t - a[0]) / max(1e-9, b[0] - a[0])
+                if b[8]: u = 4 * u ** 3 if u < 0.5 else 1 - (-2 * u + 2) ** 3 / 2
+                return np.array(a[1:4], float) + (np.array(b[1:4], float) - np.array(a[1:4], float)) * u, slerp(np.array(a[4:8], float), np.array(b[4:8], float), u)
+        return np.array(ks[-1][1:4], float), np.array(ks[-1][4:8], float)
+
+    def carrier_matrix(self, t):
+        """4x4 (mm): model frame -> stage frame at step time t: Tr(T) · Tr(P) · R(q) · Tr(-P), P = the carrier pivot."""
+        T, q = self._carrier_pose(t)
+        M4 = np.eye(4); R = quat_to_mat(q); P = np.asarray(self.carrier["pivot"], float) if self.carrier else np.zeros(3)
+        M4[:3, :3] = R; M4[:3, 3] = T + P - R @ P
+        return M4
+
+    def turn_unit(self, axis, deg, lift, dur_lift=0.9, dur_turn=3.0, pivot=None, n_keys=12, label="unit turned over", props=()):
+        """v3.0 (engineering): the whole unit is lifted, turned `deg` about `axis` (through `pivot`, default the unit centre) and set
+        down again — a rigid carrier of every part, effect and tool (fx 'carrier'; static props and the floor stay put). The turn is
+        keyed every deg/n_keys with smooth timing; checked: the unit's installed parts stay above the floor and clear of `props`
+        (stage boxes) at 48 samples."""
+        if self.carrier is None:
+            body = np.array([self.u.A["Unit Body"]["bbox"]], float)[0]
+            self.carrier = dict(pivot=list(map(float, pivot if pivot is not None else (body[:3] + body[3:]) / 2)), keys=[[0.0, 0.0, 0.0, 0.0, *ID_Q, 0]])
+        ks = self.carrier["keys"]
+        T0 = np.array(ks[-1][1:4], float); q0 = np.array(ks[-1][4:8], float)
+        t0 = max(self.t, ks[-1][0])
+        if t0 > ks[-1][0]: ks.append([round(t0, 3), *map(float, T0), *map(float, q0), 0])
+        up = np.array([0.0, lift, 0.0])
+        ks.append([round(t0 + dur_lift, 3), *map(float, T0 + up), *map(float, q0), 1])
+        tt = t0 + dur_lift
+        for i in range(1, n_keys + 1):
+            u = i / n_keys; s_ = u * u * (3 - 2 * u)                          # smooth angle law, linear between the keys
+            q = quat_mul(quat_axis_angle(axis, math.radians(deg * s_)), q0)
+            ks.append([round(tt + dur_turn * u, 3), *map(float, T0 + up), *map(float, q), 0])
+        t1 = tt + dur_turn
+        ks.append([round(t1 + dur_lift, 3), *map(float, T0), *map(float, q), 1])
+        # clearance: corners of every installed part's box (CAD frame) through the motion, against the floor and the props
+        names = [n for n in self.u.A if self.u.installed_by.get(n, 1e9) <= self.i] or ["Unit Body"]
+        corners = np.array([[b[0] if i & 1 else b[3], b[1] if i & 2 else b[4], b[2] if i & 4 else b[5]]
+                            for n in names for b in [self.u.A[n]["bbox"]] for i in range(8)], float)
+        floor = float(np.asarray(self.u.A["Unit Body"]["bbox"], float)[1])
+        worst = {}; ts = np.linspace(t0, t1 + dur_lift, 48)
+        for t in ts:
+            Mx = self.carrier_matrix(t); W = corners @ Mx[:3, :3].T + Mx[:3, 3]
+            dip = floor - W[:, 1].min()
+            if dip > 0.5: worst["floor"] = max(worst.get("floor", 0), round(float(dip), 2))
+            for p in props:
+                lo, hi = np.asarray(p["min"], float), np.asarray(p["max"], float)
+                inside = np.all((W > lo + 0.5) & (W < hi - 0.5), axis=1)
+                if inside.any(): worst[p.get("label", "prop")] = 1.0
+        self.checks.append(dict(what=f"{label} (whole unit, {len(corners)} part-box corners vs floor and worktable)", samples=len(ts), clear=not worst, collisions=worst))
+        self.t = t1 + dur_lift
+        return self
+
+    def stage_shot(self, t, target, direction, radius, kind="wide"):
+        """v3.0: a camera shot given in the stage frame (not carried with the unit) — e.g. a fixed view while the unit turns over."""
+        self.shots.append(dict(t=round(max(0.0, t), 3), target=[float(x) for x in target], dir=[float(x) for x in unit(direction)],
+                               radius=float(radius), kind=kind, blocked=[], stage=True))
+        return self
+
+    def hold_in_stage(self, names, t_until):
+        """v3.0: parts that stay where they are in the STAGE frame while the unit turns over (the bellmouth plate assembly on the
+        worktable): their keys up to t_until are stage-frame deltas (runtime: premultiplied by the inverse carrier)."""
+        for n in names:
+            tr = self.parts[n] if n in self.parts else None
+            if tr is None or not tr["keys"]: self._track(n); tr = self.parts[n]
+            tr["stage"] = round(t_until, 3)
+        return self
+
     def flag(self, text): self.flags.append(text); return self
 
     # ---------------------------------------------------------------- v2.3 presentation props, cable ties, jacket
-    def prop(self, boxes, label="worktable"):
+    def prop(self, boxes, label="worktable", static=False):
         """Presentation element (fx 'prop': boxes, mm in, metres out) shown while this step plays — never part
-        of the assembled machine nor of the components view."""
-        self.fx.append(dict(_si=True, type="prop", label=label,
+        of the assembled machine nor of the components view. v3.0: static = stays in the stage frame when the unit turns over."""
+        self.fx.append(dict(_si=True, type="prop", label=label, **({"static": True} if static else {}),
                             boxes=[dict(b, min=[round(v * M, 6) for v in b["min"]], max=[round(v * M, 6) for v in b["max"]]) for b in boxes]))
         return self
 
@@ -1820,6 +1907,7 @@ class Step:
             extra = {}
             if tr.get("hold"): extra["hold"] = True
             if tr.get("kit") is not None: extra["kit"] = m3(tr["kit"])
+            if tr.get("stage") is not None: extra["stageUntil"] = tr["stage"]          # v3.0: keys up to here are stage-frame
             parts.append(dict(node=tr["node"], axis=tr["axis"], pivot=m3(tr["pivot"]), keys=keys, **extra))
         tools = []
         for tr in self.toolTracks:
@@ -1867,6 +1955,14 @@ class Step:
                 g["centre"] = m3(f["centre"]); g["width"] = f["width"] * M; g["height"] = f["height"] * M
                 g["keys"] = [[k[0], k[1] * M, k[2]] for k in f["keys"]]
             fx.append(g)
+        if self.carrier:                                       # v3.0: the unit turned over — carrier keys and shots in the stage frame
+            fx.append(dict(type="carrier", pivot=m3(self.carrier["pivot"]),
+                           keys=[[k[0], *m3(k[1:4]), *[round(float(x), 6) for x in k[4:8]], k[8]] for k in self.carrier["keys"]]))
+            for sh in self.shots:
+                if sh.get("stage"): continue
+                Mx = self.carrier_matrix(sh["t"])
+                sh["target"] = list(map(float, Mx[:3, :3] @ np.asarray(sh["target"], float) + Mx[:3, 3]))
+                sh["dir"] = list(map(float, Mx[:3, :3] @ np.asarray(sh["dir"], float)))
         return dict(
             kind="unit", name=self.meta["title"], **self.meta,
             nodes=[u.ids[n] for n in self.components], assembly=u.asm["root"], assemblyInstances=[u.asm["root"]],

@@ -68,6 +68,13 @@ sessions.
 - **AR (v2.9).** Every unit step must work in WebXR (AR panel, controls) and in AR Quick Look (`UnitQuickLook`: the
   step's motion is baked from the UnitRig tracks — never hand-animate a USDZ). Run `ONLY=unitar npm test` after AR,
   sequencer, rig or overlay changes.
+- **Hardware and purchasing (v3.0).** One record per hardware item in `assets/unit/hardware.json`
+  (`npm run unit:hardware`); purchasing data only from `pipeline/unit/data/hardware-purchasing.csv` (Aeroex's supplier
+  match) — missing values stay null and show as *Not provided*; never guess suppliers, part numbers or quantities. The
+  hardware panel depends on the step only. Preparation (clip nuts, work area) is never a numbered step and installs nothing.
+- **Work area (v3.0).** `assets/workarea/workarea.json` from `npm run workarea:build`, modelled from the six bench
+  photographs (docs/work-area.md); reuse the tutorial's tool models; what the photographs do not show is marked to
+  confirm, never invented. Run `ONLY=v30 npm test` after changes to the hardware data, the tray, the work area or steps 15–25.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -76,7 +83,9 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17)
+npm run unit:hardware                                       # v3.0 hardware.json + pictures (after a step or purchasing-list change)
+npm run workarea:build                                      # v3.0 work area data
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps
 npm run unit:review -- --out /tmp/after --compare /tmp/base # prove a refactor changed nothing
 npm run camera:plans                                        # parts tutorial: after explode / model / camera changes
