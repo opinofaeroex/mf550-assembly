@@ -32,13 +32,13 @@ no drawing or BOM was supplied to verify against.
 | Motor Mounting Hex Bolt | Hex head bolt | Ø6.00 mm shank (M6 class) | 12 mm under head | 4 | 8. Mark the motor mounting bolts | hex head 9.86 mm A/F (10 mm socket) | Measured from CAD geometry; thread designation (M6 × 1.0?), length 12 mm and grade not in CAD — engineering confirmation |
 | Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 4 | 11. Install the motor assembly in the unit | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
 | Hex Flange Bolt | Hex flange bolt | Ø6.35 mm (1/4 in) | 19.05 mm under flange (3/4 in) | 4 | 13. Fasten the motor mounting bracket | hex 9.44 mm A/F (3/8 in socket), flange Ø13.97 mm | Measured from CAD geometry; thread pitch (1/4-20 UNC?) and grade not in CAD |
-| CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (ferrules / splices) | 1 | 16. Wire the impeller connector insert | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
-| Actuator Button 1 | Actuator Button 1 | — | — | 1 | 16. Wire the impeller connector insert | — | Not measured; specification requires engineering confirmation |
-| Actuator Button 2 | Actuator Button 2 | — | — | 1 | 16. Wire the impeller connector insert | — | Not measured; specification requires engineering confirmation |
-| Actuator Button 3 | Actuator Button 3 | — | — | 1 | 16. Wire the impeller connector insert | — | Not measured; specification requires engineering confirmation |
-| Actuator Button 4 | Actuator Button 4 | — | — | 1 | 16. Wire the impeller connector insert | — | Not measured; specification requires engineering confirmation |
-| Actuator Button 5 | Actuator Button 5 | — | — | 1 | 16. Wire the impeller connector insert | — | Not measured; specification requires engineering confirmation |
-| Actuator Button 6 | Actuator Button 6 | — | — | 1 | 16. Wire the impeller connector insert | — | Not measured; specification requires engineering confirmation |
+| CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (bare conductors, v3.0) | 1 | 15. Prepare the motor leads and insert them into the insert | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
+| Actuator Button 1 | Actuator Button 1 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
+| Actuator Button 2 | Actuator Button 2 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
+| Actuator Button 3 | Actuator Button 3 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
+| Actuator Button 4 | Actuator Button 4 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
+| Actuator Button 5 | Actuator Button 5 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
+| Actuator Button 6 | Actuator Button 6 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
 | Connector Hood | Connector Hood | — | — | 1 | 17. Fit the connector hood over the insert | — | Not measured; specification requires engineering confirmation |
 | M20 Cable Gland Body | M20 Cable Gland Body | — | — | 1 | 17. Fit the connector hood over the insert | — | Not measured; specification requires engineering confirmation |
 | M20 Cable Gland Nut | M20 Cable Gland Nut | — | — | 1 | 17. Fit the connector hood over the insert | — | Not measured; specification requires engineering confirmation |
@@ -46,9 +46,9 @@ no drawing or BOM was supplied to verify against.
 | Impeller Guard Sheet Metal Screw | Pan head sheet metal screw (same model as the bellmouth screws) | Ø4.09 mm | 9.52 mm under head (3/8 in) | 4 | 18. Install the impeller guard | recessed head (drive type not modelled) | Measured from CAD geometry; guard corner holes Ø4.76 mm, Filter Base tab holes Ø3.45 mm (pilot) in the CAD — thread form (#8?) not in CAD |
 | Impeller Inlet Bellmouth | Impeller Inlet Bellmouth | — | — | 1 | 19. Assemble the inlet bellmouth on its mounting plate | — | Not measured; specification requires engineering confirmation |
 | Sheet Metal Screw | Pan head sheet metal screw (same model as the bellmouth plate screws) | Ø4.09 mm | 9.52 mm under head (3/8 in) | 6 | 19. Assemble the inlet bellmouth on its mounting plate | recessed head (drive type not modelled) | Measured from CAD geometry; CAD hole Ø for the removed 1/4 in bolts — screw size (#8?) and what it threads into not in CAD |
-| Self-Tapping Sheet Metal Screw | Self-tapping pan head sheet metal screw | Ø4.09 mm | 9.52 mm under head (3/8 in) | 8 | 21. Fasten the bellmouth mounting plate | recessed head (drive type not modelled) | Measured from CAD geometry; screw size (#8?) and thread form not in CAD |
+| Self-Tapping Sheet Metal Screw | Self-tapping pan head sheet metal screw | Ø4.09 mm | 9.52 mm under head (3/8 in) | 8 | 21. Fasten the bellmouth plate and turn the unit upright | recessed head (drive type not modelled) | Measured from CAD geometry; screw size (#8?) and thread form not in CAD |
 | Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 2 | 24. Install the access door clip nuts | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
-| Closed-End Rivet | Closed-End Rivet | Ø3.97 mm body (5/32 in) | 6.30 mm body, Ø6.26 mm flange | 6 | 25. Apply the door gasket tape and silicone | blind-rivet gun | Measured from CAD geometry; grip range and material not in CAD |
+| Closed-End Rivet | Closed-End Rivet | Ø3.97 mm body (5/32 in) | 6.30 mm body, Ø6.26 mm flange | 6 | 25. Apply the black silicone to the door gasket | blind-rivet gun | Measured from CAD geometry; grip range and material not in CAD |
 | Bonded Sealed Washer | Bonded sealed washer | sealing lip ID Ø5.56 mm (for the Ø6.35 mm bolt) | OD Ø15.88 mm, 3.26 mm | 4 | 26. Install and fasten the filter cover | — | Measured from CAD; rubber / metal grade and the bolt size it seals are not in the CAD |
 | Hex Flange Bolt | Hex flange bolt | Ø6.35 mm (1/4 in) | 19.05 mm under flange (3/4 in) | 4 | 26. Install and fasten the filter cover | hex 9.44 mm A/F (3/8 in socket), flange Ø13.97 mm | Measured from CAD geometry; thread pitch (1/4-20 UNC?) and grade not in CAD |
 | Data Tag | Data Tag | — | — | 1 | 28. Rivet the data tag and apply the back-panel labels | — | Not measured; specification requires engineering confirmation |
@@ -60,7 +60,7 @@ no drawing or BOM was supplied to verify against.
 | Connector Hood | Connector Hood | — | — | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
 | M20 Cable Gland Body | M20 Cable Gland Body | — | — | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
 | M20 Cable Gland Nut | M20 Cable Gland Nut | — | — | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
-| CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (ferrules / splices) | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
+| CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (bare conductors, v3.0) | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
 | Gauge Box Cover | Gauge Box Cover | — | — | 1 | 34. Install the pressure gauge and its box cover | — | Not measured; specification requires engineering confirmation |
 | Pan Head Machine Screw | Pan head machine screw | Ø4.09 mm | 6.35 mm under head (1/4 in) | 2 | 34. Install the pressure gauge and its box cover | recessed head (drive type not modelled) | Measured from CAD geometry; thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation |
 
@@ -75,7 +75,7 @@ Quantities counted in the CAD: Bellmouth Machine Screw × 6, Blind Rivet × 38, 
 | caulking | `Caulking_Dispenser_Complete.step` | 3, 25 | screw-driven cartridge dispenser with WEICON HT300 (red) silicone - no trigger: the knob drives the screw |
 | marker | `27252c7a-Marker.STEP` | 8 | Sharpie Fine Point Retractable (black) |
 | wrench | `7a13adc8-Wrench.stp` | 31, 34 | adjustable wrench, jaws modelled closed - opened on the worm to the nut's measured width |
-| crimper | `3325dc59-Crimper.step` | 15 | ratchet crimping pliers (supplied model); the wire end enters the die nest along the tool Z axis |
+| crimper | `3325dc59-Crimper.step` | — | ratchet crimping pliers (supplied model); the wire end enters the die nest along the tool Z axis |
 | ratchet | `059d2df1-Husky_Socket_Wrench.stp` | 4 | Husky 3/8 in drive ratchet (supplied) with the deep socket of the supplied drill model, resized radially to the nut |
 | tapdrill | `739b225d-tapping.stp` | 29, 33 | drill (supplied) with the supplied tap model in the chuck, resized radially to Ø4.09 mm (thread to confirm) |
 | torquewrench | `torque_wrench/scene.gltf (Sketchfab)` | 7 | Torque wrench (Sketchfab model, CC-BY-4.0, not a supplied engineering model) with the deep socket of the supplied drill model, resized radially to the bolt |
@@ -122,17 +122,17 @@ v2.1 rules (stricter than v2.0):
 | 12. Route the motor cable through the L-connector | 1 | 1 | — |
 | 13. Fasten the motor mounting bracket | 9 | 9 | — |
 | 14. Fit the connector hood and cut back the outer jacket | 1 | 1 | — |
-| 15. Prepare and crimp the motor leads | 18 | 18 | — |
-| 16. Wire the impeller connector insert | 4 | 4 | — |
+| 15. Prepare the motor leads and insert them into the insert | 13 | 13 | — |
+| 16. Lock the connector insert terminals | 2 | 2 | — |
 | 17. Fit the connector hood over the insert | 6 | 6 | — |
 | 18. Install the impeller guard | 10 | 10 | — |
 | 19. Assemble the inlet bellmouth on its mounting plate | 15 | 15 | — |
-| 20. Install the bellmouth plate assembly | 1 | 1 | — |
-| 21. Fasten the bellmouth mounting plate | 8 | 6 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76 |
+| 20. Turn the unit over and install the bellmouth plate assembly | 2 | 2 | — |
+| 21. Fasten the bellmouth plate and turn the unit upright | 9 | 7 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76 |
 | 22. Install Stage Filter 1 | 1 | 1 | — |
 | 23. Install Stage Filter 2 | 1 | 1 | — |
 | 24. Install the access door clip nuts | 2 | 2 | — |
-| 25. Apply the door gasket tape and silicone | 3 | 3 | — |
+| 25. Apply the black silicone to the door gasket | 3 | 3 | — |
 | 26. Install and fasten the filter cover | 14 | 14 | — |
 | 27. Apply the front panel decals | 0 | 0 | — |
 | 28. Rivet the data tag and apply the back-panel labels | 6 | 6 | — |
@@ -173,17 +173,17 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 | 12. Route the motor cable through the L-connector | 5 | overview 1, wide 2, detail 1, result 1 | 85–239 | — |
 | 13. Fasten the motor mounting bracket | 10 | overview 1, detail 4, tool 4, result 1 | 62–231 | — |
 | 14. Fit the connector hood and cut back the outer jacket | 4 | overview 1, wide 1, detail 1, result 1 | 62–227 | — |
-| 15. Prepare and crimp the motor leads | 17 | detail 2, macro 9, tool 6 | 40–120 | — |
-| 16. Wire the impeller connector insert | 9 | overview 1, wide 1, macro 5, tool 1, result 1 | 40–120 | — |
+| 15. Prepare the motor leads and insert them into the insert | 20 | overview 1, detail 2, macro 15, wide 1, result 1 | 40–120 | — |
+| 16. Lock the connector insert terminals | 8 | overview 1, macro 5, tool 1, result 1 | 40–120 | — |
 | 17. Fit the connector hood over the insert | 7 | overview 1, wide 1, detail 2, tool 1, macro 1, result 1 | 36–176 | — |
 | 18. Install the impeller guard | 9 | overview 1, wide 1, detail 2, tool 4, result 1 | 120–435 | — |
 | 19. Assemble the inlet bellmouth on its mounting plate | 18 | overview 1, wide 2, detail 8, tool 6, result 1 | 62–297 | — |
-| 20. Install the bellmouth plate assembly | 4 | overview 1, wide 1, detail 1, result 1 | 273–545 | — |
-| 21. Fasten the bellmouth mounting plate | 10 | overview 1, detail 8, result 1 | 62–294 | — |
+| 20. Turn the unit over and install the bellmouth plate assembly | 5 | overview 1, wide 2, detail 1, result 1 | 273–600 | — |
+| 21. Fasten the bellmouth plate and turn the unit upright | 12 | overview 1, detail 8, wide 2, result 1 | 62–520 | — |
 | 22. Install Stage Filter 1 | 5 | overview 1, detail 2, wide 1, result 1 | 95–480 | — |
 | 23. Install Stage Filter 2 | 5 | overview 1, detail 2, wide 1, result 1 | 95–480 | t=5.96: Filter Frame Half (1) |
 | 24. Install the access door clip nuts | 4 | overview 1, detail 2, result 1 | 62–153 | — |
-| 25. Apply the door gasket tape and silicone | 5 | overview 1, wide 2, tool 1, result 1 | 218–276 | — |
+| 25. Apply the black silicone to the door gasket | 4 | overview 1, wide 1, tool 1, result 1 | 230–276 | — |
 | 26. Install and fasten the filter cover | 16 | overview 1, wide 1, detail 9, tool 4, result 1 | 62–387 | — |
 | 27. Apply the front panel decals | 4 | overview 1, detail 3 | 198–213 | — |
 | 28. Rivet the data tag and apply the back-panel labels | 5 | overview 1, wide 1, tool 2, result 1 | 95–120 | — |
@@ -215,28 +215,29 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 - **Step 13 – Fasten the motor mounting bracket:** The drill reaches the bolt next to the front wall only with a socket extension (about 6 in): not in the supplied tools — a generic bar is shown (labelled)
 - **Step 14 – Fit the connector hood and cut back the outer jacket:** Connector hood: ILME TMAV 06 L25 hood with M20 cable gland (supplied TMAV-06-L25_M20-Gland_Assembly.stp, three parts), long side along the back panel as in the CableDisposition / StickerPlug photographs
 - **Step 14 – Fit the connector hood and cut back the outer jacket:** Outer jacket cut back 1.5 in (engineering v2.4); jacket cutting tool not supplied — the cut is shown without a tool
-- **Step 15 – Prepare and crimp the motor leads:** Work instruction: "cut ends off all wires except ground wire and restrip ends of cut wires" — the length of the factory ends is not specified (5 mm shown); cutting and stripping with a GENERIC cutter / stripper (not supplied, engineering v2.4). Stripped length 0.50 in is the MINIMUM given by engineering
-- **Step 15 – Prepare and crimp the motor leads:** Pair conductors twisted before they go into one splice (twin entry) — electrically appropriate for a crimp splice; the work instruction does not give the twist (engineering request) — confirm with the splice manufacturer's instructions
-- **Step 15 – Prepare and crimp the motor leads:** Ferrule type and size are not specified: a generic 0.34 mm² (22 AWG) insulated ferrule as long as the 0.50 in strip is shown — blue plastic collar on the wire-entry half, bare metal sleeve after it (engineering v2.5 example photograph; the brief also mentions green, the example shows the bare sleeve); crimper die nest chosen by size
-- **Step 15 – Prepare and crimp the motor leads:** v2.5 (engineering): the GND lead keeps its insulation until it is stripped with the cutter / stripper (its factory end is not cut off, per the work instruction)
-- **Step 15 – Prepare and crimp the motor leads:** Splice type and size are not specified (engineering: paired leads joined by splice): a generic uninsulated crimp splice for 2 × 22 AWG (12.7 mm, Ø2.4 mm) over the twisted pair is shown, crimped with the same pliers — confirm the splice part
-- **Step 16 – Wire the impeller connector insert:** CSHM 06 insert (supplied Electrical_Connector_cshm_06.step): terminal numbering from the photographs on the supplied wiring drawing — contacts 1-2-3 in one row, 4-5-6 in the other, 1 and 4 at the PE end (the model itself carries no markings) — confirm
-- **Step 16 – Wire the impeller connector insert:** SQUICH actuator buttons: supplied lifted (open), pressed down by hand to close each terminal after the conductor is in (ILME instructions); the lift height is not in the model (2.5 mm shown); terminal 4 (not used) is closed empty
-- **Step 16 – Wire the impeller connector insert:** Wiring per the 230/3/60 diagram of the supplied drawing (supply variant confirmed by engineering): Black+Grey → 1, Red+Blue → 2, Orange+Brown → 3 (spliced pairs), 4 not used, White → 5, White → 6, GND → PE (screw clamp; tightening torque not specified)
+- **Step 15 – Prepare the motor leads and insert them into the insert:** Work instruction: "cut ends off all wires except ground wire and restrip ends of cut wires" — the length of the factory ends is not specified (5 mm shown); cutting and stripping with a GENERIC cutter / stripper (not supplied, engineering v2.4). v3.0 (engineering): stripped length 1/4 in (half of the 0.50 in shown before) — confirm against the insert manufacturer's strip length
+- **Step 15 – Prepare the motor leads and insert them into the insert:** v3.0 (engineering): no ferrules, no splices and no crimping — each twisted pair goes into its terminal as bare conductors; the pair twist is not in the work instruction (engineering request) — confirm the terminal's two-conductor capacity
+- **Step 15 – Prepare the motor leads and insert them into the insert:** v2.5 (engineering): the GND lead keeps its insulation until it is stripped with the cutter / stripper (its factory end is not cut off, per the work instruction)
+- **Step 15 – Prepare the motor leads and insert them into the insert:** CSHM 06 insert (supplied Electrical_Connector_cshm_06.step): terminal numbering from the photographs on the supplied wiring drawing — contacts 1-2-3 in one row, 4-5-6 in the other, 1 and 4 at the PE end (the model itself carries no markings) — confirm
+- **Step 15 – Prepare the motor leads and insert them into the insert:** Wiring per the 230/3/60 diagram of the supplied drawing (supply variant confirmed by engineering): Black+Grey → 1, Red+Blue → 2, Orange+Brown → 3 (twisted pairs), 4 not used, White → 5, White → 6, GND → PE (screw clamp)
+- **Step 16 – Lock the connector insert terminals:** SQUICH actuator buttons: supplied lifted (open), pressed down by hand to close each terminal after the conductor is in (ILME instructions; v3.0: all conductors in first in step 15, then locked here); the lift height is not in the model (2.5 mm shown); terminal 4 (not used) is closed empty
+- **Step 16 – Lock the connector insert terminals:** PE clamp screw: tightening torque not specified
 - **Step 17 – Fit the connector hood over the insert:** Insert fixing screws: the insert's four screws (43.1 × 27.0 mm in the supplied model) on the hood's four bosses (44 × 27 mm, size "44.27") — 0.45 mm off each boss axis in the supplied models; tightening torque and gland torque not specified
 - **Step 17 – Fit the connector hood over the insert:** Connector labels (StickerPlug1 / StickerPlug2 photographs): the WARNING label sits on the supply-side connector half and the 230/3/60 label runs across both halves; only the hood is in the CAD, so both are applied to its broad faces (engineering v2.4) — the 230/3/60 label scaled down evenly to fit the hood
 - **Step 18 – Install the impeller guard:** Impeller guard screws (engineering v2.6; called sheet metal screws since v2.9): four screws, same model as the bellmouth screws (CAD Self-Tapping Pan Head Screw), added to the CAD at the guard's four corner holes (Ø4.76 mm), head on the guard, into the Filter Base corner tabs below (Ø3.45 mm pilot holes, coaxial in the CAD); thread form and tightening torque not specified
 - **Step 18 – Install the impeller guard:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
 - **Step 19 – Assemble the inlet bellmouth on its mounting plate:** Six sheet metal screws (v2.9 terminology), no nuts (engineering v2.4/v2.5; "blunt machine screws" in the work instruction): the CAD's six hex flange bolts and nuts are removed from the model and the same screw model as the bellmouth plate screws (step 21, CAD Self-Tapping Pan Head Screw) is placed at each bolt position, head on the flange's bearing face (CAD discrepancy: the holes were drawn for 1/4 in bolts); what the screws thread into (tapped plate or bellmouth flange) is not modelled — confirm the screw part
 - **Step 19 – Assemble the inlet bellmouth on its mounting plate:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
-- **Step 21 – Fasten the bellmouth mounting plate:** No supplied tool can reach these screws: the drill body clashes with the filter element track or the walls at all 8 positions (collision-checked) — a stubby or right-angle screwdriver is required (not supplied); the screws are shown turning in without a tool
-- **Step 21 – Fasten the bellmouth mounting plate:** Insertion path of Self-Tapping Pan Head Screw (10), Self-Tapping Pan Head Screw (6) passes through the support-track flange in the CAD (no access hole modelled) — confirm
-- **Step 21 – Fasten the bellmouth mounting plate:** Self-Tapping Pan Head Screw (10), Self-Tapping Pan Head Screw (6) touch only the support track in the CAD, not the plate — confirm hole positions
+- **Step 20 – Turn the unit over and install the bellmouth plate assembly:** v3.0 (engineering): the unit is turned over 180° about its front-back axis before the plate assembly goes in (lifted 77 mm so its corners clear the floor while it turns — lift height and handling method not specified); the motor cable and connector are shown turning rigidly with the unit (cable slack not simulated)
+- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** 8 of 8 plate screws cannot be reached by the supplied screwdriver from the base opening (working pose or approach collides with the filter element track, spring nut angle or base flange, checked) — shown turning in by hand with the orange rotation arrow; a stubby or right-angle screwdriver is required (not supplied)
+- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** Insertion path of Self-Tapping Pan Head Screw (10), Self-Tapping Pan Head Screw (6) passes through the support-track flange in the CAD (no access hole modelled) — confirm
+- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** Self-Tapping Pan Head Screw (10), Self-Tapping Pan Head Screw (6) touch only the support track in the CAD, not the plate — confirm hole positions
+- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** v3.0 (engineering): the unit is turned upright again at the end of this step (Stage Filter 1 slides in with the unit upright)
 - **Step 22 – Install Stage Filter 1:** Filter labels: artwork extracted from the PaperStickersLayers photograph as instructed by engineering (perspective-rectified, print kept, paper cleaned — pipeline/unit/extract_stickers.py); size 102 × 34 mm and the centred position measured from that photograph (±3 mm) — no drawing values supplied
 - **Step 24 – Install the access door clip nuts:** Clip Nut (12) / (5) overlap Clip Nut (6) / (7) of the main body at the same holes (duplicate in the CAD) — both are shown
 - **Step 24 – Install the access door clip nuts:** Clip Nut and Clip Nut (1) (lower door flange) are installed with the main body (engineering v2.3): shown from step 1, not animated
-- **Step 25 – Apply the door gasket tape and silicone:** Rubber gasket tape .187 in x 1 in (4.76 x 25.4 mm) per the work instruction (Mistfit 550 230_460.xlsx), applied long sides first, then short sides butted against them; the CAD door gap is 7.2 mm (thicker than the tape) and the short sides leave only 16 mm of door beside the opening, so the tape overlaps the opening outline there — confirm the tape position
-- **Step 25 – Apply the door gasket tape and silicone:** Silicone after the tape (engineering): black bead along the tape's inner edge and over the corner joints; silicone product and bead size not specified (Ø3.0 mm shown); piercing the tape at the bolt holes is in the text only (no tool supplied)
+- **Step 25 – Apply the black silicone to the door gasket:** v3.0 (engineering): the door gasket tape is part of the supplied filter cover (already applied) — shown on the cover from the start of this step, never laid; rubber gasket tape .187 in x 1 in (4.76 x 25.4 mm) per the work instruction (Mistfit 550 230_460.xlsx), long sides with the short sides butted against them; the CAD door gap is 7.2 mm (thicker than the tape) and the short sides leave only 16 mm of door beside the opening, so the tape overlaps the opening outline there — confirm the tape position
+- **Step 25 – Apply the black silicone to the door gasket:** Silicone on the pre-applied tape (engineering): black bead along the tape's inner edge and over the corner joints; silicone product and bead size not specified (Ø3.0 mm shown)
 - **Step 26 – Install and fasten the filter cover:** Each Bonded Sealed Washer sits under its bolt head in the CAD, so it is fitted on the bolt first; its Ø5.56 mm bore (smaller than the Ø6.35 mm bolt) is the bonded rubber sealing lip
 - **Step 27 – Apply the front panel decals:** Decal positions are measured on the supplied photograph (perspective-rectified, ~0.6 px/mm, ±2 mm ≈ ±0.08 in): the inch dimensions shown are those measurements, not drawing values — supply the decal drawing to confirm
 - **Step 28 – Rivet the data tag and apply the back-panel labels:** Data tag, motor information sticker, WARNING and CAUTION stickers: artwork extracted from the NewStickers1 photograph (extract_labels.py --v24, sharper than v2.3; the unit-specific serial number is left blank); sizes and positions measured on the BackSticker photographs with the back panel rivets as references (±1.5 mm) — supply the label drawings to confirm

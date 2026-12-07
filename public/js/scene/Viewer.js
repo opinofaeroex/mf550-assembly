@@ -173,10 +173,10 @@ export class Viewer {
    * The projection is shifted with a view offset so the model is centred, and
    * framed, in the part of the viewport that is not covered by the step card.
    */
-  setInsets({ left = 0, top = 0 } = {}) {
-    left = Math.round(left); top = Math.round(top);
-    if (this.insets && this.insets.left === left && this.insets.top === top) return;
-    this.insets = { left, top };
+  setInsets({ left = 0, top = 0, right = 0 } = {}) {
+    left = Math.round(left); top = Math.round(top); right = Math.round(right);
+    if (this.insets && this.insets.left === left && this.insets.top === top && (this.insets.right || 0) === right) return;
+    this.insets = { left, top, right };       // v3.0: right = the hardware panel beside the view tools
     this.resize();
   }
 
@@ -189,10 +189,12 @@ export class Viewer {
     const pr = this.pixelRatio();
     if (this.renderer.getPixelRatio() !== pr) this.renderer.setPixelRatio(pr);
     this.renderer.setSize(w, h, false);
-    const { left, top } = this.insets || { left: 0, top: 0 };
-    if (left > 0 || top > 0) {
-      this.camera.aspect = (w + left) / (h + top);
-      this.camera.setViewOffset(w + left, h + top, 0, 0, w, h);
+    const { left, top, right = 0 } = this.insets || { left: 0, top: 0 };
+    if (left > 0 || top > 0 || right > 0) {
+      // the view centre moves to the middle of the free area between the step card (left) and the hardware panel (right)
+      const W = w + Math.abs(left - right), X = Math.max(0, right - left);
+      this.camera.aspect = W / (h + top);
+      this.camera.setViewOffset(W, h + top, X, 0, w, h);
     } else {
       this.camera.clearViewOffset();
       this.camera.aspect = w / h;
@@ -250,10 +252,10 @@ export class Viewer {
   fitDistance(radius, padding = 1.15) {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
-    const { left, top } = this.insets || { left: 0, top: 0 };
+    const { left, top, right = 0 } = this.insets || { left: 0, top: 0 };
     const fullH = h + top;
     const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
-    const avail = Math.max(80, Math.min(w - left, h - top));
+    const avail = Math.max(80, Math.min(w - left - right, h - top));
     return (radius / Math.sin(Math.atan(tanV * avail / fullH))) * padding;
   }
 
@@ -289,6 +291,7 @@ export class Viewer {
 
   #tick(time, frame) {
     const xr = this.renderer.xr.isPresenting;
+    if (this.suspended && !xr) return;          // v3.0: the work area is open (its own renderer); the step clock waits too
     const cap = this.perf.maxFps;
     if (cap && !xr && time - this.#lastTick < 1000 / cap - 4) return;   // frame-rate cap (−4 ms jitter margin)
     this.#lastTick = time;

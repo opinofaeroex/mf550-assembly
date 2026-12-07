@@ -19,8 +19,8 @@
   "loudnessLUFS": -17.0
  },
  "count": 114,
- "totalBytes": 6738989,
- "totalSeconds": 1109.3,
+ "totalBytes": 6779741,
+ "totalSeconds": 1116.1,
  "entries": {
   "overview": {
    "pos": -2,
@@ -750,19 +750,19 @@
   },
   "unit-step-15": {
    "pos": 14,
-   "file": "en-US-heart/unit-step-15-prepare-and-crimp-the-motor-leads.mp3",
-   "text": "Step 15. With the cutter and stripper, cut the factory end off each lead except ground, then strip half an inch of insulation from every lead, ground included. Twist each winding pair: black with grey, red with blue, orange with brown. Then crimp an insulated ferrule on the ground lead, on each white lead and on each twisted pair, with the crimping pliers.",
-   "duration": 23.93,
-   "bytes": 144380,
-   "hash": "cd586474a0439d6f3beb"
+   "file": "en-US-heart/unit-step-15-prepare-the-motor-leads-and-insert-them-into-the-insert.mp3",
+   "text": "Step 15. With the cutter and stripper, cut the factory end off each lead except ground, then strip a quarter of an inch of insulation from every lead, ground included. Twist each winding pair: black with grey, red with blue, orange with brown. Do not crimp. Hold the insert below the cable end, wire side up, with the orange buttons up, and push each bare conductor fully into its terminal hole. Black and grey go into one, red and blue into two, orange and brown into three, the white leads into five and six, and the ground lead into the P E clamp.",
+   "duration": 37.48,
+   "bytes": 225596,
+   "hash": "b482f5a4491575553663"
   },
   "unit-step-16": {
    "pos": 15,
-   "file": "en-US-heart/unit-step-16-wire-the-impeller-connector-insert.mp3",
-   "text": "Step 16. Hold the insert below the cable end, wire side up. Work terminal by terminal: push the conductor fully in, then press that terminal's orange button down to lock it. Black and grey go to one, red and blue to two, orange and brown to three. Press button four down, that terminal is unused. The white leads go to five and six. Clamp the ground lead under the P E screw with the screwdriver, and tug each lead to check it holds.",
-   "duration": 29.29,
-   "bytes": 176492,
-   "hash": "61628bb5d82060ded3f0"
+   "file": "en-US-heart/unit-step-16-lock-the-connector-insert-terminals.mp3",
+   "text": "Step 16. Now lock the terminals one by one. Press each orange button down: one, two and three, then button four, that terminal is unused, then five and six. Tighten the P E clamp screw on the ground lead with the screwdriver, and tug each lead to check it holds.",
+   "duration": 17.42,
+   "bytes": 105212,
+   "hash": "9693b8e6b50aa33ce08f"
   },
   "unit-step-17": {
    "pos": 16,
@@ -802,19 +802,19 @@
   },
   "unit-step-20": {
    "pos": 19,
-   "file": "en-US-heart/unit-step-20-install-the-bellmouth-plate-assembly.mp3",
-   "text": "Step 20. Lift the plate assembly straight up off the worktable, then turn it bellmouth up, pass it in through the front filter opening, and raise it under the bellmouth support track, with the bellmouth into the impeller inlet.",
-   "duration": 14.33,
-   "bytes": 86636,
-   "hash": "c1b7059746c105d8ae40"
+   "file": "en-US-heart/unit-step-20-turn-the-unit-over-and-install-the-bellmouth-plate-assembly.mp3",
+   "text": "Step 20. Lift the unit, turn it over so the base faces up, and set it down. Then lift the plate assembly straight up off the worktable, pass it in through the front filter opening, and lower it onto the bellmouth support track, with the bellmouth into the impeller inlet.",
+   "duration": 17.42,
+   "bytes": 105212,
+   "hash": "a7656d110ccd08e91f68"
   },
   "unit-step-21": {
    "pos": 20,
-   "file": "en-US-heart/unit-step-21-fasten-the-bellmouth-mounting-plate.mp3",
-   "text": "Step 21. Fasten the plate to the support track with the eight self tapping sheet metal screws, driven from below.",
-   "duration": 7.63,
-   "bytes": 46460,
-   "hash": "1b59a5a879a403655d4a"
+   "file": "en-US-heart/unit-step-21-fasten-the-bellmouth-plate-and-turn-the-unit-upright.mp3",
+   "text": "Step 21. With the unit still upside down, fasten the plate to the support track from the top with the eight self tapping sheet metal screws. Then lift the unit, turn it back upright, and set it down.",
+   "duration": 12.94,
+   "bytes": 78428,
+   "hash": "ad951e1fd929974fe2a2"
   },
   "unit-step-22": {
    "pos": 21,
@@ -842,11 +842,11 @@
   },
   "unit-step-25": {
    "pos": 24,
-   "file": "en-US-heart/unit-step-25-apply-the-door-gasket-tape-and-silicone.mp3",
-   "text": "Step 25. Lay the filter cover face down. Apply the one inch rubber gasket tape around the filter opening, long sides first, then the short sides butted against them, and pierce it at the four bolt holes. Then run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corners.",
-   "duration": 20.9,
-   "bytes": 126092,
-   "hash": "344c40feaaa7660a807b"
+   "file": "en-US-heart/unit-step-25-apply-the-black-silicone-to-the-door-gasket.mp3",
+   "text": "Step 25. Lay the filter cover face down. The one inch gasket tape is already applied around the filter opening, so do not apply tape. With the caulking gun, run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corners.",
+   "duration": 17.59,
+   "bytes": 106364,
+   "hash": "fe6c637c85ac7d207621"
   },
   "unit-step-26": {
    "pos": 25,

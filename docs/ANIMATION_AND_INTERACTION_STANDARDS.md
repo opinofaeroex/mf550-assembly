@@ -294,6 +294,9 @@ Every segment of the resulting track is collision-checked (§ 4).
 | *v2.6* **Inspection orbit** (`inspect(start, faces, end)`, fx `inspect`) | A visual check of a whole part: the camera glides face to face (`glide` shots, 90° each) and stops while the voice says what to check there; the face's bends (`unitlib.bend_lines`: bend lines found in the CAD mesh) are drawn as orange tubes and its rivets get rings plus the part highlight (`camera.inspect`); the part itself keeps its normal look. |
 | *v2.6* **Fasteners started together** (`fastener(..., shot=False)` + one `_shot`) | Several fasteners far apart (corners of the impeller guard) are started by hand in one view of the whole part instead of one close-up each (no corner-to-corner camera jumps); the drill then visits each one with its own tool shots. |
 | *v2.5* **Workshop storage** (`storage(...)`, fx `storage`) | Presentation surroundings under a static stage root (never moved, never part of the product) and stored copies of the finished unit (one `InstancedMesh` per material, interior parts and small fasteners left out, fewer copies on the Raspberry Pi profiles); the unit itself is carried by a rigid offset of the whole model (parts, effects, tools) that every position change resets. |
+| *v3.0* **Whole unit turned over** (`turn_unit(axis, deg, lift, pivot, props)`, fx `carrier`) | The unit is lifted clear of the floor, turned and set down as one rigid body — every part, effect and tool follows (`UnitRig.#setCarrierMatrix`: C · B on each child of the model root except the static stage). Corners of every installed part are checked against the floor and the static props through the motion. Shots during the turn are given in the stage frame (`stage_shot`); all other shots are computed in the CAD frame as usual and moved into the stage frame at build time (`to_json`). Parts that must stay put while the unit turns (the plate assembly on the worktable) keep stage-frame keys up to `stageUntil` (`hold_in_stage`); props that must not turn are `prop(..., static=True)` (under the stage root). A step that turns the unit over and back (steps 20–21) keeps the turning sense; the step after it starts upright. |
+| *v3.0* **Pre-applied material** (`gasket(..., preapplied=True)`) | A strip that comes on the part as supplied (door gasket tape on the filter cover) is shown from the start of the step, never laid, and needs no shot or time. |
+| *v3.0* **Timed x-ray start** (`camera.xrayFrom`) | The x-ray view begins at a time (the unit is first seen whole while it turns over); together with `xrayUntil` it gives an x-ray window. |
 | *v2.4* **Bead outside a neighbour** (`bead_path(away=…, rel=(part,))`) | The nozzle leans away from a point (`CAULKING.lean_away`) and the dispenser is checked *relative to* a part that moves with the bead (`rel`) — e.g. the door silicone outside the Door Frame. Corner rounding small enough (`corner=2`) to keep the bead clear of a square corner. |
 
 **Rule D3 — Indicators instead of unrealistic tool motion.** When moving the tool would misrepresent the
@@ -437,6 +440,18 @@ The production timing of a run is not paused (animation-only pause).
 action, hardware labels and report (*sheet metal screw* for the guard, bellmouth and plate screws). Thread sizes are
 written as on the drawing (*#8-32 UNC*, *1/4 in NPT*) and spoken in words (*number 8-32 UNC*, *quarter inch NPT*);
 `Step.tap(..., thread=...)` puts the thread in the tap tool label. Change text only — never geometry — for terminology.
+
+**Rule F9 — Hardware and purchasing data (v3.0).** Every hardware item has one record in `assets/unit/hardware.json`
+(`pipeline/unit/build_hardware.py`): name, category, identification, picture, CAD node ids, quantity per unit, related steps
+and purchasing data copied from the authoritative list (`pipeline/unit/data/hardware-purchasing.csv`). The hardware panel
+(`ui/HardwareTray.js`), the step card's *Hardware & purchasing*, the BOM data sheet and the work area read that record —
+never a copy in a step script. Missing purchasing data is shown as **Not provided**; never guess a supplier, a vendor
+P/N or a quantity, and never present a representative picture as the real part (it is labelled). The panel depends on
+the navigation position only (never on the step clock), so loops, pause, the camera and 3D interaction leave it as it is.
+
+**Rule F10 — Preparation is not a step (v3.0).** Work done before the numbered steps (the clip-nut preparation, the
+work-area tour) lives in *Before you start* and the WORK AREA view: it never renumbers the steps, installs nothing and
+never changes the step data or the 45-minute plan.
 
 **Rule F8 — Planned time, not elapsed time (v2.9).** The operator view (step card, AR panel) shows the step's planned
 time and its window in the 45:00 cycle plan (`assets/unit/step-targets.json`, `planWindows()` in `analytics.js`), never
@@ -623,6 +638,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 
 | Version | Change |
 |---|---|
+| 3.0 | Hardware and purchasing data (F9: one record per item, `hardware.json`, "Not provided", hardware panel + step card + BOM + work area); preparation outside the numbered steps (F10: clip-nut preparation, WORK AREA); whole unit turned over with a rigid carrier, stage-frame keys, static props and stage shots (steps 20–21); pre-applied gasket tape (step 25); timed x-ray start; step 15 bare conductors (1/4 in, no crimping) inserted in step 15, locked in step 16. Tests: section [17] (`ONLY=v30`). |
 | 2.9 | Exact pause / resume (`App.togglePlayback`, `Sequencer.pause`, camera `dt = 0`) for button, Space, ✋ palm-up gesture (3D palm normal + tracker hand label, 0.6 s hold) and AR; collapsible step card (voice controls stay); terminology / thread rules F7 (`Step.tap(thread=)`); planned time in the operator view (F8); unit AR: WebXR panel with instruction, specs, planned time, Replay, Pause; AR Quick Look per position baked from the UnitRig tracks (`js/ar/UnitQuickLook.js`: every moving object sampled at 10 Hz, visibility as scale, parts end at the CAD pose — checked). |
 | 2.1 (`cc98332`) | Reference implementation: per-operation camera shots, collision-free clips and tool paths, vertical-first motions, Phase 3 dependency order, pre-installed rivets, drill rotation arrow, rivet-gun materials, exploded views ×2, no yellow warnings. |
 | Standards (after 2.1, app version unchanged) | This document; shared parameters moved to `standards.py` / `standards.js` (no visible change, verified); `tools/unit-review.cjs` (contact sheet + scene fingerprints); `CLAUDE.md`. |

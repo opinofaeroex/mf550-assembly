@@ -46,6 +46,15 @@ export class Details {
       ['Material', row.material ? `<dd>${esc(row.material)}</dd>` : MISSING],
     ];
     if (row.revision) rows.push(['Revision', `<dd class="mono">${esc(row.revision)}</dd>`]);
+    // v3.0: purchasing data of the hardware item this part belongs to (assets/unit/hardware.json — the same record as the
+    // hardware panel and the step card); "Not provided" when the purchasing list has none
+    const hw = this.hardwareOf ? this.hardwareOf(inst ? inst.id : first.id) : null;
+    if (hw) {
+      const p = hw.purchasing;
+      rows.push(['Hardware item', `<dd>${esc(hw.name)} · ${hw.quantityPerUnit} per unit · steps ${hw.relatedSteps.join(', ') || '—'}</dd>`]);
+      rows.push(['Supplier', p ? `<dd>${esc(p.supplier)}${p.supplierNumber != null ? ` <span class="muted">#${esc(p.supplierNumber)}</span>` : ''}</dd>` : '<dd class="missing">Not provided</dd>']);
+      rows.push(['Vendor P/N', p ? `<dd class="mono">${esc(p.vendorPartNumber)}${p.erpStock ? ` <span class="muted">· ERP ${esc(p.erpStock)}</span>` : ''}</dd>` : '<dd class="missing">Not provided</dd>']);
+    }
     if (flag) rows.push(['Geometry note', `<dd>${esc(flag)}</dd>`]);
     this.els.grid.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt>${v}`).join('');
     this.els.goto.disabled = row.steps.length === 0;

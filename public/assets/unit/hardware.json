@@ -1,0 +1,2618 @@
+{
+ "version": 1,
+ "generated": "pipeline/unit/build_hardware.py",
+ "source": {
+  "purchasing": "pipeline/unit/data/hardware-purchasing.csv — 'Supplier match' of Mist-Fit-550_Hardware-by-Step_with-Suppliers.xlsx (ERP__Suppliers.xlsx, Aeroex, 2026-12-07); authoritative — missing entries are shown as 'Not provided'",
+  "quantities": "CAD node counts and the authored 40-step sequence (assets/unit/assembly.json)"
+ },
+ "items": [
+  {
+   "id": "clip-nut",
+   "name": "Clip nut (1/4-20 U-type)",
+   "category": "Fastener",
+   "purchasingKey": "Clip Nut",
+   "spec": "hole Ø5.16 mm (1/4-20 tap size) · 12.3 × 24.2 × 14.5 mm · pressed onto the panel edge",
+   "nodes": [
+    "n96",
+    "n97",
+    "n144",
+    "n145",
+    "n146",
+    "n147",
+    "n168",
+    "n169",
+    "n170",
+    "n171",
+    "n172",
+    "n173",
+    "n174",
+    "n175"
+   ],
+   "image": "assets/unit/hardware/clip-nut.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 14,
+   "relatedSteps": [
+    2,
+    11,
+    24
+   ],
+   "stepQty": {
+    "2": 8,
+    "11": 4,
+    "24": 2
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55518704",
+    "erpStock": "CS-694",
+    "erpDescription": "EXTRUDED PANEL NUT BARE 1/4-20 (FOR PREFILTRATION KITS AND UNIT ASSEMBLY MFG AND BAYVIEW)",
+    "uom": "PIECE",
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "1/4-20 extruded panel (U-type clip) nut; ERP note \"for prefiltration kits and unit assembly\". Thread matches the 1/4-20 hex flange bolts it receives (CAD hole Ø5.16 mm)."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "clip",
+    "nodes": [
+     "n96"
+    ]
+   }
+  },
+  {
+   "id": "npta12-body",
+   "name": "L-connector body with seal (NPTA12)",
+   "category": "Cable entry",
+   "purchasingKey": "L-connector body with seal (NPTA12)",
+   "spec": "thread OD Ø21.2 mm (1/2 in NPT class) · 48.9 × 53.2 × 34.6 mm · pushed through the Ø21.4 mm cable entry hole",
+   "nodes": [
+    "n177"
+   ],
+   "image": "assets/unit/hardware/npta12-body.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    3
+   ],
+   "stepQty": {
+    "3": 1
+   },
+   "purchasing": {
+    "supplier": "AMAZON",
+    "supplierNumber": 2,
+    "vendorPartNumber": "B08FJFD62R",
+    "erpStock": "CS-1",
+    "erpDescription": "KABLE KONTROL NYLON CABLE GLANDS 1/2” RIGHT ANGLE (FOR MIST-FIT ASSEMBLY)",
+    "uom": "PACK",
+    "qtyPerUom": 20,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "1/2 in right-angle nylon cable gland; ERP note \"(FOR MIST-FIT ASSEMBLY)\". Body, O-ring, sealing nut and locknut come as one gland set — pack of 20 = 20 units."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n177"
+    ]
+   }
+  },
+  {
+   "id": "npta12-oring",
+   "name": "O-ring (NPTA12)",
+   "category": "Cable entry",
+   "purchasingKey": "O-ring (NPTA12)",
+   "spec": "OD Ø28.1 mm · 2.0 mm section",
+   "nodes": [
+    "n180"
+   ],
+   "image": "assets/unit/hardware/npta12-oring.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    3
+   ],
+   "stepQty": {
+    "3": 1
+   },
+   "purchasing": {
+    "supplier": "AMAZON",
+    "supplierNumber": 2,
+    "vendorPartNumber": "B08FJFD62R",
+    "erpStock": "CS-1",
+    "erpDescription": "KABLE KONTROL NYLON CABLE GLANDS 1/2” RIGHT ANGLE (FOR MIST-FIT ASSEMBLY)",
+    "uom": "PACK",
+    "qtyPerUom": 20,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Part of the right-angle cable gland set (CS-1) — no separate purchase."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "top",
+    "nodes": [
+     "n180"
+    ]
+   }
+  },
+  {
+   "id": "npta12-nut",
+   "name": "Sealing nut / cable gland (NPTA12)",
+   "category": "Cable entry",
+   "purchasingKey": "Sealing nut / cable gland (NPTA12)",
+   "spec": "cable bore Ø13.4 mm · 24.3 mm · hand-tight on the leads",
+   "nodes": [
+    "n178"
+   ],
+   "image": "assets/unit/hardware/npta12-nut.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    3
+   ],
+   "stepQty": {
+    "3": 1
+   },
+   "purchasing": {
+    "supplier": "AMAZON",
+    "supplierNumber": 2,
+    "vendorPartNumber": "B08FJFD62R",
+    "erpStock": "CS-1",
+    "erpDescription": "KABLE KONTROL NYLON CABLE GLANDS 1/2” RIGHT ANGLE (FOR MIST-FIT ASSEMBLY)",
+    "uom": "PACK",
+    "qtyPerUom": 20,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Part of the right-angle cable gland set (CS-1) — no separate purchase."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n178"
+    ]
+   }
+  },
+  {
+   "id": "npta12-locknut",
+   "name": "Locknut (NPTA12)",
+   "category": "Cable entry",
+   "purchasingKey": "Locknut (NPTA12)",
+   "spec": "to suit the L-connector thread · 6.0 mm thick · 27 mm A/F (1-1/16 in socket, ratchet)",
+   "nodes": [
+    "n179"
+   ],
+   "image": "assets/unit/hardware/npta12-locknut.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    4
+   ],
+   "stepQty": {
+    "4": 1
+   },
+   "purchasing": {
+    "supplier": "AMAZON",
+    "supplierNumber": 2,
+    "vendorPartNumber": "B08FJFD62R",
+    "erpStock": "CS-1",
+    "erpDescription": "KABLE KONTROL NYLON CABLE GLANDS 1/2” RIGHT ANGLE (FOR MIST-FIT ASSEMBLY)",
+    "uom": "PACK",
+    "qtyPerUom": 20,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Part of the right-angle cable gland set (CS-1) — no separate purchase. Check that the locknut is included in the set."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "top",
+    "nodes": [
+     "n179"
+    ]
+   }
+  },
+  {
+   "id": "sealant-ht200",
+   "name": "Sealant WEICON Flex 310 M HT 200",
+   "category": "Consumable",
+   "purchasingKey": "Sealant WEICON Flex 310 M HT 200",
+   "spec": "Grey MS-polymer sealant, silicone-free (named in step 3) · caulking dispenser",
+   "nodes": [],
+   "image": "assets/unit/hardware/sealant-ht200.png",
+   "imageKind": "representative",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    3
+   ],
+   "stepQty": {
+    "3": 1
+   },
+   "purchasing": {
+    "supplier": "WEICON",
+    "supplierNumber": 102,
+    "vendorPartNumber": "10031149",
+    "erpStock": "CS-1364",
+    "erpDescription": "Flex 310 M® HT 200 MS-Polymer 310 ml grey (GREY CAULKING)",
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "WEICON Flex 310 M HT 200 MS-polymer, grey, 310 ml — the product named in step 3. Replaces the inactive CS-690 (VALCARB), whose ERP note says use part # 10031149."
+   },
+   "workArea": "sealing",
+   "packedSeparately": false,
+   "render": {
+    "shape": "cartridge-grey"
+   }
+  },
+  {
+   "id": "motorized-impeller",
+   "name": "Motorized impeller",
+   "category": "Component",
+   "purchasingKey": "Motorized impeller (purchased fan unit)",
+   "spec": "Drive motor, impeller shroud, back plate and 8 blades (purchased unit) · motor sticker: TMK 250-2-34",
+   "nodes": [
+    "n201",
+    "n199",
+    "n200",
+    "n191",
+    "n192",
+    "n193",
+    "n194",
+    "n195",
+    "n196",
+    "n197",
+    "n198"
+   ],
+   "image": "assets/unit/hardware/motorized-impeller.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    5
+   ],
+   "stepQty": {
+    "5": 1
+   },
+   "purchasing": {
+    "supplier": "CFM",
+    "supplierNumber": 13,
+    "vendorPartNumber": "RO-TMK250-2-34",
+    "erpStock": "CS-122",
+    "erpDescription": "Motorized Impeller TMK250 230/460V",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Motorized impeller TMK250, 230/460 V. The motor information sticker (step 28) reads TMK 250-2-34, the vendor P/N."
+   },
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n201",
+     "n199",
+     "n200",
+     "n191",
+     "n192",
+     "n193",
+     "n194",
+     "n195",
+     "n196",
+     "n197",
+     "n198"
+    ]
+   }
+  },
+  {
+   "id": "motor-bracket",
+   "name": "Motor mounting bracket",
+   "category": "Component",
+   "purchasingKey": "Motor Mounting Bracket",
+   "spec": null,
+   "nodes": [
+    "n155"
+   ],
+   "image": "assets/unit/hardware/motor-bracket.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    6
+   ],
+   "stepQty": {
+    "6": 1
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n155"
+    ]
+   }
+  },
+  {
+   "id": "lock-washer",
+   "name": "External tooth lock washer (M6)",
+   "category": "Fastener",
+   "purchasingKey": "External Tooth Lock Washer",
+   "spec": "ID Ø6.60 mm · OD Ø12.70 mm, 1.27 mm",
+   "nodes": [
+    "n182",
+    "n183",
+    "n184",
+    "n185"
+   ],
+   "image": "assets/unit/hardware/lock-washer.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 4,
+   "relatedSteps": [
+    6
+   ],
+   "stepQty": {
+    "6": 4
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "FMSTE0800430",
+    "erpStock": "CS-304",
+    "erpDescription": "EXT TOOTH LOCK WASHER ZINC M6 (UNIT ASSMBLY)",
+    "uom": "PIECE",
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "M6 external-tooth lock washer, zinc; ERP note \"(UNIT ASSMBLY)\". CAD ID Ø6.60 mm."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "top",
+    "nodes": [
+     "n182"
+    ]
+   }
+  },
+  {
+   "id": "motor-bolt",
+   "name": "Motor mounting hex bolt (M6 × 12)",
+   "category": "Fastener",
+   "purchasingKey": "Motor Mounting Hex Bolt",
+   "spec": "Ø6.00 mm shank (M6 class) · 12 mm under head · hex head 9.86 mm A/F (10 mm socket)",
+   "nodes": [
+    "n186",
+    "n187",
+    "n188",
+    "n189"
+   ],
+   "image": "assets/unit/hardware/motor-bolt.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 4,
+   "relatedSteps": [
+    6,
+    7,
+    8
+   ],
+   "stepQty": {
+    "6": 4,
+    "7": 4,
+    "8": 4
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55507669",
+    "erpStock": "CS-705",
+    "erpDescription": "FULLY-THREADED HEX CAP SCREW CLASS 8.8 ZINC PLATED STEEL M6-1.00X12MM (UNIT ASSEMBLY MFG AND BAYVIEW)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "M6-1.00 × 12 mm hex cap screw, class 8.8 zinc; ERP note \"(UNIT ASSEMBLY ...)\". CAD Ø6.00 × 12 mm, 10 mm hex."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n186"
+    ]
+   }
+  },
+  {
+   "id": "label-rotation-arrow",
+   "name": "Rotation arrow sticker (yellow)",
+   "category": "Label / decal",
+   "purchasingKey": "Rotation arrow sticker (yellow)",
+   "spec": "26 × 77 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/rotation-arrow.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    9
+   ],
+   "stepQty": {
+    "9": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "Direction-Sticker",
+    "erpStock": "CS-263",
+    "erpDescription": "Yellow direction of rotation arrow sticker",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Yellow direction-of-rotation arrow sticker."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "cable-tie",
+   "name": "Cable tie, small (natural nylon)",
+   "category": "Consumable",
+   "purchasingKey": "Cable tie, small (natural nylon)",
+   "spec": "Small natural nylon tie — size not specified",
+   "nodes": [],
+   "image": "assets/unit/hardware/cable-tie.png",
+   "imageKind": "representative",
+   "quantityPerUnit": 3,
+   "relatedSteps": [
+    10,
+    32
+   ],
+   "stepQty": {
+    "10": 1,
+    "32": 2
+   },
+   "purchasing": {
+    "supplier": "AMAZON",
+    "supplierNumber": 2,
+    "vendorPartNumber": "B07HFRTPZP",
+    "erpStock": "CS-34",
+    "erpDescription": "NYLON CABLE TIES 4 INCH-WHITE (FOR VARIOUS PURPOSES)",
+    "uom": "PACK",
+    "qtyPerUom": 1000,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "4 in nylon cable ties, white / natural, pack of 1000. Tie size is not specified in the step data."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "shape": "cable-tie"
+   }
+  },
+  {
+   "id": "hex-flange-bolt",
+   "name": "Hex flange bolt (1/4-20 × 3/4)",
+   "category": "Fastener",
+   "purchasingKey": "Hex Flange Bolt",
+   "spec": "Ø6.35 mm (1/4 in) · 19.05 mm under flange (3/4 in) · hex 9.44 mm A/F (3/8 in socket), flange Ø13.97 mm",
+   "nodes": [
+    "n91",
+    "n92",
+    "n93",
+    "n94",
+    "n204",
+    "n205",
+    "n206",
+    "n207"
+   ],
+   "image": "assets/unit/hardware/hex-flange-bolt.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 8,
+   "relatedSteps": [
+    13,
+    26
+   ],
+   "stepQty": {
+    "13": 4,
+    "26": 4
+   },
+   "purchasing": {
+    "supplier": "TRY HARD",
+    "supplierNumber": 74,
+    "vendorPartNumber": "1420X34FLANGEBOLT",
+    "erpStock": "CS-640",
+    "erpDescription": "1/4-20 X 3/4 SERRATED FLANGE BOLTS ZINC (silver color only) (UNIT ASSEMBLY)",
+    "uom": "PIECE",
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "1/4-20 × 3/4 in serrated flange bolt, zinc; ERP note \"(UNIT ASSEMBLY)\". CAD Ø6.35 × 19.05 mm, 3/8 in hex. Grade not in the CAD."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n91"
+    ]
+   }
+  },
+  {
+   "id": "connector-hood",
+   "name": "Connector hood (TMAV 06)",
+   "category": "Electrical",
+   "purchasingKey": "Connector Hood",
+   "spec": null,
+   "nodes": [
+    "n226"
+   ],
+   "image": "assets/unit/hardware/connector-hood.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    14,
+    17
+   ],
+   "stepQty": {
+    "14": 1,
+    "17": 1
+   },
+   "purchasing": {
+    "supplier": "NEDCO",
+    "supplierNumber": 49,
+    "vendorPartNumber": "ITCTMAV06L25",
+    "erpStock": "CS-392",
+    "erpDescription": "TMAV-06L25 TOP ENTRY HOOD PLASTIC ( UNIT ASSEMBLY)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "TMAV-06L25 top-entry plastic hood; ERP note \"(UNIT ASSEMBLY)\". Same part as the supplied TMAV-06-L25_M20-Gland_Assembly model."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n226"
+    ]
+   }
+  },
+  {
+   "id": "m20-gland-body",
+   "name": "M20 cable gland body",
+   "category": "Electrical",
+   "purchasingKey": "M20 Cable Gland Body",
+   "spec": null,
+   "nodes": [
+    "n227"
+   ],
+   "image": "assets/unit/hardware/m20-gland-body.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    14,
+    17
+   ],
+   "stepQty": {
+    "14": 1,
+    "17": 1
+   },
+   "purchasing": {
+    "supplier": "NEDCO",
+    "supplierNumber": 49,
+    "vendorPartNumber": "EWDEATEMPWR11725",
+    "erpStock": "CS-840",
+    "erpDescription": "182.120S M20 GLAND 8-14MM (FOR UNIT ASSEMBLY)",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "M20 cable gland 182.120S, clamping range 8–14 mm; ERP note \"(FOR UNIT ASSEMBLY)\". Body and nut come together. The ERP also lists an M25(M)→M20(F) reducer for unit assembly (CS-465) that is not in the CAD — confirm whether the hood entry needs it, and the motor-cable OD for the clamping range."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n227"
+    ]
+   }
+  },
+  {
+   "id": "m20-gland-nut",
+   "name": "M20 cable gland nut",
+   "category": "Electrical",
+   "purchasingKey": "M20 Cable Gland Nut",
+   "spec": null,
+   "nodes": [
+    "n228"
+   ],
+   "image": "assets/unit/hardware/m20-gland-nut.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    14
+   ],
+   "stepQty": {
+    "14": 1
+   },
+   "purchasing": {
+    "supplier": "NEDCO",
+    "supplierNumber": 49,
+    "vendorPartNumber": "EWDEATEMPWR11725",
+    "erpStock": "CS-840",
+    "erpDescription": "182.120S M20 GLAND 8-14MM (FOR UNIT ASSEMBLY)",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Part of the M20 cable gland (CS-840) — no separate purchase."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n228"
+    ]
+   }
+  },
+  {
+   "id": "cshm-insert",
+   "name": "CSHM 06 connector insert",
+   "category": "Electrical",
+   "purchasingKey": "CSHM 06 Connector Insert",
+   "spec": "50 × 34 × 40 mm · push-release terminals (bare conductors, v3.0)",
+   "nodes": [
+    "n219",
+    "n220",
+    "n221",
+    "n222",
+    "n223",
+    "n224",
+    "n225"
+   ],
+   "image": "assets/unit/hardware/cshm-insert.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    15,
+    16
+   ],
+   "stepQty": {
+    "15": 1,
+    "16": 1
+   },
+   "purchasing": {
+    "supplier": "NEDCO",
+    "supplierNumber": 49,
+    "vendorPartNumber": "ITCCSHM06",
+    "erpStock": "CS-393",
+    "erpDescription": "CHSM-06 MALE 16A 500V 6 POLE INSERT (UNIT ASSEMBLY)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "CSHM-06 male insert, 16 A 500 V, 6 poles; ERP note \"(UNIT ASSEMBLY)\". Same as the supplied cshm_06 model; the insert screws and actuator buttons come with it."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "insert",
+    "nodes": [
+     "n219",
+     "n220",
+     "n221",
+     "n222",
+     "n223",
+     "n224",
+     "n225"
+    ]
+   }
+  },
+  {
+   "id": "label-plug-warning",
+   "name": "WARNING label — high voltage, do not disconnect the plug",
+   "category": "Label / decal",
+   "purchasingKey": "WARNING label (high voltage: do not disconnect the plug while the machine is on)",
+   "spec": "42.8 × 23.0 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/plug-warning.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    17
+   ],
+   "stepQty": {
+    "17": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "WARNING-HIGH-VOLTAGE",
+    "erpStock": "CS-922",
+    "erpDescription": "WARNING HIGH VOLTAGE DO NOT DISCONNECT PLUG WHILE MACHINE IS ON",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Same text: \"WARNING HIGH VOLTAGE DO NOT DISCONNECT PLUG WHILE MACHINE IS ON\"."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "label-230",
+   "name": "230/3/60 label",
+   "category": "Label / decal",
+   "purchasingKey": "230/3/60 label",
+   "spec": "62.0 × 19.8 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/plug-prewired.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    17
+   ],
+   "stepQty": {
+    "17": 1
+   },
+   "purchasing": null,
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "impeller-guard",
+   "name": "Impeller guard",
+   "category": "Component",
+   "purchasingKey": "Impeller Guard",
+   "spec": null,
+   "nodes": [
+    "n166"
+   ],
+   "image": "assets/unit/hardware/impeller-guard.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    18
+   ],
+   "stepQty": {
+    "18": 1
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n166"
+    ]
+   }
+  },
+  {
+   "id": "guard-screw",
+   "name": "Sheet metal screw — impeller guard (#8 × 3/8)",
+   "category": "Fastener",
+   "purchasingKey": "Impeller Guard Sheet Metal Screw",
+   "spec": "Ø4.09 mm · 9.52 mm under head (3/8 in) · recessed head (drive type not modelled)",
+   "nodes": [
+    "n238",
+    "n239",
+    "n240",
+    "n241"
+   ],
+   "image": "assets/unit/hardware/guard-screw.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 4,
+   "relatedSteps": [
+    18
+   ],
+   "stepQty": {
+    "18": 4
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55516042",
+    "erpStock": "CS-698",
+    "erpDescription": "T/S \"B\" SERRATED PAN QUAD ZINC 8-18X3/8\" (STANDARD USE)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "#8 × 3/8 in Type B (blunt-point, thread-forming) pan head sheet-metal screw, zinc. CAD Ø4.09 × 9.52 mm into Ø3.45 mm pilot holes. No ERP screw is tagged for the impeller guard — confirm."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n238"
+    ]
+   }
+  },
+  {
+   "id": "bellmouth-plate",
+   "name": "Bellmouth mounting plate",
+   "category": "Component",
+   "purchasingKey": "Bellmouth Mounting Plate",
+   "spec": null,
+   "nodes": [
+    "n156"
+   ],
+   "image": "assets/unit/hardware/bellmouth-plate.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    19,
+    20
+   ],
+   "stepQty": {
+    "19": 1,
+    "20": 1
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n156"
+    ]
+   }
+  },
+  {
+   "id": "bellmouth",
+   "name": "Impeller inlet bellmouth",
+   "category": "Component",
+   "purchasingKey": "Impeller Inlet Bellmouth",
+   "spec": null,
+   "nodes": [
+    "n202"
+   ],
+   "image": "assets/unit/hardware/bellmouth.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    19,
+    20
+   ],
+   "stepQty": {
+    "19": 1,
+    "20": 1
+   },
+   "purchasing": {
+    "supplier": "CFM",
+    "supplierNumber": 13,
+    "vendorPartNumber": "ICP250-with-Custom-Holes",
+    "erpStock": "CS-126",
+    "erpDescription": "Inlet Cone TMK250",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Inlet cone for the TMK250 impeller, with custom holes (vendor P/N ICP250-with-Custom-Holes)."
+   },
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n202"
+    ]
+   }
+  },
+  {
+   "id": "bm-screw",
+   "name": "Sheet metal screw — bellmouth (#8 × 3/8)",
+   "category": "Fastener",
+   "purchasingKey": "Sheet Metal Screw",
+   "spec": "Ø4.09 mm · 9.52 mm under head (3/8 in) · recessed head (drive type not modelled)",
+   "nodes": [
+    "n232",
+    "n233",
+    "n234",
+    "n235",
+    "n236",
+    "n237"
+   ],
+   "image": "assets/unit/hardware/bm-screw.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 6,
+   "relatedSteps": [
+    19
+   ],
+   "stepQty": {
+    "19": 6
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55516042",
+    "erpStock": "CS-698",
+    "erpDescription": "T/S \"B\" SERRATED PAN QUAD ZINC 8-18X3/8\" (STANDARD USE)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "#8 × 3/8 in Type B (blunt-point) sheet-metal screw; the work instruction calls them \"blunt machine screws\". CAD Ø4.09 × 9.52 mm. Confirm the finish (zinc, or stainless as in the alternate)."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n232"
+    ]
+   }
+  },
+  {
+   "id": "plate-screw",
+   "name": "Self-tapping sheet metal screw — plate (#8 × 3/8)",
+   "category": "Fastener",
+   "purchasingKey": "Self-Tapping Sheet Metal Screw",
+   "spec": "Ø4.09 mm · 9.52 mm under head (3/8 in) · recessed head (drive type not modelled)",
+   "nodes": [
+    "n95",
+    "n148",
+    "n149",
+    "n150",
+    "n151",
+    "n152",
+    "n153",
+    "n154"
+   ],
+   "image": "assets/unit/hardware/plate-screw.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 8,
+   "relatedSteps": [
+    21
+   ],
+   "stepQty": {
+    "21": 8
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55516042",
+    "erpStock": "CS-698",
+    "erpDescription": "T/S \"B\" SERRATED PAN QUAD ZINC 8-18X3/8\" (STANDARD USE)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "#8 × 3/8 in self-tapping (Type B) pan head sheet-metal screw, as step 21 describes. CAD Ø4.09 × 9.52 mm."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n95"
+    ]
+   }
+  },
+  {
+   "id": "stage-filter-1",
+   "name": "Stage Filter 1 (mechanical filter module)",
+   "category": "Component",
+   "purchasingKey": "Stage Filter 1 (mechanical filter module)",
+   "spec": "Module 370.5 × 345.1 × 50.8 mm (CAD): 2 frame halves, 4 retaining bars, 3 perforated baffles, 12 blind rivets",
+   "nodes": [
+    "n30",
+    "n31",
+    "n32",
+    "n33",
+    "n34",
+    "n35",
+    "n36",
+    "n37",
+    "n38",
+    "n39",
+    "n40",
+    "n41",
+    "n42",
+    "n43",
+    "n44",
+    "n45",
+    "n46",
+    "n47",
+    "n48",
+    "n49",
+    "n50"
+   ],
+   "image": "assets/unit/hardware/stage-filter-1.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    22
+   ],
+   "stepQty": {
+    "22": 1
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n30",
+     "n31",
+     "n32",
+     "n33",
+     "n34",
+     "n35",
+     "n36",
+     "n37",
+     "n38",
+     "n39",
+     "n40",
+     "n41",
+     "n42",
+     "n43",
+     "n44",
+     "n45",
+     "n46",
+     "n47",
+     "n48",
+     "n49",
+     "n50"
+    ]
+   }
+  },
+  {
+   "id": "label-f001",
+   "name": "Filter label MF55-F001 (1st stage)",
+   "category": "Label / decal",
+   "purchasingKey": "Filter label MF55-F001 (1st stage)",
+   "spec": "102 × 34 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/sticker-mf55-f001.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    22
+   ],
+   "stepQty": {
+    "22": 1
+   },
+   "purchasing": null,
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "stage-filter-2",
+   "name": "Stage Filter 2 (mesh filter module)",
+   "category": "Component",
+   "purchasingKey": "Stage Filter 2 (mesh filter module)",
+   "spec": "Module 370.5 × 345.1 × 50.8 mm (CAD): 2 frame halves, 4 retaining bars, mesh media, 16 blind rivets",
+   "nodes": [
+    "n67",
+    "n68",
+    "n69",
+    "n70",
+    "n71",
+    "n72",
+    "n73",
+    "n74",
+    "n75",
+    "n76",
+    "n77",
+    "n78",
+    "n79",
+    "n80",
+    "n81",
+    "n82",
+    "n83",
+    "n84",
+    "n85",
+    "n86",
+    "n87",
+    "n88",
+    "n89"
+   ],
+   "image": "assets/unit/hardware/stage-filter-2.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    23
+   ],
+   "stepQty": {
+    "23": 1
+   },
+   "purchasing": {
+    "supplier": "CAMFIL CANADA",
+    "supplierNumber": 7,
+    "vendorPartNumber": "357240-3752",
+    "erpStock": "CS-93",
+    "erpDescription": "CWG HG-2X13.5X14.5-3EM EXACT DIMENSIONS: 13.5x14.5x1.75\" Demister (MF-550)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Camfil demister for the MF-550, 13.5 × 14.5 × 1.75 in; the CAD module is 13.59 × 14.59 × 2.0 in with mesh media. The ERP has one MF-550 demister — confirm it is the 2nd stage."
+   },
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n67",
+     "n68",
+     "n69",
+     "n70",
+     "n71",
+     "n72",
+     "n73",
+     "n74",
+     "n75",
+     "n76",
+     "n77",
+     "n78",
+     "n79",
+     "n80",
+     "n81",
+     "n82",
+     "n83",
+     "n84",
+     "n85",
+     "n86",
+     "n87",
+     "n88",
+     "n89"
+    ]
+   }
+  },
+  {
+   "id": "label-f002",
+   "name": "Filter label MF55-F002 (2nd stage)",
+   "category": "Label / decal",
+   "purchasingKey": "Filter label MF55-F002 (2nd stage)",
+   "spec": "102 × 34 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/sticker-mf55-f002.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    23
+   ],
+   "stepQty": {
+    "23": 1
+   },
+   "purchasing": null,
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "filter-cover",
+   "name": "Filter cover (access door on its frame)",
+   "category": "Component",
+   "purchasingKey": "Filter cover (access door riveted to the door frame)",
+   "spec": "Access door riveted to the door frame, door gasket tape already applied",
+   "nodes": [
+    "n157",
+    "n158"
+   ],
+   "image": "assets/unit/hardware/filter-cover.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    25,
+    26
+   ],
+   "stepQty": {
+    "25": 1,
+    "26": 1
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "front",
+    "nodes": [
+     "n157",
+     "n158"
+    ]
+   }
+  },
+  {
+   "id": "gasket-tape",
+   "name": "Door gasket tape, 1 in (pre-applied on the cover)",
+   "category": "Consumable",
+   "purchasingKey": "Rubber gasket tape, 1 in wide",
+   "spec": "25.4 × 4.76 mm (1 × 0.187 in) rubber tape — part of the supplied filter cover",
+   "nodes": [],
+   "image": "assets/unit/hardware/gasket-tape.png",
+   "imageKind": "representative",
+   "quantityPerUnit": 0,
+   "relatedSteps": [
+    25
+   ],
+   "stepQty": {
+    "25": 1
+   },
+   "purchasing": {
+    "supplier": "PREMIER GASKETS",
+    "supplierNumber": 57,
+    "vendorPartNumber": "MF-door-gasket",
+    "erpStock": "CS-505",
+    "erpDescription": "SCE 41 Neoprene Sponge with 2 mil Scrim Acrylic PSA - One side (FOR- BRINNA WILL CHECK)",
+    "uom": "ROLL",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "SCE-41 neoprene sponge with acrylic PSA, vendor P/N \"MF-door-gasket\" (roll). Width and thickness not in the ERP (tutorial: 1 in × 3/16 in, 989 mm per unit); ERP note \"BRINNA WILL CHECK\"."
+   },
+   "workArea": "sealing",
+   "packedSeparately": false,
+   "render": {
+    "shape": "tape-roll"
+   }
+  },
+  {
+   "id": "black-silicone",
+   "name": "Black silicone sealant",
+   "category": "Consumable",
+   "purchasingKey": "Black silicone sealant",
+   "spec": "Black silicone sealant, caulking gun — product not specified",
+   "nodes": [],
+   "image": "assets/unit/hardware/black-silicone.png",
+   "imageKind": "representative",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    25
+   ],
+   "stepQty": {
+    "25": 1
+   },
+   "purchasing": {
+    "supplier": "TRY HARD",
+    "supplierNumber": 74,
+    "vendorPartNumber": "30876",
+    "erpStock": "CS-770",
+    "erpDescription": "30876 BLACK INSTANT GASKET MAKER 300 mL PERMATEX THE RIGHT STUFF.. (FOR FILTERS)",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Low",
+    "note": "Permatex black instant gasket maker 300 ml; ERP note \"(FOR FILTERS)\". The step names only \"black silicone\" — confirm the product."
+   },
+   "workArea": "sealing",
+   "packedSeparately": false,
+   "render": {
+    "shape": "cartridge-black"
+   }
+  },
+  {
+   "id": "bonded-washer",
+   "name": "Bonded sealed washer (1/4 × 5/8)",
+   "category": "Fastener",
+   "purchasingKey": "Bonded Sealed Washer",
+   "spec": "sealing lip ID Ø5.56 mm (for the Ø6.35 mm bolt) · OD Ø15.88 mm, 3.26 mm",
+   "nodes": [
+    "n208",
+    "n209",
+    "n210",
+    "n211"
+   ],
+   "image": "assets/unit/hardware/bonded-washer.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 4,
+   "relatedSteps": [
+    26
+   ],
+   "stepQty": {
+    "26": 4
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55514967",
+    "erpStock": "CS-1039",
+    "erpDescription": "BONDED SEALING WASHER MG 1/4X5/8\" (UNIT ASSEMBLY)",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "1/4 × 5/8 in bonded sealing washer; ERP note \"(UNIT ASSEMBLY)\". CAD OD Ø15.88 mm (5/8 in). Replaces the inactive CS-60 (ERP: \"use part # 55514967\")."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "top",
+    "nodes": [
+     "n208"
+    ]
+   }
+  },
+  {
+   "id": "decal-aeroex",
+   "name": "AEROEX logo decal",
+   "category": "Label / decal",
+   "purchasingKey": "AEROEX logo with rule decal",
+   "spec": "314.8 × 32.2 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/aeroex-logo.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    27
+   ],
+   "stepQty": {
+    "27": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "MF550_DC_01",
+    "erpStock": "CS-264",
+    "erpDescription": "Decal Package for MF-550 - 1 FOOT IN LENGTH",
+    "uom": "PACK",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Decal package for the MF-550 (1 ft long). Pack contents are not listed in the ERP — one package per unit is assumed to cover the AEROEX, MIST-FIT and MF-550 front decals."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "decal-mistfit",
+   "name": "MIST-FIT decal",
+   "category": "Label / decal",
+   "purchasingKey": "MIST-FIT decal",
+   "spec": "315.2 × 47.8 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/mist-fit.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    27
+   ],
+   "stepQty": {
+    "27": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "MF550_DC_01",
+    "erpStock": "CS-264",
+    "erpDescription": "Decal Package for MF-550 - 1 FOOT IN LENGTH",
+    "uom": "PACK",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Part of the MF-550 decal package (CS-264) — confirm the package contents."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "decal-mf550",
+   "name": "MF-550 decal",
+   "category": "Label / decal",
+   "purchasingKey": "MF-550 decal",
+   "spec": "128.8 × 22.8 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/mf-550.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    27
+   ],
+   "stepQty": {
+    "27": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "MF550_DC_01",
+    "erpStock": "CS-264",
+    "erpDescription": "Decal Package for MF-550 - 1 FOOT IN LENGTH",
+    "uom": "PACK",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Part of the MF-550 decal package (CS-264) — confirm the package contents."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "data-tag",
+   "name": "Data tag (Aeroex)",
+   "category": "Label / decal",
+   "purchasingKey": "Data Tag (Aeroex)",
+   "spec": "100.4 × 50.4 mm",
+   "nodes": [
+    "n229"
+   ],
+   "image": "assets/unit/decals/data-tag.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    28
+   ],
+   "stepQty": {
+    "28": 1
+   },
+   "purchasing": {
+    "supplier": "DPM",
+    "supplierNumber": 22,
+    "vendorPartNumber": "Black-Metal-Tags-Large",
+    "erpStock": "CS-168",
+    "erpDescription": "Black Metal Tags Large",
+    "uom": "PIECE",
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Black metal tag, large (the small tag CS-169 is 2 × 1 in); CAD tag 100.4 × 50.4 mm (about 4 × 2 in). Marking / engraving not in the ERP."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "data-tag-rivet",
+   "name": "Data tag rivet (closed-end)",
+   "category": "Fastener",
+   "purchasingKey": "Data Tag Rivet (closed-end)",
+   "spec": null,
+   "nodes": [
+    "n230",
+    "n231"
+   ],
+   "image": "assets/unit/hardware/data-tag-rivet.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 2,
+   "relatedSteps": [
+    28
+   ],
+   "stepQty": {
+    "28": 2
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55519825",
+    "erpStock": "CS-720",
+    "erpDescription": "CLOSED RIVET ALUM/STL 1/8\" (.126-.187) (FOR MFG AND BAYVIEW?????)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "Closed-end rivet 1/8 in (grip .126–.187 in), aluminium/steel. CAD head Ø6.3 mm suits a 1/8 in rivet; grip length not in the CAD — confirm."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n230"
+    ]
+   }
+  },
+  {
+   "id": "label-motor-info",
+   "name": "Motor information sticker",
+   "category": "Label / decal",
+   "purchasingKey": "Motor information sticker",
+   "spec": "94.6 × 33.5 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/motor-info.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    28
+   ],
+   "stepQty": {
+    "28": 1
+   },
+   "purchasing": null,
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "label-warning-orange",
+   "name": "WARNING sticker (orange)",
+   "category": "Label / decal",
+   "purchasingKey": "WARNING sticker (orange)",
+   "spec": "62.0 × 36.0 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/warning-disconnect.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    28
+   ],
+   "stepQty": {
+    "28": 1
+   },
+   "purchasing": null,
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "label-caution",
+   "name": "CAUTION sticker (yellow)",
+   "category": "Label / decal",
+   "purchasingKey": "CAUTION sticker (yellow)",
+   "spec": "62.5 × 37.0 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/caution-disconnect.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    28
+   ],
+   "stepQty": {
+    "28": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "Caution/Attention",
+    "erpStock": "CS-296",
+    "erpDescription": "Caution/attention Disconnecting means and overcurrent protection may be required to be field installed to comply with local electrical safety code",
+    "uom": "EACH",
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "Caution / Attention: \"Disconnecting means and overcurrent protection may be required to be field installed…\"."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "clamp-bracket",
+   "name": "Filter clamp bolt bracket",
+   "category": "Component",
+   "purchasingKey": "Filter Clamp Bolt Bracket",
+   "spec": null,
+   "nodes": [
+    "n217",
+    "n218"
+   ],
+   "image": "assets/unit/hardware/clamp-bracket.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 2,
+   "relatedSteps": [
+    29,
+    30
+   ],
+   "stepQty": {
+    "29": 2,
+    "30": 2
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n217"
+    ]
+   }
+  },
+  {
+   "id": "pan-head-screw",
+   "name": "Pan head machine screw (8-32 × 1/4)",
+   "category": "Fastener",
+   "purchasingKey": "Pan Head Machine Screw",
+   "spec": "Ø4.09 mm · 6.35 mm under head (1/4 in) · recessed head (drive type not modelled)",
+   "nodes": [
+    "n142",
+    "n143",
+    "n213",
+    "n214",
+    "n215",
+    "n216"
+   ],
+   "image": "assets/unit/hardware/pan-head-screw.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 6,
+   "relatedSteps": [
+    31,
+    34
+   ],
+   "stepQty": {
+    "31": 4,
+    "34": 2
+   },
+   "purchasing": {
+    "supplier": "WHITECAP",
+    "supplierNumber": 79,
+    "vendorPartNumber": "55517588",
+    "erpStock": "CS-1187",
+    "erpDescription": "M/S PAN COMB ZINC 8-32X1/4\"",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "note": "8-32 × 1/4 in pan head combo machine screw, zinc. Step 29 taps the clamp brackets to #8-32 UNC; CAD Ø4.09 × 6.35 mm. The 2 screws of the gauge box cover (step 34): #8-32 or M4 still to confirm."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n142"
+    ]
+   }
+  },
+  {
+   "id": "clamp-bolt",
+   "name": "Filter clamp hex bolt (3/8-16 × 1-1/2)",
+   "category": "Fastener",
+   "purchasingKey": "Filter Clamp Hex Bolt",
+   "spec": "Ø9.525 mm (3/8 in) · 38.1 mm under head (1-1/2 in) · hex 14.12 mm A/F (9/16 in socket — the supplied socket)",
+   "nodes": [
+    "n98",
+    "n100"
+   ],
+   "image": "assets/unit/hardware/clamp-bolt.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 2,
+   "relatedSteps": [
+    31
+   ],
+   "stepQty": {
+    "31": 2
+   },
+   "purchasing": {
+    "supplier": "BOLTS PLUS",
+    "supplierNumber": 5,
+    "vendorPartNumber": "2006-5Z-03750-160-015000",
+    "erpStock": "CS-57",
+    "erpDescription": "3/8-16 X 1-1/2 HHC TFL GRADE 5 ZINC",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "3/8-16 × 1-1/2 in hex cap screw, grade 5 zinc. CAD Ø9.525 × 38.1 mm, 9/16 in hex. Grade and finish not in the CAD."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "bolt",
+    "nodes": [
+     "n98"
+    ]
+   }
+  },
+  {
+   "id": "hex-nut",
+   "name": "Hex nut (3/8-16)",
+   "category": "Fastener",
+   "purchasingKey": "Hex Nut",
+   "spec": "Ø9.525 mm bore (3/8 in) · 8.33 mm high · 14.2 mm A/F (9/16 in)",
+   "nodes": [
+    "n99",
+    "n101"
+   ],
+   "image": "assets/unit/hardware/hex-nut.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 2,
+   "relatedSteps": [
+    31
+   ],
+   "stepQty": {
+    "31": 2
+   },
+   "purchasing": {
+    "supplier": "TRY HARD",
+    "supplierNumber": 74,
+    "vendorPartNumber": "3816HN316S",
+    "erpStock": "CS-622",
+    "erpDescription": "3/8-16 HEX NUT 316 STAINLESS 1.0",
+    "uom": "PIECE",
+    "qtyPerUom": null,
+    "erpStatus": "(blank)",
+    "match": "Medium",
+    "note": "3/8-16 hex nut, 316 stainless. CAD 9/16 in A/F × 8.33 mm high = finished hex nut. No plain zinc 3/8-16 hex nut in the ERP — confirm the material (ERP status blank)."
+   },
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": {
+    "view": "top",
+    "nodes": [
+     "n99"
+    ]
+   }
+  },
+  {
+   "id": "pressure-gauge",
+   "name": "Pressure gauge (0–5 in WC, 1/4 in NPT)",
+   "category": "Component",
+   "purchasingKey": "Pressure Gauge",
+   "spec": "1/4 in NPT entrance thread (step 33)",
+   "nodes": [
+    "n90"
+   ],
+   "image": "assets/unit/hardware/pressure-gauge.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    34
+   ],
+   "stepQty": {
+    "34": 1
+   },
+   "purchasing": {
+    "supplier": "KODIAK",
+    "supplierNumber": 41,
+    "vendorPartNumber": "KCLP2-SB-2.5-4-5”WC/MISTFIT2",
+    "erpStock": "CS-339",
+    "erpDescription": "2025 NEW Aeroex Logo - 2.5” dial, dry, bayonet bezel, SS case, brass internals, 1/4” NPT center back mount, 0-5” WC, glass lens",
+    "uom": "PIECE",
+    "qtyPerUom": null,
+    "erpStatus": "(blank)",
+    "match": "High",
+    "note": "2.5 in dial, 0–5 in WC, 1/4 in NPT centre back mount, new (2025) Aeroex logo. Step 33 taps the hole to 1/4 in NPT. Earlier-logo versions are the alternates. ERP status blank."
+   },
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "front",
+    "nodes": [
+     "n90"
+    ]
+   }
+  },
+  {
+   "id": "gauge-box-cover",
+   "name": "Gauge box cover",
+   "category": "Component",
+   "purchasingKey": "Gauge Box Cover",
+   "spec": null,
+   "nodes": [
+    "n16"
+   ],
+   "image": "assets/unit/hardware/gauge-box-cover.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    34
+   ],
+   "stepQty": {
+    "34": 1
+   },
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n16"
+    ]
+   }
+  },
+  {
+   "id": "label-level",
+   "name": "Level sticker (gauge dial)",
+   "category": "Label / decal",
+   "purchasingKey": "Level sticker (gauge dial)",
+   "spec": "53 × 53 mm",
+   "nodes": [],
+   "image": "assets/unit/decals/gauge-level.png",
+   "imageKind": "artwork",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    35
+   ],
+   "stepQty": {
+    "35": 1
+   },
+   "purchasing": {
+    "supplier": "EMINENT",
+    "supplierNumber": 25,
+    "vendorPartNumber": "Gauge-Stickers",
+    "erpStock": "CS-741",
+    "erpDescription": "Gauge Stickers",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "\"Gauge Stickers\" (Eminent). Size not in the ERP; the tutorial artwork is 53 × 53 mm."
+   },
+   "workArea": "labels",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
+   "id": "fibre-bed-filter",
+   "name": "Fibre Bed Filter (MF55-F005)",
+   "category": "Component",
+   "purchasingKey": "Fibre Bed Filter",
+   "spec": "Module 364 × 362 × 210 mm (CAD): 2 housing halves, pleated element, filter gasket, 10 blind rivets",
+   "nodes": [
+    "n52",
+    "n53",
+    "n54",
+    "n55",
+    "n56",
+    "n57",
+    "n58",
+    "n59",
+    "n60",
+    "n61",
+    "n62",
+    "n63",
+    "n64",
+    "n65"
+   ],
+   "image": "assets/unit/hardware/fibre-bed-filter.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    36,
+    38
+   ],
+   "stepQty": {
+    "36": 1,
+    "38": 1
+   },
+   "purchasing": {
+    "supplier": "CAMFIL CANADA",
+    "supplierNumber": 7,
+    "vendorPartNumber": "CET13-362x362x203-N0-0W-S",
+    "erpStock": "CS-1110",
+    "erpDescription": "HEPA 99.99% 14.25x14.25x8\" with gasket and metal screen (MF55-F005)",
+    "uom": "EACH",
+    "qtyPerUom": 1,
+    "erpStatus": "(blank)",
+    "match": "High",
+    "note": "MF55-F005 filter, 14.25 × 14.25 × 8 in with gasket and metal screen; the CAD module (named \"HepaFilter\") is 14.25 × 14.34 × 8.25 in. Two ERP sources list MF55-F005, both with a blank status — confirm the current one."
+   },
+   "workArea": "components",
+   "packedSeparately": false,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n52",
+     "n53",
+     "n54",
+     "n55",
+     "n56",
+     "n57",
+     "n58",
+     "n59",
+     "n60",
+     "n61",
+     "n62",
+     "n63",
+     "n64",
+     "n65"
+    ]
+   }
+  },
+  {
+   "id": "filter-clamp",
+   "name": "Filter clamp (packed separately)",
+   "category": "Component",
+   "purchasingKey": "Filter Clamp",
+   "spec": "Packed separately with the unit — not fitted in the 40 steps",
+   "nodes": [
+    "n165"
+   ],
+   "image": "assets/unit/hardware/filter-clamp.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 1,
+   "relatedSteps": [],
+   "stepQty": {},
+   "purchasing": null,
+   "workArea": "components",
+   "packedSeparately": true,
+   "render": {
+    "view": "iso",
+    "nodes": [
+     "n165"
+    ]
+   }
+  },
+  {
+   "id": "filter-clamp-knob",
+   "name": "Filter clamp knob (packed separately)",
+   "category": "Component",
+   "purchasingKey": "Filter Clamp Knob",
+   "spec": "Packed separately with the unit — not fitted in the 40 steps",
+   "nodes": [
+    "n102",
+    "n103"
+   ],
+   "image": "assets/unit/hardware/filter-clamp-knob.png",
+   "imageKind": "cad",
+   "quantityPerUnit": 2,
+   "relatedSteps": [],
+   "stepQty": {},
+   "purchasing": {
+    "supplier": "ONEMONROE",
+    "supplierNumber": 45,
+    "vendorPartNumber": "KD-4078",
+    "erpStock": "CS-486",
+    "erpDescription": "4-ARMED 2DIA 3/8-16 THRU/BRASS (FOR MIST-FIT ASSEMBLY)",
+    "uom": "PIECE",
+    "qtyPerUom": 1,
+    "erpStatus": "ACTIVE",
+    "match": "Medium",
+    "note": "4-arm knob, 2 in dia., 3/8-16 brass through insert; ERP note \"(FOR MIST-FIT ASSEMBLY)\". The thread fits the 3/8-16 clamp bolts; the CAD knob is Ø1.53 in — confirm the size."
+   },
+   "workArea": "hardware",
+   "packedSeparately": true,
+   "render": {
+    "view": "front",
+    "nodes": [
+     "n102"
+    ]
+   }
+  }
+ ],
+ "steps": [
+  {
+   "step": 1,
+   "title": "Inspect the main body",
+   "items": []
+  },
+  {
+   "step": 2,
+   "title": "Install the base clip nuts",
+   "items": [
+    {
+     "id": "clip-nut",
+     "qty": 8,
+     "use": "Snap onto the base flange holes, threaded side out",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 3,
+   "title": "Seal and fit the L-connector",
+   "items": [
+    {
+     "id": "npta12-body",
+     "qty": 1,
+     "use": "Push through the cable entry hole",
+     "isNew": true
+    },
+    {
+     "id": "npta12-oring",
+     "qty": 1,
+     "use": "On the thread, against the body",
+     "isNew": true
+    },
+    {
+     "id": "npta12-nut",
+     "qty": 1,
+     "use": "Left loose",
+     "isNew": true
+    },
+    {
+     "id": "sealant-ht200",
+     "qty": 1,
+     "use": "One bead round the thread, behind the O-ring",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 4,
+   "title": "Tighten the L-connector locknut",
+   "items": [
+    {
+     "id": "npta12-locknut",
+     "qty": 1,
+     "use": "Tighten from inside with the ratchet",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 5,
+   "title": "Set the motorized impeller on the worktable",
+   "items": [
+    {
+     "id": "motorized-impeller",
+     "qty": 1,
+     "use": "Set on the worktable, inlet down",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 6,
+   "title": "Install the motorized impeller in the motor mounting bracket",
+   "items": [
+    {
+     "id": "motor-bracket",
+     "qty": 1,
+     "use": "Onto the motor flange",
+     "isNew": true
+    },
+    {
+     "id": "lock-washer",
+     "qty": 4,
+     "use": "Under each bolt head",
+     "isNew": true
+    },
+    {
+     "id": "motor-bolt",
+     "qty": 4,
+     "use": "Start by hand",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 7,
+   "title": "Tighten the motor mounting bolts",
+   "items": [
+    {
+     "id": "motor-bolt",
+     "qty": 4,
+     "use": "Tighten (fitted in step 6)",
+     "isNew": false
+    }
+   ]
+  },
+  {
+   "step": 8,
+   "title": "Mark the motor mounting bolts",
+   "items": [
+    {
+     "id": "motor-bolt",
+     "qty": 4,
+     "use": "Mark (fitted in step 6)",
+     "isNew": false
+    }
+   ]
+  },
+  {
+   "step": 9,
+   "title": "Apply the rotation arrow sticker",
+   "items": [
+    {
+     "id": "label-rotation-arrow",
+     "qty": 1,
+     "use": "On the bracket, counter-clockwise seen from above",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 10,
+   "title": "Tie the motor cable to the bracket tab",
+   "items": [
+    {
+     "id": "cable-tie",
+     "qty": 1,
+     "use": "Motor cable to the bracket tab; cut the tail",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 11,
+   "title": "Install the motor assembly in the unit",
+   "items": [
+    {
+     "id": "clip-nut",
+     "qty": 4,
+     "use": "Onto the four bracket supports",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 12,
+   "title": "Route the motor cable through the L-connector",
+   "items": []
+  },
+  {
+   "step": 13,
+   "title": "Fasten the motor mounting bracket",
+   "items": [
+    {
+     "id": "hex-flange-bolt",
+     "qty": 4,
+     "use": "Bracket into the clip nuts — drill, 3/8 in socket",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 14,
+   "title": "Fit the connector hood and cut back the outer jacket",
+   "items": [
+    {
+     "id": "connector-hood",
+     "qty": 1,
+     "use": "Slide onto the cable, gland first",
+     "isNew": true
+    },
+    {
+     "id": "m20-gland-body",
+     "qty": 1,
+     "use": "On the hood",
+     "isNew": true
+    },
+    {
+     "id": "m20-gland-nut",
+     "qty": 1,
+     "use": "On the hood",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 15,
+   "title": "Prepare the motor leads and insert them into the insert",
+   "items": [
+    {
+     "id": "cshm-insert",
+     "qty": 1,
+     "use": "Bare conductors into the open terminals (buttons up)",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 16,
+   "title": "Lock the connector insert terminals",
+   "items": [
+    {
+     "id": "cshm-insert",
+     "qty": 1,
+     "use": "Press each button down to lock; PE screw",
+     "isNew": false
+    }
+   ]
+  },
+  {
+   "step": 17,
+   "title": "Fit the connector hood over the insert",
+   "items": [
+    {
+     "id": "connector-hood",
+     "qty": 1,
+     "use": "Over the wired insert; four insert screws",
+     "isNew": false
+    },
+    {
+     "id": "m20-gland-body",
+     "qty": 1,
+     "use": "Tighten on the jacket",
+     "isNew": false
+    },
+    {
+     "id": "label-plug-warning",
+     "qty": 1,
+     "use": "On the hood face",
+     "isNew": true
+    },
+    {
+     "id": "label-230",
+     "qty": 1,
+     "use": "On the other hood face",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 18,
+   "title": "Install the impeller guard",
+   "items": [
+    {
+     "id": "impeller-guard",
+     "qty": 1,
+     "use": "Onto the four corner tabs",
+     "isNew": true
+    },
+    {
+     "id": "guard-screw",
+     "qty": 4,
+     "use": "One per corner — drill",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 19,
+   "title": "Assemble the inlet bellmouth on its mounting plate",
+   "items": [
+    {
+     "id": "bellmouth-plate",
+     "qty": 1,
+     "use": "Upside down on the supports",
+     "isNew": true
+    },
+    {
+     "id": "bellmouth",
+     "qty": 1,
+     "use": "Into the plate, throat down",
+     "isNew": true
+    },
+    {
+     "id": "bm-screw",
+     "qty": 6,
+     "use": "Flange to plate — drill",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 20,
+   "title": "Turn the unit over and install the bellmouth plate assembly",
+   "items": [
+    {
+     "id": "bellmouth-plate",
+     "qty": 1,
+     "use": "Plate assembly (step 19) into the turned-over unit",
+     "isNew": false
+    },
+    {
+     "id": "bellmouth",
+     "qty": 1,
+     "use": "Into the impeller inlet",
+     "isNew": false
+    }
+   ]
+  },
+  {
+   "step": 21,
+   "title": "Fasten the bellmouth plate and turn the unit upright",
+   "items": [
+    {
+     "id": "plate-screw",
+     "qty": 8,
+     "use": "From the top of the turned-over unit",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 22,
+   "title": "Install Stage Filter 1",
+   "items": [
+    {
+     "id": "stage-filter-1",
+     "qty": 1,
+     "use": "Slide into its track",
+     "isNew": true
+    },
+    {
+     "id": "label-f001",
+     "qty": 1,
+     "use": "Centred on the front, arrow up",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 23,
+   "title": "Install Stage Filter 2",
+   "items": [
+    {
+     "id": "stage-filter-2",
+     "qty": 1,
+     "use": "Slide in above Stage Filter 1",
+     "isNew": true
+    },
+    {
+     "id": "label-f002",
+     "qty": 1,
+     "use": "Centred on the front, arrow up",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 24,
+   "title": "Install the access door clip nuts",
+   "items": [
+    {
+     "id": "clip-nut",
+     "qty": 2,
+     "use": "Onto the upper door bolt holes",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 25,
+   "title": "Apply the black silicone to the door gasket",
+   "items": [
+    {
+     "id": "filter-cover",
+     "qty": 1,
+     "use": "Laid face down",
+     "isNew": true
+    },
+    {
+     "id": "gasket-tape",
+     "qty": 1,
+     "use": "Already applied on the cover — do not apply tape",
+     "isNew": false
+    },
+    {
+     "id": "black-silicone",
+     "qty": 1,
+     "use": "One bead along the tape's inner edge and corners",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 26,
+   "title": "Install and fasten the filter cover",
+   "items": [
+    {
+     "id": "filter-cover",
+     "qty": 1,
+     "use": "Over the filter opening (step 25)",
+     "isNew": false
+    },
+    {
+     "id": "bonded-washer",
+     "qty": 4,
+     "use": "One on each bolt",
+     "isNew": true
+    },
+    {
+     "id": "hex-flange-bolt",
+     "qty": 4,
+     "use": "Through the door into the clip nuts — drill, 3/8 in socket",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 27,
+   "title": "Apply the front panel decals",
+   "items": [
+    {
+     "id": "decal-aeroex",
+     "qty": 1,
+     "use": "Upper front panel, at the dimensions",
+     "isNew": true
+    },
+    {
+     "id": "decal-mistfit",
+     "qty": 1,
+     "use": "Upper front panel",
+     "isNew": true
+    },
+    {
+     "id": "decal-mf550",
+     "qty": 1,
+     "use": "Upper front panel",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 28,
+   "title": "Rivet the data tag and apply the back-panel labels",
+   "items": [
+    {
+     "id": "data-tag",
+     "qty": 1,
+     "use": "Back panel, above the cable entry",
+     "isNew": true
+    },
+    {
+     "id": "data-tag-rivet",
+     "qty": 2,
+     "use": "Rivet gun",
+     "isNew": true
+    },
+    {
+     "id": "label-motor-info",
+     "qty": 1,
+     "use": "Under the data tag",
+     "isNew": true
+    },
+    {
+     "id": "label-warning-orange",
+     "qty": 1,
+     "use": "Under the motor sticker, left",
+     "isNew": true
+    },
+    {
+     "id": "label-caution",
+     "qty": 1,
+     "use": "Under the motor sticker, right",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 29,
+   "title": "Tap the filter clamp bolt brackets",
+   "items": [
+    {
+     "id": "clamp-bracket",
+     "qty": 2,
+     "use": "Tap two holes each to #8-32 UNC",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 30,
+   "title": "Position the filter clamp bolt brackets",
+   "items": [
+    {
+     "id": "clamp-bracket",
+     "qty": 2,
+     "use": "Position inside the side panels",
+     "isNew": false
+    }
+   ]
+  },
+  {
+   "step": 31,
+   "title": "Fasten the filter clamp bolt brackets",
+   "items": [
+    {
+     "id": "pan-head-screw",
+     "qty": 4,
+     "use": "Two per bracket",
+     "isNew": true
+    },
+    {
+     "id": "clamp-bolt",
+     "qty": 2,
+     "use": "From below the bracket flange",
+     "isNew": true
+    },
+    {
+     "id": "hex-nut",
+     "qty": 2,
+     "use": "Run on, tighten with the drill",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 32,
+   "title": "Coil the motor cable and secure it with two cable ties",
+   "items": [
+    {
+     "id": "cable-tie",
+     "qty": 2,
+     "use": "Round the coil: junction and lower right",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 33,
+   "title": "Tap the gauge mounting hole",
+   "items": []
+  },
+  {
+   "step": 34,
+   "title": "Install the pressure gauge and its box cover",
+   "items": [
+    {
+     "id": "pressure-gauge",
+     "qty": 1,
+     "use": "Into the tapped hole, dial upright",
+     "isNew": true
+    },
+    {
+     "id": "gauge-box-cover",
+     "qty": 1,
+     "use": "Over the side opening",
+     "isNew": true
+    },
+    {
+     "id": "pan-head-screw",
+     "qty": 2,
+     "use": "Box cover",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 35,
+   "title": "Apply the level sticker and check the pressure gauge",
+   "items": [
+    {
+     "id": "label-level",
+     "qty": 1,
+     "use": "On the gauge dial, centred on the pointer",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 36,
+   "title": "Install the Fibre Bed Filter",
+   "items": [
+    {
+     "id": "fibre-bed-filter",
+     "qty": 1,
+     "use": "Lower in, gasket down",
+     "isNew": true
+    }
+   ]
+  },
+  {
+   "step": 37,
+   "title": "Electrical system verification",
+   "items": []
+  },
+  {
+   "step": 38,
+   "title": "Remove the Fibre Bed Filter",
+   "items": [
+    {
+     "id": "fibre-bed-filter",
+     "qty": 1,
+     "use": "Lift out after the test",
+     "isNew": false
+    }
+   ]
+  },
+  {
+   "step": 39,
+   "title": "Final assembly overview",
+   "items": []
+  },
+  {
+   "step": 40,
+   "title": "Move the unit to workshop storage",
+   "items": []
+  }
+ ],
+ "packed": [
+  {
+   "id": "filter-clamp",
+   "qty": 1
+  },
+  {
+   "id": "filter-clamp-knob",
+   "qty": 2
+  }
+ ],
+ "prep": {
+  "item": "clip-nut",
+  "total": 14,
+  "groups": [
+   {
+    "step": 2,
+    "qty": 8,
+    "title": "Install the base clip nuts"
+   },
+   {
+    "step": 11,
+    "qty": 4,
+    "title": "Install the motor assembly in the unit"
+   },
+   {
+    "step": 24,
+    "qty": 2,
+    "title": "Install the access door clip nuts"
+   }
+  ]
+ }
+}

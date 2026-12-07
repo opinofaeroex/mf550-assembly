@@ -13,6 +13,8 @@ steps, and the 40 planned times add up to **exactly 45:00**. Source of truth: `p
   of the work instruction, not measured on the shop floor: compare it with the recorded runs (dashboard) and rebalance
   in the targets file (keep the sum equal to `cycle_target_sec`).
 
+> **v3.0:** steps 15, 16, 20, 21 and 25 were renamed with their changed content (no crimping; insertion in 15, locking in 16; the unit turned over in 20 and upright again in 21; silicone only in 25). Their planned times are unchanged from v2.9 and should be reviewed; the total stays 45:00.
+
 ## By phase
 
 | Phase | Steps | Planned | Share |
@@ -46,17 +48,17 @@ steps, and the 40 planned times add up to **exactly 45:00**. Source of truth: `p
 | 12 | Route the motor cable through the L-connector | 0:45 | 8:30 → 9:15 | Feed the cable through the L-connector, hand-tighten the nut |
 | 13 | Fasten the motor mounting bracket | 1:15 | 9:15 → 10:30 | Drive 4 hex flange bolts with the drill and socket |
 | 14 | Fit the connector hood and cut back the outer jacket | 1:15 | 10:30 → 11:45 | Slide the hood on, cut back 1.5 in of outer jacket, pull it off |
-| 15 | Prepare and crimp the motor leads | 3:30 | 11:45 → 15:15 | Cut, strip 1/2 in on 9 leads, twist 3 pairs, crimp the insulated ferrules: the most detailed electrical task |
-| 16 | Wire the impeller connector insert | 3:00 | 15:15 → 18:15 | Seat and lock each lead in its terminal (PE + 6), actuator buttons, check each position |
+| 15 | Prepare the motor leads and insert them into the insert | 3:30 | 11:45 → 15:15 | Cut, strip 1/4 in on 9 leads, twist 3 pairs, push each conductor into its open terminal (v3.0: no crimping; planned time kept from v2.9 — review) |
+| 16 | Lock the connector insert terminals | 3:00 | 15:15 → 18:15 | Press the 6 actuator buttons down, tighten the PE screw, tug test (v3.0: the insertion moved to step 15; planned time kept from v2.9 — review) |
 | 17 | Fit the connector hood over the insert | 2:00 | 18:15 → 20:15 | Hood over the insert, 4 insert screws, gland, WARNING and 230/3/60 labels |
 | 18 | Install the impeller guard | 1:15 | 20:15 → 21:30 | Position the guard, 4 sheet metal screws with the drill |
 | 19 | Assemble the inlet bellmouth on its mounting plate | 1:15 | 21:30 → 22:45 | Bellmouth into the plate on the worktable, 6 sheet metal screws with the drill, check seating |
-| 20 | Install the bellmouth plate assembly | 0:45 | 22:45 → 23:30 | Raise the plate assembly under the track, bellmouth into the inlet |
-| 21 | Fasten the bellmouth mounting plate | 2:00 | 23:30 → 25:30 | 8 self-tapping sheet metal screws driven from below, awkward access |
+| 20 | Turn the unit over and install the bellmouth plate assembly | 0:45 | 22:45 → 23:30 | Turn the unit over (base up), lower the plate assembly onto the track, bellmouth into the inlet (v3.0; planned time kept from v2.9 — review) |
+| 21 | Fasten the bellmouth plate and turn the unit upright | 2:00 | 23:30 → 25:30 | 8 self-tapping sheet metal screws driven from the top, then turn the unit upright (v3.0; planned time kept from v2.9 — review) |
 | 22 | Install Stage Filter 1 | 0:45 | 25:30 → 26:15 | Label the filter, slide it fully into its track |
 | 23 | Install Stage Filter 2 | 0:45 | 26:15 → 27:00 | Label the filter, slide it in above Stage Filter 1 |
 | 24 | Install the access door clip nuts | 0:30 | 27:00 → 27:30 | Snap 2 clip nuts on the upper door holes |
-| 25 | Apply the door gasket tape and silicone | 2:30 | 27:30 → 30:00 | Gasket tape round the opening (4 lengths), pierce 4 holes, silicone bead |
+| 25 | Apply the black silicone to the door gasket | 2:30 | 27:30 → 30:00 | Silicone bead on the pre-applied gasket tape (v3.0: no tape to apply; planned time kept from v2.9 — review) |
 | 26 | Install and fasten the filter cover | 1:15 | 30:00 → 31:15 | 4 bolts with bonded sealed washers, drill |
 | 27 | Apply the front panel decals | 1:15 | 31:15 → 32:30 | 3 front decals positioned to dimension |
 | 28 | Rivet the data tag and apply the back-panel labels | 1:15 | 32:30 → 33:45 | 2 rivets with the rivet gun, 3 stickers |
