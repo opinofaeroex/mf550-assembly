@@ -27,6 +27,32 @@ mode for phones and tablets.
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
 
+## 0.v32 What's new in version 3.2
+
+**The WORK AREA rebuilt from the six bench photographs (WorkArea1 … WorkArea6), measured.** Everything else is unchanged.
+
+* **Measured, not estimated.** The left sheet of the plywood backboard is a standard 4 ft (1.22 m) sheet: its width in the
+  close-up photographs gives the scale in the plane of the board (959 px/m in WorkArea3, 909 px/m in WorkArea4); every item
+  on the board is placed from there (cross-checks: a hanging bin 0.104 m, a charger 0.113 × 0.198 m, a letter sheet — within
+  1 cm). The board and the top shelf are taller than in v3.0 (the coiled hose runs at ≈ 2.17 m; top beam underside 2.22 m).
+* **The bench as it is.** Teardrop pallet-rack uprights with their bracing, navy beams with their MAVERICK / ARO / MIST-FIT
+  / AEROEX lettering and barcode stickers, plywood bench top and backboard (grain, knots, the seam, the crate stencils), the
+  painted AEROEX, "A" and MAVERICK marks, the hardboard sheet on the right of the bench, plywood end boards, the LED strip,
+  dark corrugated blank stacks on the top shelf, TECHTOP motor boxes, loose motors and fan housings under the bench, the
+  anti-fatigue mat, a painted block wall and a concrete floor.
+* **Stations as photographed.** 13 drill / drivers standing on their batteries (the supplied drill model, without socket, in
+  the photographed yellow-green), chargers, outlet and 12-outlet power bar, hand vacuum, extension cord and heat gun; the bin
+  wall transcribed bin by bin (63 bins on two louvered panels and on the bench, REV D T-Bolts, Door Handles); two torque
+  wrenches with extensions, the 9-piece ratcheting wrench set, screwdrivers, T-handle key, pliers and cutters, automatic
+  stripper, crimper, hand riveter, snips, brushes, cut-off wheel, label rolls with their strips, the documents and the
+  calendar; at the right end the face shield, respirators, file holder, boxes, alcohol and cleaning supplies, the air hose
+  coming down to the cartridge gun.
+* **Light and fast.** Tool models are light copies of the tutorial's (`npm run workarea:models`, 0.35 mm meshoptimizer
+  target: 477 000 → 39 000 triangles); meshes that share a material are merged per object. 1.18 M → 0.18 M triangles and
+  1 372 → 295 meshes; shadows, the environment reflections and full-size textures on the *High quality* profile only.
+* Unchanged: stations, tools and their steps, the clip-nut tray, the overview camera (*WorkAreaPerspective*), the narration.
+* Tests: section [19] (`ONLY=v32`).
+
 ## 0.v31 What's new in version 3.1
 
 **Work-area camera and narration, all clip nuts in one step, the hardware panel on the left, and corrections to steps 16,
