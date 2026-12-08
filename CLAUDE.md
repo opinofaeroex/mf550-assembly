@@ -75,6 +75,11 @@ sessions.
 - **Work area (v3.0).** `assets/workarea/workarea.json` from `npm run workarea:build`, modelled from the six bench
   photographs (docs/work-area.md); reuse the tutorial's tool models; what the photographs do not show is marked to
   confirm, never invented. Run `ONLY=v30 npm test` after changes to the hardware data, the tray, the work area or steps 15–25.
+- **v3.1.** All 14 clip nuts are installed in step 2 (39 steps) — never split them again without an engineering request. The
+  hardware panel sits on the left below the step card (standards F9b). Engineering reference views are used unchanged through
+  `Step.fixed_shot` with a distance limit (D3c). Props a part rests on are `solid=True` in that step. Work-area narration
+  (`wa-*`) is built from data (F11): re-record with `npm run narration` after changing `build_workarea.py`. Run
+  `ONLY=v31 npm test` after changes to steps 2, 11, 16, 19–21, the hardware panel or the work area.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -83,7 +88,7 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18)
 npm run unit:hardware                                       # v3.0 hardware.json + pictures (after a step or purchasing-list change)
 npm run workarea:build                                      # v3.0 work area data
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps

@@ -82,7 +82,9 @@ export class UnitCamera extends EventTarget {
       root.updateWorldMatrix(true, false);
       const q = root.getWorldQuaternion(new THREE.Quaternion());
       const sc = root.getWorldScale(new THREE.Vector3()).x || 1;
-      out = raw.map((r) => ({
+      const max = s.camera.shotMax || [];             // v3.1: camera distance limit per shot (m, 0 = none) — stays outside the unit
+      out = raw.map((r, k) => ({
+        max: max[k] ? max[k] * sc : Infinity,
         t: r[0],
         target: root.localToWorld(new THREE.Vector3(r[1], r[2], r[3])),
         dir: new THREE.Vector3(r[4], r[5], r[6]).applyQuaternion(q).normalize(),
@@ -111,8 +113,10 @@ export class UnitCamera extends EventTarget {
     const dir = a.dir.clone().lerp(b.dir, u);
     if (dir.lengthSq() < 1e-6) dir.copy(u < 0.5 ? a.dir : b.dir);
     dir.normalize();
-    const radius = Math.exp(Math.log(a.radius) * (1 - u) + Math.log(b.radius) * u);
-    return { target, dir, dist: this.viewer.fitDistance(radius, this.padding), index: i, u };
+    // distance per shot (fitted to the viewport, v3.1: at most the shot's limit), blended in log space
+    const dA = Math.min(this.viewer.fitDistance(a.radius, this.padding), a.max), dB = Math.min(this.viewer.fitDistance(b.radius, this.padding), b.max);
+    const dist = Math.exp(Math.log(dA) * (1 - u) + Math.log(dB) * u);
+    return { target, dir, dist, index: i, u };
   }
 
   /** Per frame (viewer.onCamera): follow the shots of the current step while in auto mode. */

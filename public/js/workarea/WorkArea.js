@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { esc } from '../ui/text.js';
 import { HardwareCatalog, NOT_PROVIDED } from '../unit/Hardware.js';
+import { sectionOf, workAreaNarration } from './narration.js';
 
 /**
  * WorkArea — v3.0 digital work area of the Mist-Fit 550 assembly bench (WORK AREA in the top bar; "Before you start" of the
@@ -25,8 +26,9 @@ const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const DEG = Math.PI / 180;
 
 export class WorkArea {
-  constructor({ root, els, base = 'assets/', catalog = null, onGoToStep = null, onStart = null, onClose = null }) {
-    Object.assign(this, { root, els, base, catalog, onGoToStep, onStart, onClose });
+  constructor({ root, els, base = 'assets/', catalog = null, onGoToStep = null, onStart = null, onClose = null, narrator = null }) {
+    Object.assign(this, { root, els, base, catalog, onGoToStep, onStart, onClose, narrator });
+    this.narrSection = null;          // v3.1: section whose narration was started (one narration per section, never per loop)
     this.isOpen = false;
     this.ready = null;
     this.stage = 0;
@@ -50,9 +52,14 @@ export class WorkArea {
     const k = start === 'prep' ? this.stages.findIndex((s) => s.type === 'prep')
       : start === 'review' ? this.stages.length - 1
         : this.stages.findIndex((s) => s.type === 'station' && s.station.id === start);
-    this.#go(k >= 0 ? k : 0, { instant: false });
+    // v3.1: every entry glides into its first view from the wider entry pose (the WorkAreaPerspective reference for the overview)
+    const ent = this.data.overview.enter;
+    if (ent) { this.camera.position.fromArray(ent.position); this.controls.target.fromArray(this.data.overview.target); this.controls.update(); }
+    this.narrSection = null;
+    this.#go(k >= 0 ? k : 0, { instant: false, dur: ent ? ent.dur : 1.4 });
     this.setPlaying(play);
-    this.#setStepFilter(step);
+    // v3.1: a step filter only when one is asked for — clearing it re-places the camera at once, which would cut the entry glide
+    if (step) this.#setStepFilter(step); else { this.stepFilter = null; this.#renderInfo(); }
     this.els.stepSel.value = step ? String(step) : '';
     setTimeout(() => this.els.play.focus(), 50);
   }
@@ -61,6 +68,8 @@ export class WorkArea {
     if (!this.isOpen) return;
     this.isOpen = false;
     this.setPlaying(false);
+    if (this.narrator) this.narrator.stop();          // v3.1: the section narration ends with the work area
+    this.narrSection = null;
     if (this.renderer) this.renderer.setAnimationLoop(null);
     this.root.hidden = true;
     document.documentElement.classList.remove('workarea-open');
@@ -79,20 +88,36 @@ export class WorkArea {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#1b2129');
-    this.camera = new THREE.PerspectiveCamera(40, 1, 0.02, 60);
+    this.camera = new THREE.PerspectiveCamera(this.data.overview.fov || 40, 1, 0.02, 60);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
     this.controls.minDistance = 0.25; this.controls.maxDistance = 9;
     this.controls.maxPolarAngle = Math.PI * 0.53;
-    this.controls.addEventListener('start', () => { this.tween = null; if (this.playing) this.setPlaying(false); });
+    // v3.1: the camera stays in front of the wall behind the bench (it can never pass through the bench, the pegboard or the wall)
+    this.controls.minAzimuthAngle = -Math.PI * 0.47; this.controls.maxAzimuthAngle = Math.PI * 0.47;
+    this.controls.addEventListener('start', () => { this.tween = null; this.autoPose = false; if (this.playing) this.setPlaying(false); });
     this.clock = new THREE.Clock();
     this.#lights();
     await this.#build();
     this.#buildStages();
     this.#wireUI();
-    new ResizeObserver(() => this.#resize()).observe(this.root);
-    const o = this.data.overview;
+    const ro = new ResizeObserver(() => this.#resize()); ro.observe(this.root); ro.observe(this.els.canvas.parentElement);   // v3.1: the view itself too (info panel)
+    const o = this.#overviewPose();
     this.camera.position.fromArray(o.position); this.controls.target.fromArray(o.target); this.controls.update();
+    this.#wireVoice();
+  }
+
+  /**
+   * v3.1: the overview camera = the WorkAreaPerspective reference (position / target recovered from the screenshot, 40° vertical
+   * field of view). Narrower views than the reference (aspect < its 2.05) step back along the same line so the whole bench stays in.
+   */
+  #overviewPose() {
+    const o = this.data.overview;
+    const r = this.els.canvas.parentElement.getBoundingClientRect();
+    const aspect = r.width && r.height ? r.width / r.height : (o.refAspect || 2);
+    const k = Math.max(1, Math.min(1.8, 1.37 / aspect));
+    const T = new THREE.Vector3().fromArray(o.target), P = new THREE.Vector3().fromArray(o.position);
+    return { target: o.target, position: T.clone().addScaledVector(P.sub(T), k).toArray() };
   }
 
   #lights() {
@@ -259,7 +284,7 @@ export class WorkArea {
 
   #camFor(stage) {
     const D = this.data;
-    if (stage.type === 'overview' || stage.type === 'review') return { target: D.overview.target, position: D.overview.position };
+    if (stage.type === 'overview' || stage.type === 'review') return this.#overviewPose();
     if (stage.type === 'station') return stage.station.camera;
     const id = stage.type === 'prep' ? D.prep.object : stage.object.id;
     const g = this.objects.get(id).g;
@@ -271,14 +296,16 @@ export class WorkArea {
     return { target: c.toArray(), position: c.clone().addScaledVector(dir, r).toArray() };
   }
 
-  #go(k, { instant = false } = {}) {
+  #go(k, { instant = false, dur = 1.4 } = {}) {
     k = Math.max(0, Math.min(this.stages.length - 1, k));
     this.stage = k; this.stageT = 0;
     const s = this.stages[k];
     const cam = this.#camFor(s);
     const to = { p: new THREE.Vector3().fromArray(cam.position), t: new THREE.Vector3().fromArray(cam.target) };
     if (instant) { this.camera.position.copy(to.p); this.controls.target.copy(to.t); this.tween = null; }
-    else this.tween = { fromP: this.camera.position.clone(), fromT: this.controls.target.clone(), toP: to.p, toT: to.t, u: 0, dur: 1.4 };
+    else this.tween = { fromP: this.camera.position.clone(), fromT: this.controls.target.clone(), toP: to.p, toT: to.t, u: 0, dur };
+    this.autoPose = true;                    // the camera is ours until the user orbits / zooms (see #resize)
+    this.#narrate(s);
     if (s.type === 'station') this.#setHighlight(s.station.objects, null);
     else if (s.type === 'item') this.#setHighlight(s.station.objects, s.object.id);
     else if (s.type === 'prep') { this.#setHighlight([], null); this.focusIds = [this.data.prep.object]; }   // the clip nuts in their own colour
@@ -287,7 +314,55 @@ export class WorkArea {
     this.#renderNav();
   }
 
+  // ------------------------------------------------------------------ v3.1 narration (one per section)
+  /** Start the narration of the stage's section when the section changes (items keep their station's narration). */
+  #narrate(stage, { force = false } = {}) {
+    if (!this.narrator || !this.isOpen) return;
+    const sec = sectionOf(stage);
+    if (!force && sec === this.narrSection) return;
+    this.narrSection = sec;
+    const n = this.narrScript && this.narrScript.find((x) => x.section === sec);
+    if (!n) { this.narrator.stop(); return; }
+    this.narrator.load(`wa:${n.key}`, n.text, { key: n.key, autoplay: true });     // load() stops the previous narration first
+  }
+
+  get narrationBusy() { return !!this.narrator && ['speaking', 'loading'].includes(this.narrator.status); }
+
+  #wireVoice() {
+    this.narrScript = workAreaNarration(this.data);
+    const E = this.els, N = this.narrator;
+    if (!E.voice || !N) { if (E.voice) E.voice.hidden = true; return; }
+    const sync = () => {
+      const st = N.status;
+      E.voice.dataset.status = st;
+      const paused = st === 'paused' || st === 'idle' || st === 'ended' || st === 'blocked';
+      E.voicePlay.querySelector('use').setAttribute('href', paused ? '#i-play' : '#i-pause');
+      E.voiceLabel.textContent = st === 'ended' ? 'Play' : paused ? (st === 'paused' ? 'Resume' : 'Play') : 'Pause';
+      E.voicePlay.disabled = N.muted || st === 'unsupported';
+      E.voiceMute.setAttribute('aria-pressed', String(N.muted));
+      E.voiceMute.querySelector('use').setAttribute('href', N.muted ? '#i-volume-off' : '#i-volume');
+      E.voiceMuteLabel.textContent = N.muted ? 'Unmute' : 'Mute';
+      E.voiceVol.value = String(Math.round(N.volume * 100));
+    };
+    N.addEventListener('state', sync); sync();
+    E.voicePlay.addEventListener('click', () => {
+      const st = N.status;
+      if (st === 'speaking' || st === 'loading') N.pause();
+      else if (st === 'paused') N.resume();
+      else N.replay();
+    });
+    E.voiceReplay.addEventListener('click', () => { if (N.muted) N.setMuted(false); N.replay(); });
+    E.voiceMute.addEventListener('click', () => N.setMuted(!N.muted));
+    E.voiceVol.addEventListener('input', () => N.setVolume(Number(E.voiceVol.value) / 100));
+  }
+
   setPlaying(on) {
+    // v3.1: pausing the tour pauses its voice too; resuming the tour resumes it (the voice controls work on their own as well)
+    if (this.narrator && this.isOpen && !!on !== this.playing) {
+      if (!on && this.narrationBusy) { this.narrator.pause(); this.voicePausedByTour = true; }
+      else if (on && this.voicePausedByTour && this.narrator.status === 'paused') this.narrator.resume();
+      if (on) this.voicePausedByTour = false;
+    }
     this.playing = !!on;
     this.els.play.setAttribute('aria-pressed', String(this.playing));
     this.els.playLabel.textContent = this.playing ? 'Pause' : (this.stage > 0 || this.stageT > 0 ? 'Resume' : 'Play');
@@ -315,7 +390,10 @@ export class WorkArea {
     if (this.playing && !this.tween) {
       this.stageT += dt;
       if (this.stageT >= this.stages[this.stage].dur) {
-        if (this.stage < this.stages.length - 1) this.#go(this.stage + 1); else this.setPlaying(false);
+        const next = this.stages[this.stage + 1];
+        // v3.1: the tour waits for the section's narration before it moves to another section (no voice is cut off)
+        const wait = next && sectionOf(next) !== this.narrSection && this.narrationBusy;
+        if (!wait) { if (this.stage < this.stages.length - 1) this.#go(this.stage + 1); else this.setPlaying(false); }
       }
     }
     this.controls.update();
@@ -329,6 +407,13 @@ export class WorkArea {
     if (!r.width || !r.height) return;
     this.renderer.setSize(r.width, r.height, false);
     this.camera.aspect = r.width / r.height; this.camera.updateProjectionMatrix();
+    // v3.1: the overview distance depends on the view's shape — when the layout settles (info panel, rotation, window), re-aim the
+    // overview / review pose, unless the user has taken the camera
+    const s = this.stages && this.stages[this.stage];
+    if (this.autoPose && s && (s.type === 'overview' || s.type === 'review')) {
+      const p = new THREE.Vector3().fromArray(this.#overviewPose().position);
+      if (this.tween) this.tween.toP = p; else { this.camera.position.copy(p); this.controls.update(); }
+    }
   }
 
   // ------------------------------------------------------------------ labels over the 3D view
@@ -371,7 +456,7 @@ export class WorkArea {
     let h = '';
     if (s.type === 'overview' || s.type === 'review') {
       h = `<p class="wa-kicker">${s.type === 'overview' ? 'Work area overview' : 'Review'}</p><h3>${s.type === 'overview' ? 'MF-550 assembly bench' : 'Ready to assemble'}</h3>`
-        + `<p>${s.type === 'overview' ? 'The bench as photographed, from left to right: power tools, hardware bins, hand tools on the pegboard, labels and documents, sealing and finishing; packaging above and motor stock below.' : 'Tools at their places, the hardware within reach and the 14 clip nuts separated for steps 2, 11 and 24. Start the unit installation when you are ready.'}</p>`
+        + `<p>${s.type === 'overview' ? 'The bench as photographed, from left to right: power tools, hardware bins, hand tools on the pegboard, labels and documents, sealing and finishing; packaging above and motor stock below.' : `Tools at their places, the hardware within reach and the ${D.prep.total} clip nuts counted out by location for step ${[...new Set(D.prep.groups.map((g) => g.step))].join(', ')}. Start the unit installation when you are ready.`}</p>`
         + `<ul class="wa-stations">${D.stations.map((x) => `<li><button type="button" class="wa-link" data-station="${esc(x.id)}">${esc(x.name)}</button></li>`).join('')}</ul>`
         + (s.type === 'review' ? '<button type="button" class="btn btn-accent wa-start" id="wa-start">Start the unit installation</button>' : '');
     } else if (s.type === 'station') {
@@ -391,8 +476,8 @@ export class WorkArea {
     } else if (s.type === 'prep') {
       const p = D.prep, it = this.catalog.items.get(p.item), b = HardwareCatalog.buy(it);
       h = `<p class="wa-kicker">Before you start · preparation</p><h3>Clip nuts: ${p.total} per unit</h3>`
-        + `<p>Count out the clip nuts of one unit and separate them by the step that installs them. This only prepares them — each group is installed in its own step.</p>`
-        + `<ol class="wa-prep">${p.groups.map((g) => `<li><span class="wa-prep-n">${g.qty}</span><span><b>Step ${g.step}</b> — ${esc(g.title)}</span><button type="button" class="wa-step" data-step="${g.step}">Go</button></li>`).join('')}</ol>`
+        + `<p>Count out the clip nuts of one unit and separate them by where they go. This only prepares them — all of them are installed together in step ${[...new Set(p.groups.map((g) => g.step))].join(', ')}, before the rest of the assembly.</p>`
+        + `<ol class="wa-prep">${p.groups.map((g) => `<li><span class="wa-prep-n">${g.qty}</span><span><b>${esc(g.location || `Step ${g.step}`)}</b> — step ${g.step}: ${esc(g.title)}</span><button type="button" class="wa-step" data-step="${g.step}">Go</button></li>`).join('')}</ol>`
         + `<ul class="wa-hwlist">${this.#hwLine('clip-nut')}</ul>`
         + `<p class="wa-note">Supplier ${b.provided ? `${esc(b.supplier)} #${esc(b.number)} · vendor P/N <span class="mono">${esc(b.pn)}</span>` : NOT_PROVIDED}. The tray is a preparation layout shown for this bench; it is not in the photographs.</p>`;
     }
@@ -446,7 +531,7 @@ export class WorkArea {
       if (!this.playing && this.stage === this.stages.length - 1) this.#go(0);
       this.setPlaying(!this.playing);
     });
-    E.replay.addEventListener('click', () => { this.#setStepFilter(null); E.stepSel.value = ''; this.#go(0); this.setPlaying(true); });
+    E.replay.addEventListener('click', () => { this.#setStepFilter(null); E.stepSel.value = ''; this.narrSection = null; this.#go(0); this.setPlaying(true); });
     E.prev.addEventListener('click', () => { this.setPlaying(false); this.#go(this.#stationIndex(-1)); });
     E.next.addEventListener('click', () => { this.setPlaying(false); this.#go(this.#stationIndex(1)); });
     E.overview.addEventListener('click', () => { this.setPlaying(false); this.#go(0); });
@@ -485,10 +570,12 @@ export class WorkArea {
       else if (e.key === ' ') { e.preventDefault(); E.play.click(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); E.next.click(); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); E.prev.click(); }
+      else if ((e.key === 'm' || e.key === 'M') && this.narrator) { e.preventDefault(); this.narrator.setMuted(!this.narrator.muted); }
     });
   }
 
   /** Test / automation hooks. */
-  get stageInfo() { const s = this.stages && this.stages[this.stage]; return s ? { index: this.stage, count: this.stages.length, type: s.type, station: s.station?.id || null, object: s.object?.id || null, playing: this.playing } : null; }
+  get stageInfo() { const s = this.stages && this.stages[this.stage]; return s ? { index: this.stage, count: this.stages.length, type: s.type, station: s.station?.id || null, object: s.object?.id || null, playing: this.playing, section: this.narrSection, narration: this.narrator ? this.narrator.key : null } : null; }
+  get cameraPose() { return { position: this.camera.position.toArray(), target: this.controls.target.toArray(), fov: this.camera.fov, tween: !!this.tween }; }
   goToStage(k) { this.#go(k, { instant: true }); }
 }

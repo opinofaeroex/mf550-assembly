@@ -295,6 +295,8 @@ Every segment of the resulting track is collision-checked (§ 4).
 | *v2.6* **Fasteners started together** (`fastener(..., shot=False)` + one `_shot`) | Several fasteners far apart (corners of the impeller guard) are started by hand in one view of the whole part instead of one close-up each (no corner-to-corner camera jumps); the drill then visits each one with its own tool shots. |
 | *v2.5* **Workshop storage** (`storage(...)`, fx `storage`) | Presentation surroundings under a static stage root (never moved, never part of the product) and stored copies of the finished unit (one `InstancedMesh` per material, interior parts and small fasteners left out, fewer copies on the Raspberry Pi profiles); the unit itself is carried by a rigid offset of the whole model (parts, effects, tools) that every position change resets. |
 | *v3.0* **Whole unit turned over** (`turn_unit(axis, deg, lift, pivot, props)`, fx `carrier`) | The unit is lifted clear of the floor, turned and set down as one rigid body — every part, effect and tool follows (`UnitRig.#setCarrierMatrix`: C · B on each child of the model root except the static stage). Corners of every installed part are checked against the floor and the static props through the motion. Shots during the turn are given in the stage frame (`stage_shot`); all other shots are computed in the CAD frame as usual and moved into the stage frame at build time (`to_json`). Parts that must stay put while the unit turns (the plate assembly on the worktable) keep stage-frame keys up to `stageUntil` (`hold_in_stage`); props that must not turn are `prop(..., static=True)` (under the stage root). A step that turns the unit over and back (steps 20–21) keeps the turning sense; the step after it starts upright. |
+| *v3.1* **Drill with turning chuck and bit** (`drill(..., spin=True)`) | Where engineering asks to see the motorized fastening (step 21): chuck, adapter, socket and the placeholder bit turn about the tool axis (`sub` channels `chuck` / `adapter` / `socket` / `bit`, clockwise from the tool side) while the screw runs home; the drill **body** stays still and the orange arrow stays as the secondary indicator. The shortest extension (`STEP21.extensions`) for which every working pose and retract is collision-free is chosen per step; a screw no straight drill reaches is turned in by hand (flagged). Tool shots frame the bit at the screw **and** the drill body on its extension. |
+| *v3.1* **Solid props** (`prop(..., solid=True, solid_xform=None)`) | A presentation element the parts rest on (worktable, wooden supports) becomes a collision obstacle for every motion and tool path of that step only (also in the turned-over frame of a carrier step, `solid_xform`); props are drawn with a depth offset so a thin part resting on them never shows them through itself. Supports are sized from the **measured** underside of what they carry (`BENCH.support_gap`). |
 | *v3.0* **Pre-applied material** (`gasket(..., preapplied=True)`) | A strip that comes on the part as supplied (door gasket tape on the filter cover) is shown from the start of the step, never laid, and needs no shot or time. |
 | *v3.0* **Timed x-ray start** (`camera.xrayFrom`) | The x-ray view begins at a time (the unit is first seen whole while it turns over); together with `xrayUntil` it gives an x-ray window. |
 | *v2.4* **Bead outside a neighbour** (`bead_path(away=…, rel=(part,))`) | The nozzle leans away from a point (`CAULKING.lean_away`) and the dispenser is checked *relative to* a part that moves with the bead (`rel`) — e.g. the door silicone outside the Door Frame. Corner rounding small enough (`corner=2`) to keep the bead clear of a square corner. |
@@ -327,6 +329,18 @@ operation, show an indicator instead. The reference case:
 - *v2.4* **Labels on a part** (`dims(..., text_h=…)` with `attach`): smaller text and thinner lines for macro views —
   e.g. the terminal numbers 1–6 + PE on the insert, shown for the whole wiring step. Fractions in labels
   (`1.5 in`, `1/2 in min`). Dimensions that position a label stay until the labelled part is in place.
+
+- *v3.1* **Push arrow** (`pressArrow` fx, `steps_unit.press_arrow`): a straight orange arrow on a button being pressed to its seated
+  (CAD) pose; it appears 0.3 s before the press, travels down with the button over its whole stroke and fades 0.35 s after it is
+  seated (`PRESS_ARROW` in `standards.py` / `standards.js`). Used for the six SQUICH actuator buttons of step 16.
+
+**Rule D3c (v3.1) — Engineering reference views.** Where engineering supplies a camera reference (a screenshot of the wanted
+view), recover its direction from the image (render-and-compare or re-projection of known points) and use it unchanged with
+`Step.fixed_shot(t, target, radius, direction, glide=…)`: the direction is not re-scored, and the camera distance is limited
+per shot (`camera.shotMax`, metres: `free_distance` along the direction − `CAMERA.limit_margin`) so the camera stays outside the
+unit whatever the viewport does to the framing radius (`UnitCamera.shotState` takes the smaller of the fitted and the limited
+distance). Enter it with a `glide` shot (slow orbit over the interval) after a hold of the previous view. Step 16, second
+phase: `STEP16_PHASE2_VIEW` from *Connector_cameraPerspective*.
 
 **Rule D3b (v2.5) — Timed views inside a step.** An operation may need the unit opened (x-ray) first and closed
 afterwards (the impeller, then the gauge on the front): `camera.xrayUntil` ends the x-ray view and its highlight at a
@@ -441,6 +455,13 @@ action, hardware labels and report (*sheet metal screw* for the guard, bellmouth
 written as on the drawing (*#8-32 UNC*, *1/4 in NPT*) and spoken in words (*number 8-32 UNC*, *quarter inch NPT*);
 `Step.tap(..., thread=...)` puts the thread in the tap tool label. Change text only — never geometry — for terminology.
 
+**Rule F9b — Hardware panel position (v3.1).** The hardware panel floats on the **left** of the 3D view directly below the
+step card (*HardwareRelocation_Interface* reference): `main.js #trackInsets` sets its top from the card's bottom and its
+height from the room left in the view (it scrolls inside); a tall expanded card scrolls inside itself so the panel keeps up to
+42 % of the view; the model is framed right of the left column. ≤ 860 px wide it becomes a strip along the bottom of the view.
+Two or more lines switch to compact rows with a two-line size / description; an item installed at several locations has one
+line per location and is counted once (*14 pcs · 1 item · 3 locations*).
+
 **Rule F9 — Hardware and purchasing data (v3.0).** Every hardware item has one record in `assets/unit/hardware.json`
 (`pipeline/unit/build_hardware.py`): name, category, identification, picture, CAD node ids, quantity per unit, related steps
 and purchasing data copied from the authoritative list (`pipeline/unit/data/hardware-purchasing.csv`). The hardware panel
@@ -451,7 +472,17 @@ the navigation position only (never on the step clock), so loops, pause, the cam
 
 **Rule F10 — Preparation is not a step (v3.0).** Work done before the numbered steps (the clip-nut preparation, the
 work-area tour) lives in *Before you start* and the WORK AREA view: it never renumbers the steps, installs nothing and
-never changes the step data or the 45-minute plan.
+never changes the step data or the 45-minute plan. *v3.1 (engineering change):* every clip nut is now **installed** in step
+2 (*Install the clip nuts*: 8 base flange, 4 bracket supports, 2 upper door flange — one location after the other, each with
+its own view; x-ray window only for the supports); the preparation counts them out by location for that step.
+
+**Rule F11 — Work-area camera and narration (v3.1).** The WORK AREA opens with a glide (`overview.enter`) into the
+*WorkAreaPerspective* camera (`workarea.json overview`, recovered from the screenshot: 0.55 px RMS); narrower views step back
+along the same line (re-aimed when the view's size settles, until the user takes the camera); orbiting stays in front of the wall. Each section (overview, station, clip-nut preparation, review) has one
+narration (`build_workarea.work_area_narration`, recorded as `wa-*` by `npm run narration`), played once on entering the section
+by the work area's own `Narrator` (the assembly voice stays paused underneath); an item keeps its station's narration, a new
+section stops the previous one, the tour waits for the voice before it changes section, and the bar has Pause / Replay / Mute /
+volume. Mute is one setting for both voices (stored once; the assembly narration follows a change made in the work area). Narration texts come from the work-area and step data only — no safety instruction the process documents do not contain.
 
 **Rule F8 — Planned time, not elapsed time (v2.9).** The operator view (step card, AR panel) shows the step's planned
 time and its window in the 45:00 cycle plan (`assets/unit/step-targets.json`, `planWindows()` in `analytics.js`), never
@@ -638,6 +669,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 
 | Version | Change |
 |---|---|
+| 3.1 | Clip nuts of steps 2, 11, 24 installed together in step 2 (39 steps; plan, hardware, narration and the work-area tray follow); hardware panel on the left below the step card (F9b); WORK AREA reference camera, glide entry and per-section narration with voice controls (F11); step 16 second phase in the *Connector_cameraPerspective* view (`fixed_shot`, `shotMax`, glide — D3c) and push arrows on the actuator buttons (seated pose = CAD, verified on the geometry); steps 19–20 solid worktable and supports sized from the measured plate underside; step 21 drill with turning chuck and bit on the shortest collision-free extension. Tests: section [18] (`ONLY=v31`). |
 | 3.0 | Hardware and purchasing data (F9: one record per item, `hardware.json`, "Not provided", hardware panel + step card + BOM + work area); preparation outside the numbered steps (F10: clip-nut preparation, WORK AREA); whole unit turned over with a rigid carrier, stage-frame keys, static props and stage shots (steps 20–21); pre-applied gasket tape (step 25); timed x-ray start; step 15 bare conductors (1/4 in, no crimping) inserted in step 15, locked in step 16. Tests: section [17] (`ONLY=v30`). |
 | 2.9 | Exact pause / resume (`App.togglePlayback`, `Sequencer.pause`, camera `dt = 0`) for button, Space, ✋ palm-up gesture (3D palm normal + tracker hand label, 0.6 s hold) and AR; collapsible step card (voice controls stay); terminology / thread rules F7 (`Step.tap(thread=)`); planned time in the operator view (F8); unit AR: WebXR panel with instruction, specs, planned time, Replay, Pause; AR Quick Look per position baked from the UnitRig tracks (`js/ar/UnitQuickLook.js`: every moving object sampled at 10 Hz, visibility as scale, parts end at the CAD pose — checked). |
 | 2.1 (`cc98332`) | Reference implementation: per-operation camera shots, collision-free clips and tool paths, vertical-first motions, Phase 3 dependency order, pre-installed rivets, drill rotation arrow, rivet-gun materials, exploded views ×2, no yellow warnings. |

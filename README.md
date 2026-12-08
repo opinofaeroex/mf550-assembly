@@ -27,6 +27,38 @@ mode for phones and tablets.
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
 
+## 0.v31 What's new in version 3.1
+
+**Work-area camera and narration, all clip nuts in one step, the hardware panel on the left, and corrections to steps 16,
+19 / 20 and 21.** Everything else is unchanged.
+
+* **Clip nuts in one step (39 steps).** *Install the clip nuts* (step 2) installs all 14 before the rest of the assembly:
+  8 on the base flange (from below), 4 on the impeller bracket supports (x-ray window) and 2 on the upper door flange —
+  the same parts, slide-on directions and collision checks as before, one location after the other, each with its own
+  view and its own sentence of the narration. Step 11 now only lowers the motor assembly over the four clip nuts; the old
+  step 24 is gone, so the later steps move up by one. Hardware (one line per location, counted once), the 45-minute plan
+  (step 2 = 1:15, still 45:00 in total; step 11 kept at 0:45 — to review), the clip-nut tray of the work area (by location)
+  and the narration follow.
+* **Hardware panel on the left** (*HardwareRelocation_Interface*): a floating panel directly below the step card,
+  aligned with it, with the picture, quantity, name, size / description, supplier and vendor P/N; a tall step card scrolls
+  inside so the panel keeps its room; compact rows from two lines; a strip along the bottom of the view on portrait
+  tablets and phones.
+* **Work area.** Opens with a glide into the *WorkAreaPerspective* camera (recovered from the screenshot); the orbit stays
+  in front of the wall. Each section — overview, the six stations, the clip-nut preparation, the review — is introduced by
+  the natural voice (9 new recordings, texts built from the work-area data, nothing invented), once per section, the
+  previous voice stopped on a new section, the tour waiting for the voice; Pause / Replay / Mute / volume in the bar.
+* **Step 16.** Terminals 1–3 keep their top view; for terminals 4–6 and the PE screw the camera glides into the
+  *Connector_cameraPerspective* view (its distance is limited so the camera stays outside the back panel). Each actuator
+  button is pressed over its whole stroke to its seated position with an orange push arrow — the seated position is the
+  CAD pose: the supplied insert model gives the buttons no lower position (their legs bear on the wire face, checked).
+* **Steps 19–20.** The wooden supports are sized from the measured underside of the bellmouth plate (0.5 mm gap) and drawn
+  so they never show through the thin plate; the worktable and supports are now collision obstacles for the plate,
+  bellmouth, screws and drill in step 19 and for the plate assembly's path in the turned-over unit in step 20 (all clear).
+* **Step 21.** The cordless drill (6 in socket extension, generic) approaches, engages and drives the four screws it can
+  reach with its chuck and bit turning, then retracts; the four under the back panel flange and the spring nut angle have
+  no straight access in the CAD and are turned in by hand (flagged: a right-angle attachment is needed).
+* Tests: section [18] (`ONLY=v31`), and the 40-step checks updated to 39.
+
 ## 0.v30 What's new in version 3.0
 
 **Hardware identification and purchasing data, the clip-nut preparation, a digital work area and five corrected steps
@@ -1288,6 +1320,10 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **3.1** — Work-area camera and narration, clip nuts in one step, hardware panel on the left (see § 0.v31): all 14 clip
+  nuts installed in step 2 (39 steps), WorkAreaPerspective camera with a glide entry and per-section natural-voice
+  narration with controls, hardware panel below the step card, step 16 reference view and push arrows, steps 19–20 solid
+  supports from the measured plate underside, step 21 drill with turning chuck and bit. Tests: section [18].
 * **3.0** — Hardware identification and work area (see § 0.v30): hardware panel (pictures, quantities, supplier #,
   vendor P/N, "Not provided") and "Hardware & purchasing" in the step card from one record per item
   (`assets/unit/hardware.json`, purchasing source `pipeline/unit/data/hardware-purchasing.csv`); BOM data sheet with the
@@ -1433,7 +1469,7 @@ supplied drill model (`public/assets/unit/tools/torquewrench.glb`).
 **Where.** `public/dashboard.html` (live: https://opinofaeroex.github.io/mf550-assembly/public/dashboard.html), opened
 with the *Dashboard* button in the header of the assembly view or the link in the run panel; *Back to assembly* returns
 to the step that was open. It is a separate, light page (no 3D model is loaded), so it never slows the assembly viewer.
-Workflow: the **unit installation** (40 steps, read from `assets/unit/assembly.json` — never a separate step list).
+Workflow: the **unit installation** (39 steps since v3.1, read from `assets/unit/assembly.json` — never a separate step list).
 
 ### 11.1 Data architecture
 
@@ -1525,7 +1561,7 @@ and TOTAL row; charts in plain SVG (no library), full width (v2.8):
   unit.
 * **Cycle plan vs actual** (v2.9, the selected unit) — planned cycle, actual elapsed (with the step in progress and its
   time so far), remaining, schedule status (badge with icon and text), progress; a timeline from 0:00 to 45:00 (further
-  when the unit runs over): *Plan* = the 40 planned step times end to end (completed part lighter, current step
+  when the unit runs over): *Plan* = the planned step times (39 since v3.1) end to end (completed part lighter, current step
   outlined), *Actual* = the recorded step times end to end (blue within the planned time, orange over it, the step in
   progress striped), the dashed cycle target; hover a segment for planned / actual / difference. Without a selected
   unit the plan alone is shown.

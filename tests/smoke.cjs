@@ -1032,7 +1032,7 @@ async function testUnitAR(browser) {
       badge: $('ar-step-badge').textContent, title: $('ar-step-title').textContent, text: $('ar-step-text').textContent === s.text, body: !$('ar-step-body').hidden,
       specs: $('ar-step-specs').textContent, plan: $('ar-step-plan').textContent, controls: !$('ar-controls').hidden, replay: !$('ar-replay').disabled };
   });
-  check(caps.mode === 'webxr' && caps.state === 'supported' && a0.presenting && a0.placed && a0.scale === 1 && a0.cam === 'ar' && a0.badge === 'Step 18 / 40' && a0.title === 'Install the impeller guard'
+  check(caps.mode === 'webxr' && caps.state === 'supported' && a0.presenting && a0.placed && a0.scale === 1 && a0.cam === 'ar' && a0.badge === 'Step 18 / 39' && a0.title === 'Install the impeller guard'
     && a0.text && a0.body && /Impeller Guard Sheet Metal Screw/.test(a0.specs) && /Tools: Cordless drill/.test(a0.specs) && a0.plan === 'Planned time 1:15 of the 45:00 cycle' && a0.controls && a0.replay,
     `WebXR (unit tutorial): step 18 placed on the detected floor at 1:1, the device camera takes over; the AR panel shows "${a0.badge}", the title, the instruction, components / tools and "${a0.plan}"`);
   const all = await page.evaluate(() => {
@@ -1044,7 +1044,7 @@ async function testUnitAR(browser) {
     }
     return { n: app.model.stepCount, bad };
   });
-  check(all.n === 40 && all.bad.length === 0, `every step is reachable inside AR: ${all.n} of ${all.n} steps show their own number, instruction and scene without leaving the session ${all.bad.join(',')}`);
+  check(all.n === 39 && all.bad.length === 0, `every step is reachable inside AR: ${all.n} of ${all.n} steps show their own number, instruction and scene without leaving the session ${all.bad.join(',')}`);
   const a1 = await page.evaluate(async () => {
     const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     app.seq.goTo(17); await wait(300);
@@ -1082,7 +1082,7 @@ async function testUnitAR(browser) {
     return { lastNext, lost, back, inAR: app.inAR, toast: $('toast').hidden ? '' : $('toast').textContent, stage: app.viewer.stage.position.length(), pos: app.seq.pos };
   });
   check(a2.lastNext && a2.lost.shown && /Tracking lost/.test(a2.lost.text) && a2.back, `final step: NEXT in AR is disabled (the run is finished outside AR); tracking lost → "${a2.lost.text}", hidden again when tracking returns`);
-  check(!a2.inAR && /ended by the browser or the device/.test(a2.toast) && a2.stage === 0 && a2.pos === 39,
+  check(!a2.inAR && /ended by the browser or the device/.test(a2.toast) && a2.stage === 0 && a2.pos === all.n - 1,
     `a session ended by the system: back to the 3D viewer at the same step with an explanation ("${a2.toast.slice(0, 60)}…")`);
   await page.click('#btn-ar');
   await waitFor(page, () => app.inAR, null, 20000);
@@ -1488,14 +1488,15 @@ async function testVoiceAssets(browser) {
       }));
     }
     await Promise.all(jobs);
-    return { positions, count: man.count, voice: man.voice, format: man.format, missing, textDiff, bad, durDiff, bytes,
+    const waCount = Object.keys(man.entries).filter((k) => /^wa-/.test(k)).length;     // v3.1: the work-area section narrations (tested in [18])
+    return { positions, count: man.count, waCount, voice: man.voice, format: man.format, missing, textDiff, bad, durDiff, bytes,
       uPositions, uMissing, uDiff, uSteps: um.stepCount,
       uDescriptive: uNames.every((f) => /^en-US-heart\/unit-(overview|kit|step-\d\d-[a-z0-9-]+)\.mp3$/.test(f)),
       descriptive: names.every((f) => /^en-US-heart\/(overview|parts-kit|complete|step-\d\d-[a-z0-9-]+)\.mp3$/.test(f)),
       unique: new Set([...names, ...uNames]).size === names.length + uNames.length, sample: names[10] };
   });
-  check(r.positions === 72 && r.count === 72 + r.uPositions && r.missing.length === 0 && r.textDiff.length === 0,
-    `${r.count} recordings: ${r.positions} parts-tutorial positions (overview, parts kit, 69 steps, completion), each of exactly the spoken script ${[...r.missing, ...r.textDiff].join(' ')}`);
+  check(r.positions === 72 && r.count === 72 + r.uPositions + r.waCount && r.waCount === 9 && r.missing.length === 0 && r.textDiff.length === 0,
+    `${r.count} recordings: ${r.positions} parts-tutorial positions (overview, parts kit, 69 steps, completion), each of exactly the spoken script; + ${r.uPositions} unit, + ${r.waCount} work area ${[...r.missing, ...r.textDiff].join(' ')}`);
   check(r.uPositions === r.uSteps + 2 && r.uMissing.length === 0 && r.uDiff.length === 0 && r.uDescriptive,
     `v2.4: unit tutorial narrated with the natural voice — ${r.uPositions} recordings (overview, components, ${r.uSteps} steps), each of exactly the text the app speaks ${[...r.uMissing, ...r.uDiff].join(' ')}`);
   check(r.bad.length === 0 && r.durDiff.length === 0,
@@ -1862,8 +1863,8 @@ async function testUnit(browser) {
     const m = app.model; const T = (t) => m.steps.findIndex((s) => s.title === t);
     const out = {};
     // base clip nuts: every one starts straight BELOW its seat and rises (no lateral approach)
-    const kb = T('Install the base clip nuts');
-    out.nuts = m.steps[kb].tracks.parts.map((tr) => { const k = tr.keys[0]; return { dy: k[2], lat: Math.hypot(k[1], k[3]) }; });
+    const kb = T('Install the clip nuts');                 // v3.1: all clip nuts in step 2 — the base-flange ones (Nuts_Base) rise from below
+    out.nuts = m.steps[kb].tracks.parts.filter((tr) => m.node(m.node(tr.node).parent).name === 'Nuts_Base').map((tr) => { const k = tr.keys[0]; return { dy: k[2], lat: Math.hypot(k[1], k[3]) }; });
     out.nutsUnderside = !!m.steps[kb].camera.underside;
     // the ten pre-installed closed-end rivets: installed with the main body (step 1), no motion, no rivet-gun use
     const pre = [22, 23, 35, 24, 39, 37, 26, 27, 25, 36].map((n) => `Closed-End Rivet (${n})`);
@@ -1880,7 +1881,7 @@ async function testUnit(browser) {
     // drill: no socket / adapter / chuck rotation channels, body fixed while the arrow shows; one arrow per drilled fastener
     let rotCh = 0, bodyTurn = 0, arrows = 0;
     for (const s of m.steps) for (const tr of s.tracks.tools.filter((t) => t.tool === 'drill')) {
-      rotCh += ['socket', 'adapter', 'chuck'].filter((c) => tr.sub && tr.sub[c]).length;
+      if (s.title !== 'Fasten the bellmouth plate and turn the unit upright') rotCh += ['socket', 'adapter', 'chuck'].filter((c) => tr.sub && tr.sub[c]).length;   // v3.1: step 21 shows the chuck turning
       for (const f of s.tracks.fx.filter((x) => x.type === 'spinArrow')) {
         const ks = tr.keys.filter((k) => k[0] >= f.t[0] - 1e-6 && k[0] <= f.t[1] + 1e-6);
         for (let i = 1; i < ks.length; i++) bodyTurn = Math.max(bodyTurn, 1 - Math.abs(ks[i][4] * ks[0][4] + ks[i][5] * ks[0][5] + ks[i][6] * ks[0][6] + ks[i][7] * ks[0][7]));
@@ -1924,7 +1925,7 @@ async function testUnit(browser) {
     'Prepare the motor leads and insert them into the insert', 'Lock the connector insert terminals', 'Fit the connector hood over the insert'];
   check(JSON.stringify(v21.p3) === JSON.stringify(p3want), `Phase 3 order: ${v21.p3.join(' → ')}`);
   check(v21.rotCh === 0 && v21.bodyTurn < 1e-5 && v21.arrows >= 20 && !v21.arrowVis[0] && v21.arrowVis[1] && !v21.arrowVis[2] && v21.arrowColour === 'ff7a1a',
-    `drill body and socket never rotate; ${v21.arrows} orange (#${v21.arrowColour}) rotation arrows, each shown only while its fastener is tightened`);
+    `drill body never rotates (chuck and socket turn only in step 21, v3.1); ${v21.arrows} orange (#${v21.arrowColour}) rotation arrows, each shown only while its fastener is tightened`);
   check(v21.toolPathsClear >= v21.toolPaths.length - 1 && v21.unclearTools.every((w) => /tapdrill/.test(w)) && v21.tapFlagged && v21.clipClear === v21.clipChecks.length,
     `collision-free: ${v21.toolPathsClear}/${v21.toolPaths.length} tool paths and ${v21.clipClear}/${v21.clipChecks.length} clip-nut slides (sheet not tolerated)${v21.unclear.length ? '; still flagged (CAD): ' + v21.unclear.join(', ') : ''}`);
   check(v21.shotSteps === v21.N && v21.uniqueShotSets === v21.N && v21.rMin >= 0.034 && v21.inside === 0 && v21.occluded / v21.shots < 0.02,
@@ -1933,11 +1934,11 @@ async function testUnit(browser) {
   // runtime camera: follows the shots in auto mode, user orbit is never overridden, refocus resumes, loop restarts at shot 0
   const cam = await page.evaluate(async () => {
     const c = app.cameraCtl, v = app.viewer, m = app.model;
-    const k = m.steps.findIndex((s) => s.title === 'Install the base clip nuts');
+    const k = m.steps.findIndex((s) => s.title === 'Install the clip nuts');
     app.seq.goTo(k); app.seq.speed = 0; app.seq.t = 0; c.focus(k, { instant: true });
     const dirOf = () => v.camera.position.clone().sub(v.controls.target).normalize();
     const p0c = v.camera.position.clone(), t0c = v.controls.target.clone();
-    const shots = m.steps[k].camera.shots; const tMid = shots[Math.floor(shots.length / 2)][0] + 0.3;
+    const shots = m.steps[k].camera.shots; const tMid = shots[3][0] + 0.3;            // v3.1: a base-flange clip nut (seen from below)
     app.seq.t = tMid; for (let i = 0; i < 90; i++) c.update(1 / 30);
     const want = c.shotState(k, tMid); const d1 = dirOf();
     const follow = d1.angleTo(want.dir) * 180 / Math.PI + v.controls.target.distanceTo(want.target) * 1000;   // deg + mm
@@ -2034,7 +2035,7 @@ async function testUnit(browser) {
     out.tabTie = fxOf(kz, 'ziptie').length === 1 && fxOf(kz, 'ziptie')[0].attach === id('Motor Mounting Bracket') && fxOf(kz, 'cable').some((f) => f.group === 'jacket' && f.rigid);
     const low = m.steps[kl].tracks.parts.find((tr) => tr.node === id('Impeller Drive Motor'));
     out.lowered = Math.abs(low.keys[0][3] - 0.6) < 1e-6 && Math.hypot(...low.keys[low.keys.length - 1].slice(1, 4)) < 1e-9;
-    out.clipText = [T('Install the base clip nuts'), kl, T('Install the access door clip nuts')].every((k) => /fully seated/.test(m.steps[k].text) && /firmly holding its position/.test(m.steps[k].text));
+    out.clipText = [T('Install the clip nuts')].every((k) => /fully seated/.test(m.steps[k].text) && /firmly holding its position/.test(m.steps[k].text)) && /installed in step 2/.test(m.steps[kl].text);   // v3.1
     // motor cable: black jacket, routed before the bracket is fastened; ends prepared at the work position
     const kr = T('Route the motor cable through the L-connector'), kf = T('Fasten the motor mounting bracket');
     const jk = fxOf(kr, 'cable');
@@ -2136,8 +2137,8 @@ async function testUnit(browser) {
     out.doorKit = !door.intersectsBox(filt) && door.min.x - filt.max.x > 0.02;
     const gbc = app.loaded.objects.get(id('Gauge Box Cover')); const g0 = new THREE.Vector3().setFromMatrixPosition(rig.parts.get(id('Gauge Box Cover')).L0);
     out.gaugeCoverKit = gbc.position.distanceTo(g0) > 0.1;
-    const kclip = T('Install the access door clip nuts');
-    out.clips = m.steps[kclip].nodes.map((i) => m.node(i).name).sort();
+    const kclip = T('Install the clip nuts');             // v3.1: the access door clip nuts are installed with all the others in step 2
+    out.clips = ['Clip Nut (12)', 'Clip Nut (5)'].filter((n) => m.steps[kclip].nodes.includes(id(n)));
     out.clipsPre = ['Clip Nut', 'Clip Nut (1)'].every((n) => m.node(id(n)).step === 0 && !m.steps.some((s, k) => k > 0 && s.tracks.parts.some((tr) => tr.node === id(n) && !tr.hold)));
     // door: rubber gasket tape first (4 strips, long sides first), then the black silicone bead, attached to the door
     // v3.0: the gasket tape comes already applied on the filter cover (shown from the start, never laid); only the silicone is applied
@@ -2226,7 +2227,7 @@ async function testUnit(browser) {
   check(JSON.stringify(v22.bench) === JSON.stringify([0, 0.04, 0.6]) && v22.wheelWithMotor && v22.bracketStep && v22.table && v22.lowered,
     'motorized impeller (motor + wheel, as supplied) on a worktable beside the unit; Motor Mounting Bracket-1 fitted onto it there; the assembly is lifted into the unit');
   check(v22.torque && v22.marks && v22.arrow && v22.tabTie, 'motor bolts tightened one by one with the torque wrench (approved torque, no invented value), red marks, yellow rotation-arrow sticker (26 × 77 mm) and the cable tie on the bracket tab');
-  check(v22.clipText, 'clip nut steps end with the seating / alignment / holding check');
+  check(v22.clipText, 'the clip-nut step ends with the seating / alignment / holding check (v3.1: one step; step 11 refers to it)');
   check(v22.jacket && v22.order, 'motor cable: black outer jacket (Ø8 mm) fed from the bracket tab through the L-connector — routed BEFORE the bracket is fastened');
   check(v22.strip && v22.cores && v22.quarterInch && v22.stripOrder && v22.stripper && v22.noCrimp,
     'v3.0 cable end: hood threaded on, jacket cut back 1.5 in (dimension), factory ends cut off (not GND) and leads stripped 1/4 in with the generic cutter / stripper, pairs twisted — no ferrules, no splices, no crimping anywhere');
@@ -2238,7 +2239,7 @@ async function testUnit(browser) {
   check(v22.stickers.length === 2 && v22.stickers.every((x) => x[2]) && v22.stickerKit && v22.soft && v22.softState,
     `filter labels on both stage filters (${v22.stickers.map((x) => `${x[0]} → ${x[1]}`).join(', ')}), attached; soft highlight (no x-ray overlay) keeps them readable`);
   check(v22.filterDims, 'stage filter label measurements stay visible until each filter is fully installed');
-  check(v22.doorKit && v22.gaugeCoverKit && v22.clips.join() === 'Clip Nut (12),Clip Nut (5)', 'components view: door clear of the filters, gauge box cover exploded; door clip-nut step installs Clip Nut (12) / (5) only');
+  check(v22.doorKit && v22.gaugeCoverKit && v22.clips.join() === 'Clip Nut (12),Clip Nut (5)', 'components view: door clear of the filters, gauge box cover exploded; the upper door clip nuts Clip Nut (12) / (5) are installed in the clip-nut step (v3.1)');
   check(v22.tape && v22.gasketFollows && v22.washerLabel && v22.beadOutside, 'v3.0 door: the rubber gasket tape (4 strips, 1 in × .187 in) is already on the cover from the start (never laid), only the black silicone bead is applied along its inner edge — outside the Door Frame, nozzle clear of it — both following the door; Bonded Sealed Washer naming');
   check(v22.dims && v22.tap && v22.hold, 'decal positions in inches; bracket holes tapped on the worktable before the brackets go on the body; clamp bolt held by the wrench while the drill drives its nut');
   check(v22.gauge && v22.airflow && v22.listen && !v22.hepa && v22.fbf, 'gauge hole tapped, gauge + box cover installed, gauge check (look icon) BEFORE the electrical verification; air path + rotation arrow; listening check (icon); Fibre Bed Filter');
@@ -2355,7 +2356,7 @@ async function testUnit(browser) {
     // 11-12 order: gauge check -> FBF in -> electrical test -> FBF out (onto the worktable) -> final check -> storage
     const kf = T('Install the Fibre Bed Filter'), kr = T('Remove the Fibre Bed Filter'), kfin = T('Final assembly overview'), kst = T('Move the unit to workshop storage');
     const fbf = m.partIds.filter((i) => m.node(m.node(i).parent).name === 'HepaFilter');
-    out.order = m.stepCount === 40 && kf === k35 + 1 && kv === kf + 1 && kr === kv + 1 && kfin === kr + 1 && kst === kfin + 1 && kst === m.stepCount - 1
+    out.order = m.stepCount === 39 && kf === k35 + 1 && kv === kf + 1 && kr === kv + 1 && kfin === kr + 1 && kst === kfin + 1 && kst === m.stepCount - 1
       && !m.steps.some((s) => /^Install the filter clamp$/i.test(s.title)) && fbf.every((i) => m.node(i).step === kf && m.node(i).removed === kr)
       && fxOf(kr, 'prop').length === 1 && m.steps[kr].checks.every((c) => c.clear) && !m.steps[kr].nodes.length
       && m.steps[kr].tracks.parts.length === fbf.length && fxOf(kr, 'needle').length === 1 && fxOf(kr, 'needle')[0].keys.every((k) => k[1] === 0);
@@ -2450,7 +2451,7 @@ async function testUnit(browser) {
     const ref = c16.shots.filter((sh) => Math.abs(sh[4] - 0.75) < 0.05 && Math.abs(sh[5] - 0.5) < 0.05 && Math.abs(sh[6] - 0.433) < 0.05);
     const nums = fxOf(k16, 'dims').filter((f) => ['4', '5', '6'].includes(f.labels[0].text));
     const pe = fxOf(k16, 'dims').find((f) => f.labels[0].text === 'PE');
-    out.view16 = ref.length === 1 && nums.length === 3 && nums.every((f) => { const n = f.labels[0].normal; return n[0] * 0.75 + n[1] * 0.5 + n[2] * 0.433 > 0.95 * Math.hypot(0.75, 0.5, 0.433); })
+    out.view16 = ref.length >= 1 && nums.length === 3 && nums.every((f) => { const n = f.labels[0].normal; return n[0] * 0.75 + n[1] * 0.5 + n[2] * 0.433 > 0.95 * Math.hypot(0.75, 0.5, 0.433); })
       && nums.every((f) => f.t[0] >= ref[0][0] - 0.01) && c16.shots.filter((sh) => sh[0] > ref[0][0] && sh[0] < nums[2].t[1]).length === 0;
     // 6 right-hand step list: a call to action under every title
     const acts = [...document.querySelectorAll('#steps-list li[data-step] .sa')].map((e) => e.textContent);
@@ -2472,35 +2473,36 @@ async function testUnit(browser) {
     const out = {};
     out.sms = [18, 19, 21].every((n) => /sheet metal screw/i.test(S(n).text) && /sheet metal screw/i.test(S(n).speech || S(n).text) && !/machine screw/i.test(S(n).text + ' ' + (S(n).speech || ''))
       && (S(n).hardware || []).filter((h) => /screw/i.test(h.name)).every((h) => /Sheet Metal Screw/.test(h.name) && /sheet metal screw/i.test(h.type)));
-    out.unc = /#8-32 UNC/.test(S(29).text) && /#8-32 UNC/.test(S(29).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(29));
-    out.npt = /1\/4 in NPT/.test(S(33).text) && /1\/4 in NPT/.test(S(33).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(33));
+    out.unc = /#8-32 UNC/.test(S(28).text) && /#8-32 UNC/.test(S(28).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(28));   // v3.1: steps 29 / 33 → 28 / 32
+    out.npt = /1\/4 in NPT/.test(S(32).text) && /1\/4 in NPT/.test(S(32).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(32));
     app.seq.goTo(16); await new Promise((r) => setTimeout(r, 300));
     const card = document.getElementById('step-card'), cs = (id) => parseFloat(getComputedStyle(document.getElementById(id)).fontSize);
     out.target = document.getElementById('step-target').textContent;
     out.fonts = { title: cs('step-title'), desc: cs('step-desc') };
     const w0 = card.getBoundingClientRect().width, h0 = card.getBoundingClientRect().height;
     document.getElementById('step-card-toggle').click();
-    for (let k = 0; k < 40 && card.getBoundingClientRect().height > 130; k++) await new Promise((r) => setTimeout(r, 100));   // the .28 s collapse transition (slow software rendering)
+    for (let k = 0; k < 150 && card.getBoundingClientRect().height > 130; k++) await new Promise((r) => setTimeout(r, 100));   // the .28 s collapse transition (slow software rendering: ~1–2 frames/s)
     const r1 = card.getBoundingClientRect();
     out.collapsed = { cls: card.classList.contains('is-collapsed'), w: Math.round(r1.width), h: Math.round(r1.height), w0: Math.round(w0), h0: Math.round(h0),
       aria: document.getElementById('step-card-toggle').getAttribute('aria-expanded'), inert: document.getElementById('step-card-body').inert,
       play: getComputedStyle(document.getElementById('nar-play')).display !== 'none' && document.getElementById('nar-play').getBoundingClientRect().height > 0,
-      mini: document.getElementById('step-mini').textContent, stored: localStorage.getItem('mf550.stepcard.collapsed'), insets: { ...app.viewer.insets } };
+      mini: document.getElementById('step-mini').textContent, stored: localStorage.getItem('mf550.stepcard.collapsed'), insets: { ...app.viewer.insets },
+      tray: !document.getElementById('hw-tray').hidden, trayRight: document.getElementById('hw-tray').getBoundingClientRect().right - document.getElementById('viewport').getBoundingClientRect().left };
     app.seq.goTo(17); await new Promise((r) => setTimeout(r, 200));
     out.miniNext = document.getElementById('step-mini').textContent === m.steps[17].title && card.classList.contains('is-collapsed');
     document.getElementById('step-card-toggle').click();
-    for (let k = 0; k < 40 && card.getBoundingClientRect().height <= 200; k++) await new Promise((r) => setTimeout(r, 100));
+    for (let k = 0; k < 150 && card.getBoundingClientRect().height <= 200; k++) await new Promise((r) => setTimeout(r, 100));
     out.expanded = !card.classList.contains('is-collapsed') && Math.round(card.getBoundingClientRect().height) > 200 && !document.getElementById('step-card-body').inert
       && localStorage.getItem('mf550.stepcard.collapsed') === 'false';
     return out;
   });
-  check(v29.sms && v29.unc && v29.npt, 'v2.9 terminology: steps 18, 19, 21 say sheet metal screws (text, narration, hardware, no machine screws); step 29 #8-32 UNC and step 33 1/4 in NPT in the text and the tap label');
+  check(v29.sms && v29.unc && v29.npt, 'v2.9 terminology: steps 18, 19, 21 say sheet metal screws (text, narration, hardware, no machine screws); step 28 #8-32 UNC and step 32 1/4 in NPT in the text and the tap label');
   check(/^Planned time 2:00 · plan \d+:\d{2} → \d+:\d{2} of the 45:00 cycle$/.test(v29.target) && v29.fonts.title <= 15 && v29.fonts.desc <= 12.5,
     `v2.9 step card: "${v29.target}"; smaller type (title ${v29.fonts.title} px, text ${v29.fonts.desc} px)`);
   const vc = v29.collapsed;
   check(vc.cls && vc.aria === 'false' && vc.inert && vc.play && vc.w <= 340 && vc.h < 130 && vc.h < vc.h0 / 2 && vc.mini === 'Fit the connector hood over the insert' && vc.stored === 'true'
-    && vc.insets.left === 0 && vc.insets.top > 0 && v29.miniNext && v29.expanded,
-    `v2.9 collapse: ${vc.w0}×${vc.h0} → ${vc.w}×${vc.h} px (step number + title + voice / pause controls stay; hidden text inert; the 3D view gets the full width), remembered, follows the steps, expands again`);
+    && (vc.tray ? Math.abs(vc.insets.left - (vc.trayRight + 8)) < 2 && vc.insets.top === 0 : vc.insets.left === 0 && vc.insets.top > 0) && v29.miniNext && v29.expanded,
+    `v2.9 collapse: ${vc.w0}×${vc.h0} → ${vc.w}×${vc.h} px (step number + title + voice / pause controls stay; hidden text inert; the 3D view gets the full width — v3.1: right of the hardware panel when it is shown), remembered, follows the steps, expands again`);
 
   // v2.4: natural recorded voice in the unit tutorial
   await page.evaluate(() => app.seq.goTo(app.seq.first));
@@ -2630,12 +2632,13 @@ async function testDashboard(browser) {
   const pz = await page.evaluate(async (advSrc) => {
     const adv = eval(advSrc), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const cam = () => app.viewer.camera.position.toArray().map((x) => +x.toFixed(6)).join(',');
-    app.seq.speed = 0.3; app.seq.replay(); await wait(500);
+    const until = async (f, ms) => { const s0 = performance.now(); while (!f() && performance.now() - s0 < ms) await wait(50); };   // software rendering: ~1–2 frames/s here
+    app.seq.speed = 0.3; app.seq.replay(); await wait(500); await until(() => app.seq.t > 0, 10000);
     const a = app.togglePlayback('key');
     const t0 = app.seq.t, c0 = cam(), m0 = app.runs.stats().active_ms;
     await wait(900); adv(20);
     const t1 = app.seq.t, c1 = cam(), m1 = app.runs.stats().active_ms, play = app.state.get('playback');
-    const b = app.togglePlayback('key'); await wait(700);
+    const b = app.togglePlayback('key'); await wait(700); await until(() => app.seq.t > t1, 10000);
     const t2 = app.seq.t; app.seq.speed = 1;
     return { a, b, t0, t1, t2, c0, c1, m0, m1, play, pos: app.seq.pos };
   }, adv);
@@ -2662,7 +2665,7 @@ async function testDashboard(browser) {
     const r = await app.runs.completeRun(); return { id: r.id, n: r.steps.filter((x) => x.completed_at).length };
   }, adv);
   const canRestartAfter = await page.evaluate(() => { app.narrator.stop(); return app.seq.canRestart(); });
-  check(r4.n === 40 && canRestartAfter, `a second run completed through all ${r4.n} steps; with no run in progress the automatic restart is allowed again`);
+  check(r4.n === 39 && canRestartAfter, `a second run completed through all ${r4.n} steps; with no run in progress the automatic restart is allowed again`);
   // ------------------------------------------------------------- the dashboard (same device: same IndexedDB)
   const steps = await page.evaluate(() => app.model.steps.map((s) => s.title));
   const dash = await ctx.newPage(); const derr = []; dash.on('pageerror', (e) => derr.push(e.message));
@@ -2689,7 +2692,7 @@ async function testDashboard(browser) {
   });
   check(d1.opts.length === 2 && d1.opts.some((o) => /TEST-0002 · Completed/.test(o)) && d1.opts.some((o) => /No serial · Completed/.test(o)) && !d1.opts.some((o) => /Abandoned/.test(o)),
     `unit selector: the completed runs (serial or "No serial"), never the abandoned one (${d1.opts.length} runs)`);
-  check(d1.rows === 40 && /Completed/.test(d1.foot) && /TOTAL/.test(d1.foot) && d1.source === 'Data: this device',
+  check(d1.rows === 39 && /Completed/.test(d1.foot) && /TOTAL/.test(d1.foot) && d1.source === 'Data: this device',
     `summary table: one row per workflow step (${d1.rows}), TOTAL row with the completion time; source "this device"`);
   const bottExpected = await dash.evaluate(async () => {                               // longest completed step of the selected run, from the record
     const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
@@ -2697,15 +2700,16 @@ async function testDashboard(browser) {
     const done = run.steps.filter((x) => x.completed_at).sort((a, b) => b.active_ms - a.active_ms || a.step_number - b.step_number);
     return done.length ? done[0].step_number : null;
   });
-  check(/^\d+:\d{2}/.test(d1.build) && d1.target === '45:00' && /Overall assembly target per unit \(45 min\)/.test(d1.targetSub) && /planned step times add up to 5:34/.test(d1.targetSub)
+  const planSum = ((x) => `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`)(100 + 6 * (d1.rows - 1));   // the test targets: 100 s on step 4, 6 s on the others
+  check(/^\d+:\d{2}/.test(d1.build) && d1.target === '45:00' && /Overall assembly target per unit \(45 min\)/.test(d1.targetSub) && new RegExp(`planned step times add up to ${planSum}`).test(d1.targetSub)
     && d1.bott.startsWith(`Step ${bottExpected}: `) && /actual, the longest step/.test(d1.bottSub) && d1.units === `${builtToday} Built` && builtToday >= 1 && /Planned \(m:ss\).*Actual \(m:ss\).*Variance \(m:ss\)/.test(d1.head),
-    `KPIs in minutes:seconds (v2.9): last build ${d1.build}, target ${d1.target} (45 min, authoritative over Σ planned step times 5:34), bottleneck = the longest step "${d1.bott.slice(0, 40)}" (${d1.bottSub.slice(0, 40)}), units ${d1.units}`);
+    `KPIs in minutes:seconds (v2.9): last build ${d1.build}, target ${d1.target} (45 min, authoritative over Σ planned step times ${planSum}), bottleneck = the longest step "${d1.bott.slice(0, 40)}" (${d1.bottSub.slice(0, 40)}), units ${d1.units}`);
   check(d1.ptitle === 'Cycle plan vs actual' && d1.plan.length === 5 && /^PLANNED CYCLE 45:00/i.test(d1.plan[0]) && /^ACTUAL ELAPSED \d+:\d{2}/i.test(d1.plan[1]) && /^REMAINING \d+:\d{2}/i.test(d1.plan[2])
-    && /^SCHEDULE (COMPLETED WITHIN TARGET|COMPLETED OVER TARGET)/i.test(d1.plan[3]) && /^PROGRESS 40 \/ 40 steps/i.test(d1.plan[4]) && d1.pseg === 40 && d1.aseg === 40 && d1.pline === 1,
+    && /^SCHEDULE (COMPLETED WITHIN TARGET|COMPLETED OVER TARGET)/i.test(d1.plan[3]) && /^PROGRESS 39 \/ 39 steps/i.test(d1.plan[4]) && d1.pseg === 39 && d1.aseg === 39 && d1.pline === 1,
     `CYCLE PLAN VS ACTUAL (v2.9): ${d1.plan.join(' · ')}; timeline ${d1.pseg} planned + ${d1.aseg} actual segments, dashed cycle target`);
-  check(d1.titles.join('|') === 'Step duration by unit|Units developed vs time per unit' && d1.groups === 40 && d1.bars >= 41 && d1.dots === 2 && d1.cbars >= 1 && d1.tline >= 1,
+  check(d1.titles.join('|') === 'Step duration by unit|Units developed vs time per unit' && d1.groups === 39 && d1.bars >= 40 && d1.dots === 2 && d1.cbars >= 1 && d1.tline >= 1,
     `charts: STEP DURATION BY UNIT (${d1.groups} step groups, ${d1.bars} unit bars) and UNITS DEVELOPED VS TIME PER UNIT (${d1.dots} unit dots, ${d1.cbars} day bar(s), dashed 45:00 target)`);
-  check(!/Targets:|Step time:|step-targets\.json|idle over/.test(d1.dfoot) && /Version: 3\.0\.0/.test(d1.dfoot), `footer without technical details: "${d1.dfoot.trim()}"`);
+  check(!/Targets:|Step time:|step-targets\.json|idle over/.test(d1.dfoot) && new RegExp(`Version: ${require('../package.json').version.replace(/\./g, '\\.')}`).test(d1.dfoot), `footer without technical details: "${d1.dfoot.trim()}"`);
   // bar click -> selected unit synchronised (selector, table, KPIs); unit legend toggles; step view (phase)
   const other = await dash.evaluate(() => { const sel = document.getElementById('sel-unit').value;
     const b = [...document.querySelectorAll('#chart-bars .ubar')].find((x) => x.dataset.run !== sel); return b ? b.dataset.run : null; });
@@ -2722,7 +2726,7 @@ async function testDashboard(browser) {
   const k2 = await counts();
   const phase1 = await dash.evaluate(() => document.querySelectorAll('#twin-bars tbody tr').length);
   check(d2.sel && d2.url && d2.marked, 'clicking a unit\'s bar selects that unit by id: selector, summary table and KPIs follow; its bars are outlined');
-  check(k0.units === 2 && k1.units === 1 && k1.bars < k0.bars && k1.colour === k0.colour && k2.groups === phase1 && k2.groups < 40,
+  check(k0.units === 2 && k1.units === 1 && k1.bars < k0.bars && k1.colour === k0.colour && k2.groups === phase1 && k2.groups < 39,
     `legend: a unit can be hidden (${k0.bars} → ${k1.bars} bars, the other keeps its colour); the step view shows one phase (${k2.groups} steps) — every step stays reachable`);
   // v2.9: delete ONE stored unit (the selected one) after a confirmation; an in-progress run stops in the assembly view
   await page.evaluate((advSrc) => { const adv = eval(advSrc); app.seq.goTo(0, { animate: false }); app.runs.setSerial('TEST-0003'); adv(10); app.runs.input(); app.runs.flush(); }, adv);
@@ -2786,9 +2790,9 @@ async function testDashboard(browser) {
     table: document.getElementById('sum-table').hidden, bars: document.querySelectorAll('#chart-bars .ubar').length, chart: document.getElementById('chart-bars').textContent,
     bott: document.querySelector('#kpi-bottleneck [data-v]').textContent, tsub: document.querySelector('#kpi-target [data-s]').textContent,
     plan: [...document.querySelectorAll('#plan-stats .pstat')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pseg: document.querySelectorAll('#plan-line .pseg').length, aseg: document.querySelectorAll('#plan-line .aseg').length }));
-  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '45:00' && /40 planned step times add up to 45:00/.test(em.tsub) && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart)
-    && /^PLANNED CYCLE 45:00/i.test(em.plan[0]) && /^ACTUAL ELAPSED —/i.test(em.plan[1]) && em.pseg === 40 && em.aseg === 0,
-    'empty state: no runs recorded → clear message, no figures invented (build "—"); the shipped 45:00 cycle plan (40 planned step times adding up to 45:00) shown alone, no actual segments, no bars');
+  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '45:00' && /39 planned step times add up to 45:00/.test(em.tsub) && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart)
+    && /^PLANNED CYCLE 45:00/i.test(em.plan[0]) && /^ACTUAL ELAPSED —/i.test(em.plan[1]) && em.pseg === 39 && em.aseg === 0,
+    'empty state: no runs recorded → clear message, no figures invented (build "—"); the shipped 45:00 cycle plan (39 planned step times adding up to 45:00) shown alone, no actual segments, no bars');
   const e2 = await c2.newPage(); await e2.addInitScript(() => { window.__MF550_API_BASE__ = 'http://127.0.0.1:9'; });
   await e2.goto(`${BASE}/dashboard.html`);
   await waitFor(e2, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
@@ -2815,7 +2819,7 @@ async function testDashboard(browser) {
     rows: document.querySelectorAll('#sum-body tr:not(.phase-row)').length, done: document.getElementById('sum-foot').textContent }));
   check(sent.length === 1 && sent[0].status === 'completed' && sent[0].unit_serial_number === 'API-0001' && api.log.some((l) => /^PUT \/api\/assemblies\//.test(l)),
     `API mode: the recorder sends the run to PUT /api/assemblies/:id (kept locally as well) — ${api.log.filter((l) => l.startsWith('PUT')).length} PUT request(s)`);
-  check(ap.source === 'Data: assembly API' && ap.opts.length === 1 && /API-0001/.test(ap.opts[0]) && ap.rows === 40 && /3 of 40 steps completed/.test(ap.done)
+  check(ap.source === 'Data: assembly API' && ap.opts.length === 1 && /API-0001/.test(ap.opts[0]) && ap.rows === 39 && /3 of 39 steps completed/.test(ap.done)
     && api.log.some((l) => l === 'GET /api/assemblies/analytics') && api.log.some((l) => /^GET \/api\/assemblies\/.+\/summary$/.test(l)),
     'API mode: the dashboard reads GET /api/assemblies/analytics and GET /api/assemblies/:id/summary (contract shapes from analytics.js)');
   // v2.9: Delete unit in API mode → DELETE /api/assemblies/:id (a refused request removes nothing)
@@ -2847,18 +2851,19 @@ async function testV30(browser) {
     return !it.purchasing || it.purchasing.supplier !== r[3] || String(it.purchasing.supplierNumber) !== r[2] || it.purchasing.vendorPartNumber !== r[4] || it.purchasing.erpStock !== r[5]; });
   const clip = H.items.find((i) => i.id === 'clip-nut');
   check(H.items.length === 51 && new Set(H.items.map((i) => i.id)).size === 51 && mism.length === 0 && H.items.filter((i) => i.purchasing).length === 38
-    && H.steps.length === 40 && H.steps.every((s) => s.items.every((x) => H.items.some((i) => i.id === x.id))),
+    && H.steps.length === 39 && H.steps.every((s) => s.items.every((x) => H.items.some((i) => i.id === x.id))),
     `hardware data: 51 items, one record each; supplier, supplier # and vendor P/N equal the purchasing list for all 38 provided, 13 null (shown "Not provided")${mism.length ? ' — mismatch: ' + mism.map((i) => i.id).join(', ') : ''}`);
-  check(clip.quantityPerUnit === 14 && JSON.stringify(H.prep.groups.map((g) => [g.step, g.qty])) === '[[2,8],[11,4],[24,2]]' && clip.purchasing.vendorPartNumber === '55518704'
-    && !H.steps[14].items.some((x) => /ferrule/.test(x.id)) && H.steps[24].items.find((x) => x.id === 'gasket-tape').isNew === false,
-    'clip nuts 14 per unit = 8 (step 2) + 4 (step 11) + 2 (step 24); no ferrules (v3.0); the gasket tape is not kitted (already on the cover)');
+  check(clip.quantityPerUnit === 14 && JSON.stringify(H.prep.groups.map((g) => [g.step, g.qty])) === '[[2,8],[2,4],[2,2]]' && clip.purchasing.vendorPartNumber === '55518704'
+    && !H.steps[14].items.some((x) => /ferrule/.test(x.id)) && H.steps[23].items.find((x) => x.id === 'gasket-tape').isNew === false,
+    'clip nuts 14 per unit = 8 + 4 + 2, all in step 2 (v3.1, three locations); no ferrules (v3.0); the gasket tape is not kitted (already on the cover)');
   // 2 hardware tray: context-aware, persistent through loops / pause / camera moves, hidden without hardware
   const tray = await page.evaluate(async () => {
     const a = window.app, el = document.getElementById('hw-tray'), snap = () => [el.hidden, el.dataset.step, document.getElementById('hw-cards').innerHTML];
     const out = {};
     a.seq.goTo(1); await new Promise((r) => setTimeout(r, 300));
+    for (let k = 0; k < 50; k++) { const im = document.querySelector('#hw-cards .hw-card img'); if (im && im.complete && im.naturalWidth) break; await new Promise((r) => setTimeout(r, 100)); }   // the picture may still be loading
     const cards = [...document.querySelectorAll('#hw-cards .hw-card')];
-    out.s2 = !el.hidden && cards.length === 1 && /×8/.test(cards[0].textContent) && /WHITECAP/.test(cards[0].textContent) && /55518704/.test(cards[0].textContent)
+    out.s2 = !el.hidden && cards.length === 3 && /×8/.test(cards[0].textContent) && /×4/.test(cards[1].textContent) && /×2/.test(cards[2].textContent) && /WHITECAP/.test(cards[0].textContent) && /55518704/.test(cards[0].textContent)
       && cards[0].querySelector('img').complete && cards[0].querySelector('img').naturalWidth > 0;
     const s0 = JSON.stringify(snap());
     a.seq.update(a.seq.duration + 3); a.seq.update(a.seq.duration + 3);          // the animation loops
@@ -2866,7 +2871,7 @@ async function testV30(browser) {
     a.viewer.camera.position.multiplyScalar(1.3); a.cameraCtl.pauseByUser(); a.viewer.controls.update();
     out.persist = JSON.stringify(snap()) === s0;
     a.seq.goTo(11); await new Promise((r) => setTimeout(r, 200)); out.none = el.hidden;          // step 12: no hardware
-    a.seq.goTo(27); await new Promise((r) => setTimeout(r, 200));
+    a.seq.goTo(26); await new Promise((r) => setTimeout(r, 200));
     const c28 = [...document.querySelectorAll('#hw-cards .hw-card')];
     out.s28 = !el.hidden && el.classList.contains('is-compact') && c28.length === 5 && c28.filter((c) => /Not provided/.test(c.textContent)).length === 2;
     const card = document.getElementById('step-components');
@@ -2876,45 +2881,50 @@ async function testV30(browser) {
     // a card selects the item's parts in 3D
     document.querySelector('#hw-cards .hw-card').click(); await new Promise((r) => setTimeout(r, 200));
     out.select = !!a.selection && a.selection.partSet.size === 8 && /Vendor P\/N/.test(document.getElementById('details-grid').textContent);
-    // the tray does not cover the 3D view's controls and stays right of the step card
-    const r = el.getBoundingClientRect(), tools = document.querySelector('.viewport-tools').getBoundingClientRect(), sc = document.getElementById('step-card').getBoundingClientRect();
-    out.layout = r.right <= tools.left + 1 && r.left >= sc.right - 1;
+    // v3.1: the panel floats on the left, directly below the step card, clear of the view tools and inside the view (settles in a few frames)
+    for (let k = 0; k < 40; k++) { await new Promise((res) => setTimeout(res, 150)); const t = el.getBoundingClientRect(), c = document.getElementById('step-card').getBoundingClientRect(); if (t.top >= c.bottom - 1 && t.bottom <= document.getElementById('viewport').getBoundingClientRect().bottom + 1) break; }
+    const r = el.getBoundingClientRect(), tools = document.querySelector('.viewport-tools').getBoundingClientRect(), sc = document.getElementById('step-card').getBoundingClientRect(), vp = document.getElementById('viewport').getBoundingClientRect();
+    out.layout = Math.abs(r.left - sc.left) <= 1 && r.top >= sc.bottom - 1 && r.top - sc.bottom <= 12 && r.right <= tools.left + 1 && r.bottom <= vp.bottom + 1;
     return out;
   });
   check(tray.s2 && tray.none && tray.s28 && tray.select && tray.layout,
-    'hardware tray: step 2 shows the clip nut (picture, ×8, WHITECAP, 55518704); step 12 none (hidden); step 28 five items, compact, two "Not provided"; a card selects its 8 parts; beside the view tools, clear of the step card');
+    'hardware panel: step 2 shows the clip nut at its three locations (×8, ×4, ×2; picture, WHITECAP, 55518704); step 12 none (hidden); step 27 five items, compact, two "Not provided"; a card selects its 8 parts; on the left directly below the step card, inside the view');
   check(tray.persist, 'hardware tray stays exactly as it is through animation loops, pause / resume and user camera moves (it depends on the step only)');
   check(tray.card28 && tray.card21, 'step card: "Hardware & purchasing" section — quantity, item, supplier with its number, vendor P/N (DPM #22 Black-Metal-Tags-Large; 8 × 55516042 in step 21), "Not provided" where missing');
   // 3 before you start: the clip-nut preparation is not a numbered step and installs nothing
   const prep = await page.evaluate(async () => {
     const a = window.app; a.seq.goTo(-2); await new Promise((r) => setTimeout(r, 300));
     const box = document.getElementById('step-prep');
-    const out = { box: !box.hidden && /14 clip nuts/.test(box.textContent) && /8 for step 2, 4 for step 11, 2 for step 24/.test(box.textContent) };
-    out.list = !!document.querySelector('#steps-list li[data-prep]') && document.querySelectorAll('#steps-list li[data-step]').length === 40
+    const out = { box: !box.hidden && /14 clip nuts/.test(box.textContent) && /for step 2, separated by location: 8 base flange, 4 impeller bracket supports, 2 upper door flange/.test(box.textContent) };
+    out.list = !!document.querySelector('#steps-list li[data-prep]') && document.querySelectorAll('#steps-list li[data-step]').length === 39
       && document.querySelector('#steps-list li[data-step="0"] .sn').textContent === '01';
     const before = JSON.stringify(a.model.steps[1].tracks.parts.map((t) => t.keys.at(-1)));
     document.getElementById('prep-clipnuts').click();
     await new Promise((r) => { const t0 = performance.now(); const f = () => (a.workArea && a.workArea.stageInfo) || performance.now() - t0 > 60000 ? r() : setTimeout(f, 100); f(); });
     await new Promise((r) => setTimeout(r, 400));
     const st = a.workArea.stageInfo;
-    out.prep = st.type === 'prep' && !st.playing && a.viewer.suspended === true && /Step 2/.test(document.getElementById('wa-info').textContent)
-      && /Step 11/.test(document.getElementById('wa-info').textContent) && /Step 24/.test(document.getElementById('wa-info').textContent);
+    out.prep = st.type === 'prep' && !st.playing && a.viewer.suspended === true && /step 2/i.test(document.getElementById('wa-info').textContent)
+      && /Impeller bracket supports/.test(document.getElementById('wa-info').textContent) && /Upper door flange/.test(document.getElementById('wa-info').textContent);
     let nuts = 0; a.workArea.objects.get('clip-nut-prep').g.traverse((x) => { if (x.isMesh && x.parent && x.parent.type === 'Group' && x.parent.parent && x.parent.parent.name === 'clip-nut-prep') nuts++; });
     out.nuts = a.workArea.data.prep.slots.length === 14;
     out.nothingInstalled = a.seq.pos === -2 && JSON.stringify(a.model.steps[1].tracks.parts.map((t) => t.keys.at(-1))) === before;
     return out;
   });
-  check(prep.box && prep.list, 'before you start: the overview card offers the work-area tour and the clip-nut preparation (14 = 8 + 4 + 2); an unnumbered row heads the step list, steps still 01–40');
-  check(prep.prep && prep.nuts && prep.nothingInstalled, 'clip-nut preparation opens in the work area: 14 clip nuts on the tray, separated by step (2, 11, 24); nothing is installed (still at the overview, step 2 unchanged)');
+  check(prep.box && prep.list, 'before you start: the overview card offers the work-area tour and the clip-nut preparation (14 = 8 + 4 + 2, by location for step 2); an unnumbered row heads the step list, steps 01–39');
+  check(prep.prep && prep.nuts && prep.nothingInstalled, 'clip-nut preparation opens in the work area: 14 clip nuts on the tray, separated by location (base flange, bracket supports, upper door flange — all for step 2); nothing is installed (still at the overview, step 2 unchanged)');
   // 4 work area: stations, tour controls, tools with their steps, step highlight, exit
   const wa = await page.evaluate(async () => {
     const a = window.app, W = a.workArea, $ = (id) => document.getElementById(id), out = {};
     out.stations = W.data.stations.length === 6 && W.stages[0].type === 'overview' && W.stages.at(-1).type === 'review' && W.stages.filter((s) => s.type === 'station').length === 6;
     const drill = W.data.tools.find((t) => t.id === 'drill'), crimper = W.data.tools.find((t) => t.id === 'crimper');
-    out.tools = drill.steps.join() === '13,18,19,26,31,34' && drill.station === 'power' && crimper.steps.length === 0 && W.data.tools.every((t) => W.objects.has(t.object));
+    out.tools = drill.steps.join() === '13,18,19,21,25,30,33' && drill.station === 'power' && crimper.steps.length === 0 && W.data.tools.every((t) => W.objects.has(t.object));
     const meshes = []; W.objects.get('drills').g.traverse((x) => x.isMesh && meshes.push(x)); out.reuse = meshes.length > 0;     // the tutorial's drill model
+    W.narrator.setMuted(true);                         // v3.1: the tour waits for a section's narration — muted here to test the timing alone
     $('wa-overview').click(); $('wa-play').click(); out.playing = W.playing;
-    W.stageT = 99; await new Promise((r) => setTimeout(r, 2200)); out.advanced = W.stage > 0;
+    // software rendering runs the work area at ~1 frame/s here: wait for the camera glide by its state, not by the clock
+    const until = async (f, ms) => { const t0 = performance.now(); while (!f() && performance.now() - t0 < ms) await new Promise((r) => setTimeout(r, 100)); };
+    await until(() => !W.tween, 30000);
+    W.stageT = 99; await until(() => W.stage > 0, 15000); out.advanced = W.stage > 0;
     $('wa-play').click(); out.paused = !W.playing; const k = W.stage;
     $('wa-next').click(); out.next = W.stageInfo.type === 'station' || W.stageInfo.type === 'prep' || W.stageInfo.type === 'review';
     $('wa-prev').click(); out.prev = W.stage < W.stages.length && W.stage <= Math.max(k, 1);
@@ -2926,11 +2936,12 @@ async function testV30(browser) {
     // an object picked in 3D shows its information; a step chip opens that step
     W.goToStage(W.stages.findIndex((s) => s.type === 'item' && s.object.id === 'torque-wrench'));
     out.item = /Torque wrench/.test($('wa-info').textContent) && !!$('wa-info').querySelector('[data-step="7"]');
+    W.narrator.setMuted(false);
     $('wa-info').querySelector('[data-step="7"]').click(); await new Promise((r) => setTimeout(r, 300));
     out.goto = $('work-area').hidden && a.seq.pos === 6 && a.viewer.suspended === false;
     return out;
   });
-  check(wa.stations && wa.tools && wa.reuse, 'work area: overview, 6 stations from the photographs, review; tools at their stations with the steps that use them (drill 13, 18, 19, 26, 31, 34; crimper none since v3.0), tutorial tool models reused');
+  check(wa.stations && wa.tools && wa.reuse, 'work area: overview, 6 stations from the photographs, review; tools at their stations with the steps that use them (drill 13, 18, 19, 21, 25, 30, 33; crimper none since v3.0), tutorial tool models reused');
   check(wa.playing && wa.advanced && wa.paused && wa.next && wa.prev && wa.replay, 'work-area tour: play, automatic advance, pause, next / previous station, replay');
   check(wa.filter && wa.item && wa.goto, 'work area ↔ steps: "Highlight a step" marks its tools and hardware (step 13: drills, bins, hex flange bolts with TRY HARD); a tool shows its steps; a step chip opens that step and closes the work area');
   // 5 step 20 / 21: the whole unit turned over, the plate assembly waits on the table, lowered in afterwards; upright again after 21
@@ -2977,6 +2988,121 @@ async function testV30(browser) {
   await page.close();
 }
 
+async function testV31(browser) {
+  console.log('\n[18] v3.1 clip nuts in one step, hardware panel on the left, step 16 view and locks, step 19 supports, step 21 drill, work area');
+  const ROOT = path.join(__dirname, '..');
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
+  const H = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/hardware.json'), 'utf8'));
+  const TG = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/step-targets.json'), 'utf8'));
+  const NM = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/narration/manifest.json'), 'utf8'));
+  const WA = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/workarea/workarea.json'), 'utf8'));
+  const byId = new Map(A.nodes.map((n) => [n.id, n]));
+  const T = (title) => A.steps.findIndex((x) => x.title === title);
+  // 1 clip nuts: one step (2) installs all 14 at three locations; no other step installs one; plan and hardware follow
+  const k2 = T('Install the clip nuts'), s2 = A.steps[k2];
+  const clipNodes = A.nodes.filter((n) => n.kind === 'part' && /^Clip Nut( \(\d+\))?$/.test(n.name));
+  const fitted = clipNodes.filter((n) => n.step === k2), pre = clipNodes.filter((n) => n.step === 0);
+  const clipChecks = s2.checks.filter((c) => /^clip /.test(c.what));
+  check(k2 === 1 && fitted.length === 14 && pre.length === 4 && clipNodes.every((n) => n.step === k2 || n.step === 0) && clipChecks.length === 14 && clipChecks.every((c) => c.clear)
+    && !A.steps.some((x) => /^Install the (base|access door) clip nuts$/.test(x.title)) && A.steps.length === 39,
+    `clip nuts: step 2 installs all 14 (8 base flange + 4 bracket supports + 2 upper door flange, 14 slide checks clear); the 4 delivered with the main body stay in step 1; no other step installs one; 39 steps`);
+  const h2 = H.steps[k2].items.filter((x) => x.id === 'clip-nut'), h11 = H.steps[T('Install the motor assembly in the unit')].items;
+  check(JSON.stringify(h2.map((x) => x.qty)) === '[8,4,2]' && h2.every((x) => x.isNew) && h11.length === 1 && h11[0].id === 'clip-nut' && !h11[0].isNew
+    && !A.steps[T('Install the motor assembly in the unit')].tracks.parts.some((tr) => /^Clip Nut/.test(byId.get(tr.node).name) && tr.keys.length > 1)
+    && Object.keys(TG.targets).length === 39 && Object.values(TG.targets).reduce((a, b) => a + b, 0) === TG.cycle_target_sec && TG.targets['Install the clip nuts'] === 75,
+    'hardware and plan: step 2 lists the clip nut once per location (8, 4, 2 — new); step 11 shows its 4 as already installed (in use, no motion); 39 planned times still add up to 45:00 (step 2 = 1:15)');
+  const cue = NM.entries['unit-step-02'] && NM.entries['unit-step-02'].cueStarts;
+  check(!!s2.camera.xrayFrom && s2.camera.xrayUntil > s2.camera.xrayFrom && s2.speechCues.length === 2 && !!cue && cue.every((c, i) => Math.abs(c[1] + 0.15 - s2.speechCues[i][1]) < 0.25)
+    && NM.entries['unit-step-02'].duration <= s2.duration + 0.5,
+    `step 2 voice and picture in step: the bracket-support and door sentences start when their clip nuts are shown (cues ${s2.speechCues.map((c) => c[1]).join(' / ')} s; x-ray only for the supports), the step lasts as long as its narration`);
+  // 2 step 16: phase 2 glides into the Connector_cameraPerspective view (distance-limited), locks pressed to their seated (CAD) pose
+  const k16 = T('Lock the connector insert terminals'), c16 = A.steps[k16].camera;
+  const gl = c16.shots.findIndex((sh) => sh[8] === 1), d = gl >= 0 ? c16.shots[gl].slice(4, 7) : [0, 0, 0], ref = [0.727, 0.515, 0.454], rn = Math.hypot(...ref);
+  const dot = d.reduce((a, v, i) => a + v * ref[i] / rn, 0);
+  const tool16 = c16.shotKinds.indexOf('tool');
+  check(gl > 1 && dot > 0.9995 && c16.shotMax && c16.shotMax[gl] > 0.15 && c16.shotMax[gl] < 0.3 && tool16 > gl && c16.shots[tool16].slice(4, 7).reduce((a, v, i) => a + v * ref[i] / rn, 0) > 0.9995
+    && c16.shots.slice(1, gl - 1).every((sh) => Math.abs(sh[5] - 0.88) < 0.01) && c16.shotBlocked.every((b) => b === 0),
+    `step 16: phase 1 (terminals 1-3) keeps its top view; phase 2 glides into the reference view (azimuth 32°, elevation 31°, camera limited to ${(c16.shotMax[gl] || 0).toFixed(3)} m so it stays outside the back panel) and keeps it for the PE screw`);
+  const ins = A.nodes.find((n) => n.name === 'CSHM 06 Connector Insert'), btns = A.nodes.filter((n) => /^Actuator Button \d$/.test(n.name));
+  const trOf = (k, id) => A.steps[k].tracks.parts.find((tr) => tr.node === id);
+  const insT = trOf(k16, ins.id).keys.at(-1).slice(1, 4);
+  const seated = btns.every((b) => { const tr = trOf(k16, b.id); const L = tr.keys.at(-1).slice(1, 4); const F = tr.keys[0].slice(1, 4); return L.every((v, i) => Math.abs(v - insT[i]) < 1e-6) && Math.abs((F[1] - L[1]) - 0.0025) < 1e-6; });
+  const pa = A.steps[k16].tracks.fx.filter((f) => f.type === 'pressArrow');
+  check(btns.length === 6 && seated && pa.length === 6 && pa.every((f) => f.press[1] > f.press[0] && f.t[0] < f.press[0] && f.t[1] > f.press[1] && Math.abs(f.stroke - 0.0025) < 1e-9),
+    'step 16 locks: each actuator button travels its whole stroke to the seated CAD pose relative to the insert (the supplied model has no lower position: the legs bear on the wire face) with an orange push arrow over it during the press');
+  // 3 step 19: the wooden supports stand under the measured plate underside; table and supports are solid obstacles (all clear)
+  const k19 = T('Assemble the inlet bellmouth on its mounting plate'), sup = A.steps[k19].tracks.fx.find((f) => f.type === 'prop' && f.label === 'wooden supports');
+  const k20 = T('Turn the unit over and install the bellmouth plate assembly');
+  check(!!sup && sup.boxes.every((b) => Math.abs(b.max[1] - 0.00836) < 2e-5) && A.steps[k19].checks.every((c) => c.clear) && A.steps[k20].checks.every((c) => c.clear)
+    && A.steps[k19].checks.some((c) => /plate laid upside down/.test(c.what)) && A.steps[k20].checks.some((c) => /plate assembly into the turned-over unit/.test(c.what)),
+    'steps 19-20: the supports stop 0.5 mm under the plate (measured underside); plate, bellmouth, screws and drill checked against the worktable and the supports (also in the turned-over frame of step 20) — all clear');
+  // 4 step 21: the drill drives the screws it can reach (chuck and bit turning), the rest turn in by hand (flagged)
+  const k21 = T('Fasten the bellmouth plate and turn the unit upright'), s21 = A.steps[k21];
+  const dr = s21.tracks.tools.find((tr) => tr.tool === 'drill');
+  const spun = dr && ['chuck', 'socket', 'bit'].every((c) => dr.sub[c] && dr.sub[c].at(-1)[1] < -6.28 * 4 * 3.9);
+  const drilled = s21.checks.filter((c) => /^drill on /.test(c.what));
+  check(!!dr && spun && dr.extension > 0.1 && drilled.length === 4 && drilled.every((c) => c.clear) && s21.checks.some((c) => /^drill path/.test(c.what) && c.clear)
+    && s21.camera.shotKinds.filter((k) => k === 'tool').length === 4 && s21.camera.shots.filter((sh, i) => s21.camera.shotKinds[i] === 'tool').every((sh) => sh[7] > 0.15)
+    && s21.tracks.fx.filter((f) => f.type === 'spinArrow').length === 8 && s21.flags.some((f) => /right-angle/.test(f)) && /cordless drill/.test(s21.text),
+    'step 21: the cordless drill (6 in extension, collision-checked) approaches, engages and turns 4 screws home with its chuck and bit turning, framed with its body; 4 screws under the back panel flange / spring nut angle turn in by hand (flagged)');
+  // 5 work area: reference camera, narration per section, voice controls
+  const { page, errors } = await openApp(browser, speechMock(), { width: 1500, height: 860 }, { tutorial: 'unit' });
+  await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.hwTray, null, 60000);
+  const w = await page.evaluate(async () => {
+    const a = window.app; await a.openWorkArea('overview');
+    const W = a.workArea, out = {};
+    out.t0 = W.cameraPose.tween;
+    await new Promise((r) => { const t0 = performance.now(); const f = () => (!W.cameraPose.tween || performance.now() - t0 > 60000 ? r() : setTimeout(f, 100)); f(); });
+    const P = W.cameraPose; out.pose = P.position.map((v) => +v.toFixed(3)); out.target = P.target; out.fov = P.fov;
+    const vr = W.els.canvas.parentElement.getBoundingClientRect(); out.k = Math.max(1, Math.min(1.8, 1.37 / (vr.width / vr.height)));   // narrower views back off along the same line
+    out.az = [W.controls.minAzimuthAngle, W.controls.maxAzimuthAngle];
+    out.k0 = W.stageInfo.narration; out.sec0 = W.stageInfo.section;
+    // the tour does not leave a section while its narration is still being spoken
+    const frames = (n) => new Promise((r) => { let k = 0; const f = () => (++k >= n ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); });
+    // (the voice is held "speaking" here so the rule is tested whatever the length of the recording)
+    W.setPlaying(false); W.narrator.stop(); W.narrator.status = 'speaking';           // (the real recording stopped: it cannot end mid-test)
+    W.setPlaying(true); W.stageT = 99; await frames(4);
+    out.waits = W.stage === 0 && W.narrationBusy;
+    W.narrator.status = 'ended'; await frames(4); out.moves = W.stage === 1;
+    W.setPlaying(false); W.narrator.status = 'idle';
+    document.querySelector('#wa-stations [data-station="hardware"]').click(); await new Promise((r) => setTimeout(r, 300));
+    out.k1 = W.narrator.key;
+    W.goToStage(W.stages.findIndex((s) => s.type === 'item' && s.station.id === 'hardware')); await new Promise((r) => setTimeout(r, 200));
+    out.k2 = W.narrator.key; out.same = W.stageInfo.section === 'station:hardware';
+    document.querySelector('#wa-stations [data-station="prep"]').click(); await new Promise((r) => setTimeout(r, 300));
+    out.k3 = W.narrator.key;
+    out.audios = [...document.querySelectorAll('audio')].filter((x) => !x.paused).length;
+    document.getElementById('wa-voice-mute').click(); out.muted = W.narrator.muted; document.getElementById('wa-voice-mute').click();
+    W.close(); await new Promise((r) => setTimeout(r, 200)); out.closed = W.narrator.status; out.appVoice = a.narrator.status;
+    return out;
+  });
+  const ov = WA.overview;
+  check(w.t0 && w.pose.every((v, i) => Math.abs(v - (ov.target[i] + (ov.position[i] - ov.target[i]) * w.k)) < 0.01) && JSON.stringify(w.target) === JSON.stringify(ov.target) && w.fov === 40 && w.az[0] < 0 && w.az[1] > 0
+    && Math.abs(ov.position[0] + 4.733) < 1e-6,
+    `work area: entered with a smooth glide into the WorkAreaPerspective camera (reference -4.733, 1.268, 3.894 → target ${w.target.join(', ')}, 40° FOV; this ${w.k > 1 ? 'narrower ' : ''}view ${w.pose.join(', ')}, same line of sight × ${w.k.toFixed(2)} so the wall fits); orbit limited to the front of the wall`);
+  const waKeys = ['wa-overview', ...WA.stations.map((x) => `wa-station-${x.id}`), 'wa-prep', 'wa-review'];
+  check(waKeys.every((k) => NM.entries[k] && NM.entries[k].duration > 3) && WA.narration.stations.sealing && !/wear|must wear|always wear/i.test(JSON.stringify(WA.narration)),
+    `work area narration: ${waKeys.length} natural-voice recordings (overview, 6 stations, clip-nut preparation, review), texts built from the work-area data — no safety instruction invented`);
+  check(w.waits && w.moves && w.k0 === 'wa-overview' && w.sec0 === 'overview' && w.k1 === 'wa-station-hardware' && w.k2 === 'wa-station-hardware' && w.same && w.k3 === 'wa-prep' && w.audios <= 1 && w.muted === true && w.closed !== 'speaking',
+    `work area voice: one narration per section (an item keeps its station\'s narration), the previous one stops on a new section, never two at once; the tour waits while the voice speaks and moves on when it ends; mute works; exit stops it`);
+  check(!errors.length, `no page errors in the v3.1 checks${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  // 6 hardware panel on smaller screens: landscape tablet below the card, portrait tablet a strip along the bottom
+  for (const [vw, vh, kind] of [[1024, 768, 'landscape tablet'], [768, 1024, 'portrait tablet']]) {
+    await page.setViewportSize({ width: vw, height: vh });
+    const l = await page.evaluate(async () => {
+      const a = window.app; a.seq.goTo(1);
+      const R = (q) => document.querySelector(q).getBoundingClientRect();
+      // the layout settles within a few frames (software rendering: frames are slow)
+      for (let k = 0; k < 40; k++) { await new Promise((r) => setTimeout(r, 150)); if (R('#hw-tray').top >= R('#step-card').bottom - 1 && R('#hw-tray').bottom <= R('#viewport').bottom + 1) break; }
+      const t = R('#hw-tray'), c = R('#step-card'), v = R('#viewport'), tl = R('.viewport-tools');
+      const ov = (a2, b) => a2.left < b.right && b.left < a2.right && a2.top < b.bottom && b.top < a2.bottom;
+      return { in: t.top >= v.top - 1 && t.bottom <= v.bottom + 1 && t.left >= v.left - 1 && t.right <= v.right + 1, card: !ov(t, c), tools: !ov(t, tl), below: t.top >= c.bottom - 1, bottom: Math.abs(v.bottom - t.bottom) < 12 };
+    });
+    check(l.in && l.card && l.tools && (kind === 'landscape tablet' ? l.below : l.bottom), `hardware panel on a ${kind} (${vw}×${vh}): inside the view, clear of the step card and the view tools${kind === 'landscape tablet' ? ', below the card' : ', a strip along the bottom'}`);
+  }
+  await page.close();
+}
+
 (async () => {
   await startServer();
   const browser = await launch();
@@ -2997,6 +3123,7 @@ async function testV30(browser) {
     if (run('dashboard')) await testDashboard(browser);
     if (run('unitar')) await testUnitAR(browser);
     if (run('v30')) await testV30(browser);
+    if (run('v31')) await testV31(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

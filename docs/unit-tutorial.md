@@ -1,7 +1,7 @@
 # Unit installation tutorial — technical implementation report (v2.0, refined in v2.1, v2.2, v2.3, v2.4, v2.5 and v2.6)
 
 The v2.0 tutorial shows how the **complete Mist-Fit 550 unit** is installed, starting from the assembled and
-painted main body. Since v2.5 it covers 40 steps in 9 phases (ending with the unit in workshop storage), with tool operations, sealants, gaskets, wiring,
+painted main body. Since v2.5 it covers 40 steps in 9 phases (ending with the unit in workshop storage) — 39 since v3.1, when the clip nuts of steps 2, 11 and 24 were combined in step 2, with tool operations, sealants, gaskets, wiring,
 cable preparation, tightening marks, labels and decals.
 It is an extension of the existing application. The original 69-step parts tutorial is unchanged; the header
 switch (*Unit installation · Parts assembly*) or `?tutorial=parts` opens it.

@@ -133,13 +133,14 @@ check(localDate(late.completed_at, tz) === '2026-12-01' && completedOn([late], '
 
 // 13 v2.8 overall target cycle time (3 h): authoritative for totals, never split over the steps
 const cyc = readTargets({ cycle_target_sec: 10800, targets: {} }, steps);
-const runC = run('c', { secs: full(270) });                                         // 40 × 4.5 min = 180 min
-const runD = run('d', { secs: full((i) => (i === 3 ? 870 : 270)) });                 // + 10 min on step 4
+const first = 10800 - 270 * (N - 1);                                               // v3.1: 39 steps — step 1 takes the rest of the 180 min
+const runC = run('c', { secs: full((i) => (i === 0 ? first : 270)) });              // Σ = 180 min exactly
+const runD = run('d', { secs: full((i) => (i === 0 ? first : i === 3 ? 870 : 270)) }); // + 10 min on step 4
 const sC = summarize(runC, steps, cyc, { tz }), sD = summarize(runD, steps, cyc, { tz });
 const both = readTargets({ cycle_target_sec: 10800, targets: Object.fromEntries(steps.map((x) => [x.step_name, 60])) }, steps);
 const sBoth = summarize(runC, steps, both, { tz });
 const bad1 = readTargets({ cycle_target_sec: -5, targets: {} }, steps), bad2 = readTargets({ cycle_target_sec: '3h', targets: {} }, steps);
-check(cyc.cycle === 10800 && sC.total_target_duration_sec === 10800 && sC.total_target_source === 'cycle' && sC.total_variance_sec === 270 * N - 10800
+check(cyc.cycle === 10800 && sC.total_target_duration_sec === 10800 && sC.total_target_source === 'cycle' && sC.total_variance_sec === 0
   && sD.total_variance_sec === 600 && sD.steps.every((x) => x.target_duration_sec === null) && analytics([runC], steps, cyc, { tz }).cycle_target_sec === 10800
   && sBoth.total_target_duration_sec === 10800 && sBoth.steps_target_total_sec === 60 * N && bad1.cycle === null && bad1.invalid.includes('cycle_target_sec') && bad2.cycle === null,
   `13 target cycle time 10 800 s: total target of every run (variance ${sD.total_variance_sec} s = +10 min), steps keep their own targets (none), Σ step targets never overrides it, invalid values reported`);
@@ -175,7 +176,7 @@ check(mm === '3.0 min | 1.5 min | 0.8 min | 60.0 min | 180.0 min | −1.0 min | 
   const none = summarize(run('plan-none', { secs: full(60) }), steps, noTargets, { tz }).plan;
   const fresh = planOf(steps.map((x) => ({ step_number: x.step_number, target_duration_sec: shipped.byName.get(x.step_name), actual_duration_sec: null, recorded_sec: null, status: STATUS.PENDING })), { cycle: 2700, status: 'in_progress' });
   check(cl === '45:00 | 1:15 | 0:45 | 0:05 | 1:00:00 | 1:02:05 | −0:42 | +0:31 | ±0:00 | —' && okWin && noWin === null,
-    `17a m:ss display (${cl}); plan windows: 40 consecutive steps from 0:00 to 45:00 (none without a complete plan)`);
+    `17a m:ss display (${cl}); plan windows: ${N} consecutive steps from 0:00 to 45:00 (none without a complete plan)`);
   check(pL.state === 'behind' && pL.cycle_sec === 2700 && pL.planned_matches_cycle && Math.abs(pL.elapsed_sec - (done10 + 60)) < 0.11 && Math.abs(pL.remaining_sec - (2700 - done10 - 60)) < 0.11
     && Math.abs(pL.earned_plan_sec - plan10) < 0.11 && Math.abs(pL.schedule_variance_sec - (done10 - plan10)) < 0.11 && pL.current && pL.current.step_number === 11 && pL.current.recorded_sec === 60
     && pL.steps_completed === 10 && Math.abs(pL.progress_pct - Math.round((plan10 / 2700) * 1000) / 10) < 0.051,

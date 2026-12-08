@@ -18,7 +18,7 @@ Inputs (all in the repository):
       Mist-Fit-550_Hardware-by-Step_with-Suppliers.xlsx (matched against ERP__Suppliers.xlsx, supplied by Aeroex
       2026-12-07). Never edited by hand here: a missing supplier stays null and is shown as "Not provided".
   public/assets/unit/assembly.json              — step titles, CAD node ids and the measured hardware lines (sizes)
-  the step allocation below (STEPS)             — which items each of the 40 steps uses, how many and how
+  the step allocation below (STEPS)             — which items each of the 39 steps uses, how many and how
 
 Quantities come from the CAD (counted nodes / measured hardware lines) and the authored sequence; the script checks
 that every allocation of an item with CAD nodes adds up to its CAD count and that the clip nuts add up to 14.
@@ -120,17 +120,19 @@ SPEC = {
     "label-warning-orange": "62.0 × 36.0 mm",
     "label-caution": "62.5 × 37.0 mm",
     "label-level": "53 × 53 mm",
-    "pressure-gauge": "1/4 in NPT entrance thread (step 33)",
+    "pressure-gauge": "1/4 in NPT entrance thread (step 32)",
     "fibre-bed-filter": "Module 364 × 362 × 210 mm (CAD): 2 housing halves, pleated element, filter gasket, 10 blind rivets",
-    "filter-clamp": "Packed separately with the unit — not fitted in the 40 steps",
-    "filter-clamp-knob": "Packed separately with the unit — not fitted in the 40 steps",
+    "filter-clamp": "Packed separately with the unit — not fitted in the 39 steps",
+    "filter-clamp-knob": "Packed separately with the unit — not fitted in the 39 steps",
 }
 
 # ------------------------------------------------------------------------------------------------- step allocation
 # step (1-based): [(item, qty, use, new)] — new = first needed (kitted) in that step; quantities from the CAD and the sequence.
 N, Y = False, True
 STEPS = {
-    2: [("clip-nut", 8, "Snap onto the base flange holes, threaded side out", Y)],
+    2: [("clip-nut", 8, "Base flange: snap onto the 8 mounting holes from below, threaded side out", Y),
+        ("clip-nut", 4, "Impeller bracket supports: 2 on each support", Y),
+        ("clip-nut", 2, "Upper door flange: the 2 upper door bolt holes, threaded side out", Y)],
     3: [("npta12-body", 1, "Push through the cable entry hole", Y), ("npta12-oring", 1, "On the thread, against the body", Y),
         ("npta12-nut", 1, "Left loose", Y), ("sealant-ht200", 1, "One bead round the thread, behind the O-ring", Y)],
     4: [("npta12-locknut", 1, "Tighten from inside with the ratchet", Y)],
@@ -140,7 +142,7 @@ STEPS = {
     8: [("motor-bolt", 4, "Mark (fitted in step 6)", N)],
     9: [("label-rotation-arrow", 1, "On the bracket, counter-clockwise seen from above", Y)],
     10: [("cable-tie", 1, "Motor cable to the bracket tab; cut the tail", Y)],
-    11: [("clip-nut", 4, "Onto the four bracket supports", Y)],
+    11: [("clip-nut", 4, "On the bracket supports (installed in step 2): the bracket rests over them", N)],
     13: [("hex-flange-bolt", 4, "Bracket into the clip nuts — drill, 3/8 in socket", Y)],
     14: [("connector-hood", 1, "Slide onto the cable, gland first", Y), ("m20-gland-body", 1, "On the hood", Y), ("m20-gland-nut", 1, "On the hood", Y)],
     15: [("cshm-insert", 1, "Bare conductors into the open terminals (buttons up)", Y)],
@@ -150,25 +152,24 @@ STEPS = {
     18: [("impeller-guard", 1, "Onto the four corner tabs", Y), ("guard-screw", 4, "One per corner — drill", Y)],
     19: [("bellmouth-plate", 1, "Upside down on the supports", Y), ("bellmouth", 1, "Into the plate, throat down", Y), ("bm-screw", 6, "Flange to plate — drill", Y)],
     20: [("bellmouth-plate", 1, "Plate assembly (step 19) into the turned-over unit", N), ("bellmouth", 1, "Into the impeller inlet", N)],
-    21: [("plate-screw", 8, "From the top of the turned-over unit", Y)],
+    21: [("plate-screw", 8, "From the top of the turned-over unit — drill on a 6 in extension (4), by hand (4)", Y)],
     22: [("stage-filter-1", 1, "Slide into its track", Y), ("label-f001", 1, "Centred on the front, arrow up", Y)],
     23: [("stage-filter-2", 1, "Slide in above Stage Filter 1", Y), ("label-f002", 1, "Centred on the front, arrow up", Y)],
-    24: [("clip-nut", 2, "Onto the upper door bolt holes", Y)],
-    25: [("filter-cover", 1, "Laid face down", Y), ("gasket-tape", 1, "Already applied on the cover — do not apply tape", N),
+    24: [("filter-cover", 1, "Laid face down", Y), ("gasket-tape", 1, "Already applied on the cover — do not apply tape", N),
          ("black-silicone", 1, "One bead along the tape's inner edge and corners", Y)],
-    26: [("filter-cover", 1, "Over the filter opening (step 25)", N), ("bonded-washer", 4, "One on each bolt", Y),
+    25: [("filter-cover", 1, "Over the filter opening (step 24)", N), ("bonded-washer", 4, "One on each bolt", Y),
          ("hex-flange-bolt", 4, "Through the door into the clip nuts — drill, 3/8 in socket", Y)],
-    27: [("decal-aeroex", 1, "Upper front panel, at the dimensions", Y), ("decal-mistfit", 1, "Upper front panel", Y), ("decal-mf550", 1, "Upper front panel", Y)],
-    28: [("data-tag", 1, "Back panel, above the cable entry", Y), ("data-tag-rivet", 2, "Rivet gun", Y), ("label-motor-info", 1, "Under the data tag", Y),
+    26: [("decal-aeroex", 1, "Upper front panel, at the dimensions", Y), ("decal-mistfit", 1, "Upper front panel", Y), ("decal-mf550", 1, "Upper front panel", Y)],
+    27: [("data-tag", 1, "Back panel, above the cable entry", Y), ("data-tag-rivet", 2, "Rivet gun", Y), ("label-motor-info", 1, "Under the data tag", Y),
          ("label-warning-orange", 1, "Under the motor sticker, left", Y), ("label-caution", 1, "Under the motor sticker, right", Y)],
-    29: [("clamp-bracket", 2, "Tap two holes each to #8-32 UNC", Y)],
-    30: [("clamp-bracket", 2, "Position inside the side panels", N)],
-    31: [("pan-head-screw", 4, "Two per bracket", Y), ("clamp-bolt", 2, "From below the bracket flange", Y), ("hex-nut", 2, "Run on, tighten with the drill", Y)],
-    32: [("cable-tie", 2, "Round the coil: junction and lower right", Y)],
-    34: [("pressure-gauge", 1, "Into the tapped hole, dial upright", Y), ("gauge-box-cover", 1, "Over the side opening", Y), ("pan-head-screw", 2, "Box cover", Y)],
-    35: [("label-level", 1, "On the gauge dial, centred on the pointer", Y)],
-    36: [("fibre-bed-filter", 1, "Lower in, gasket down", Y)],
-    38: [("fibre-bed-filter", 1, "Lift out after the test", N)],
+    28: [("clamp-bracket", 2, "Tap two holes each to #8-32 UNC", Y)],
+    29: [("clamp-bracket", 2, "Position inside the side panels", N)],
+    30: [("pan-head-screw", 4, "Two per bracket", Y), ("clamp-bolt", 2, "From below the bracket flange", Y), ("hex-nut", 2, "Run on, tighten with the drill", Y)],
+    31: [("cable-tie", 2, "Round the coil: junction and lower right", Y)],
+    33: [("pressure-gauge", 1, "Into the tapped hole, dial upright", Y), ("gauge-box-cover", 1, "Over the side opening", Y), ("pan-head-screw", 2, "Box cover", Y)],
+    34: [("label-level", 1, "On the gauge dial, centred on the pointer", Y)],
+    35: [("fibre-bed-filter", 1, "Lower in, gasket down", Y)],
+    37: [("fibre-bed-filter", 1, "Lift out after the test", N)],
 }
 PACKED = [("filter-clamp", 1), ("filter-clamp-knob", 2)]          # packed separately with the unit (never fitted)
 
@@ -270,12 +271,15 @@ def main():
     for k in range(1, len(A["steps"]) + 1):
         steps.append(dict(step=k, title=A["steps"][k - 1]["title"],
                           items=[dict(id=i, qty=q, use=u, isNew=new) for (i, q, u, new) in STEPS.get(k, [])]))
+    # v3.1: one group per installation location (all 14 clip nuts are installed in step 2: base flange, bracket supports, door)
     prep = dict(item="clip-nut", total=clip["quantityPerUnit"],
-                groups=[dict(step=int(k), qty=q, title=A["steps"][int(k) - 1]["title"]) for k, q in clip["stepQty"].items()])
+                groups=[dict(step=k, qty=q, title=A["steps"][k - 1]["title"], location=u.split(":")[0])
+                        for k, lst in sorted(STEPS.items()) for (i, q, u, new) in lst if i == "clip-nut" and new])
+    if sum(g["qty"] for g in prep["groups"]) != prep["total"]: raise SystemExit("clip-nut preparation groups do not add up to the total")
     out = dict(version=1, generated="pipeline/unit/build_hardware.py",
                source=dict(purchasing="pipeline/unit/data/hardware-purchasing.csv — 'Supplier match' of Mist-Fit-550_Hardware-by-Step_with-Suppliers.xlsx "
                                       "(ERP__Suppliers.xlsx, Aeroex, 2026-12-07); authoritative — missing entries are shown as 'Not provided'",
-                           quantities="CAD node counts and the authored 40-step sequence (assets/unit/assembly.json)"),
+                           quantities="CAD node counts and the authored 39-step sequence (assets/unit/assembly.json)"),
                items=items, steps=steps, packed=[dict(id=i, qty=q) for i, q in PACKED], prep=prep)
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     n_p = sum(1 for i in items if i["purchasing"])

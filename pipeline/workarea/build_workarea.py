@@ -121,7 +121,8 @@ def main():
         [box((0.10, 0.03, 0.07), (-0.12, TOP + 0.015, 0.05), "#e9e6dc", rough=0.8)], hardware=["cable-tie"], identify=False,
         note="Representative: the photographs do not show where the cable ties are kept.")
 
-    # clip-nut preparation layout (proposed): three compartments, quantities from the hardware data
+    # clip-nut preparation layout (proposed): three compartments, quantities from the hardware data — v3.1: one per installation
+    # location (all 14 are installed in step 2: base flange, impeller bracket supports, upper door flange)
     prep = H["prep"]; groups = prep["groups"]
     tray_x0, tray_z = -1.05, 0.23
     prims = [box((0.62, 0.012, 0.20), (tray_x0 + 0.31, TOP + 0.006, tray_z), "#e7e9ec", rough=0.7)]
@@ -130,16 +131,17 @@ def main():
     for gi, g in enumerate(groups):
         cx = tray_x0 + 0.105 + gi * 0.205
         prims += [box((0.19, 0.03, 0.18), (cx, TOP + 0.021, tray_z), "#f6f7f8", rough=0.65),
-                  plane((0.17, 0.035), (cx, TOP + 0.0375, tray_z + 0.07), "#1b242e", rot=(-90, 0, 0), text=[f"Step {g['step']}", f"{g['qty']} clip nuts"], ink="#ffffff")]
+                  plane((0.17, 0.035), (cx, TOP + 0.0375, tray_z + 0.07), "#1b242e", rot=(-90, 0, 0), text=[g.get("location") or f"Step {g['step']}", f"{g['qty']} clip nuts"], ink="#ffffff")]
         for k in range(g["qty"]):
             r, c = divmod(k, 4)
             p = (cx - 0.06 + c * 0.04, TOP + 0.045, tray_z - 0.035 + r * 0.045)
             prims.append(dict(shape="part", nodes=clip_nodes, pos=[round(v, 4) for v in p], rot=[0, 20 * (k % 3), 0], scale=1.0))
-            slots.append(dict(step=g["step"], pos=[round(v, 4) for v in p]))
-    obj("clip-nut-prep", f"Clip-nut preparation tray — {prep['total']} clip nuts, separated by step", "prep", "hardware", prims,
+            slots.append(dict(step=g["step"], location=g.get("location"), pos=[round(v, 4) for v in p]))
+    obj("clip-nut-prep", f"Clip-nut preparation tray — {prep['total']} clip nuts, separated by location", "prep", "hardware", prims,
         hardware=["clip-nut"], prep=True,
         note="Preparation layout proposed for this bench (not in the photographs): the clip nuts of the unit counted out before the "
-             "assembly and separated by the step that installs them — they are still installed in steps " + ", ".join(str(g["step"]) for g in groups) + ".")
+             "assembly and separated by where they go (" + ", ".join(f"{g['qty']} {(g.get('location') or '').lower()}" for g in groups) + ") — all are "
+             "installed in step " + ", ".join(sorted({str(g["step"]) for g in groups})) + ".")
 
     # ---------------------------------------------------------------- station: hand tools (pegboard centre)
     hand = []
@@ -250,7 +252,7 @@ def main():
     # ---------------------------------------------------------------- stations, tools, hardware
     STATIONS = [
         ("power", "Power tools and charging", "Cordless drill / drivers lined up on the bench, chargers and power bar on the board.", (-1.45, 1.15, 0.05), (-1.25, 1.55, 1.45)),
-        ("hardware", "Hardware bins and clip-nut preparation", "Fasteners in the bin wall; the clip nuts of the unit counted out and separated by step on the bench in front.", (-0.68, 1.12, 0.02), (-0.55, 1.50, 1.40)),
+        ("hardware", "Hardware bins and clip-nut preparation", "Fasteners in the bin wall; the clip nuts of the unit counted out and separated by location on the bench in front.", (-0.68, 1.12, 0.02), (-0.55, 1.50, 1.40)),
         ("handtools", "Hand tools (pegboard)", "Torque wrench, ratchet, wrenches, screwdrivers, pliers, strippers, crimper and rivet gun on the pegboard.", (0.30, 1.38, -0.30), (0.40, 1.55, 1.25)),
         ("labels", "Labels, decals and documents", "Label rolls, the front decal sheets, the data tags and the work documents.", (0.95, 1.35, -0.25), (1.05, 1.55, 1.15)),
         ("sealing", "Sealing and finishing (right end)", "Caulking gun, cleaning alcohol, boxed hardware and protective equipment.", (1.52, 1.10, -0.05), (1.10, 1.55, 1.25)),
@@ -295,10 +297,15 @@ def main():
         hw = [h["id"] for h in hw_loc if h["station"] == sid]
         steps = sorted({s for t in tools if t["station"] == sid for s in t["steps"]} | {s for h in hw for s in items[h]["relatedSteps"]})
         stations.append(dict(id=sid, name=name, short=SHORT[sid], summary=summary, camera=dict(target=list(tgt), position=list(pos)), objects=objs, tools=tl, hardware=hw, steps=steps))
+    narration = work_area_narration(stations, tools, H["prep"], objects)
     out = dict(version=1, generated="pipeline/workarea/build_workarea.py",
                source="Six photographs of the MF-550 assembly bench (WorkArea1-6, Aeroex, 2026-12-07) — see docs/work-area.md",
                frame="metres; x along the bench (left to right as photographed), y up (floor 0, bench top 0.90), z towards the operator",
-               overview=dict(target=[0.0, 1.25, 0.0], position=[0.35, 1.95, 4.4]),
+               # v3.1: the opening view = the WorkAreaPerspective reference (camera recovered from the screenshot: the six rack-upright
+               # end points re-projected with 0.55 px RMS at the viewer's 40° vertical field of view); entered with a smooth glide
+               overview=dict(target=[0.0, 1.25, 0.0], position=[-4.733, 1.268, 3.894], fov=40, refAspect=2.055,
+                             enter=dict(position=[-6.2, 2.35, 6.1], dur=2.2)),
+               narration=narration,
                stations=stations, tools=tools, hardwareLocations=hw_loc, prep=dict(H["prep"], slots=slots, object="clip-nut-prep", station="hardware"),
                steps=[dict(step=k, title=step_title[k],
                            tools=[t["id"] for t in tools if k in t["steps"]],
@@ -307,6 +314,81 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, indent=1, ensure_ascii=False) + "\n")
     print(f"{len(stations)} stations, {len(objects)} objects ({sum(len(o['prims']) for o in objects)} shapes), {len(tools)} tools -> {OUT.relative_to(ROOT)}")
+
+
+def _steps_words(steps):
+    """'step 7' / 'steps 4 and 7' / 'steps 13, 18 and 19' (spoken)."""
+    steps = list(steps)
+    if not steps: return ""
+    if len(steps) == 1: return f"step {steps[0]}"
+    return "steps " + ", ".join(str(x) for x in steps[:-1]) + f" and {steps[-1]}"
+
+
+def work_area_narration(stations, tools, prep, objects):
+    """v3.1: spoken introduction of each work-area section (WorkArea.js plays one per section, tools/narration records them).
+    Every sentence comes from the work-area data, the step data or docs/work-area.md — what the photographs do not show is said
+    to be confirmed, never invented; no safety instruction is added that the process documents do not contain."""
+    T = {t["id"]: t for t in tools}
+    def tool_line(tid, what):
+        t = T[tid]; return f"{what} {_steps_words(t['steps'])}." if t["steps"] else ""
+    groups = prep["groups"]
+    loc = ", ".join(f"{g['qty']} for the {g['location'].lower()}" for g in groups[:-1]) + f", and {groups[-1]['qty']} for the {groups[-1]['location'].lower()}"
+    step_of_prep = ", ".join(sorted({str(g["step"]) for g in groups}))
+    st = {}
+    st["power"] = " ".join(x for x in [
+        "Station one: power tools and charging.",
+        "The cordless drill drivers stand on the bench, with the two chargers and the power bar on the board beside them.",
+        tool_line("drill", "The cordless drill with a socket or bit drives the bolts and screws in"),
+        tool_line("tapdrill", "The drill with a tap cuts the threads in"),
+        "Where the taps are kept is not visible in the photographs, so confirm their place before you start.",
+    ] if x)
+    st["hardware"] = " ".join(x for x in [
+        "Station two: hardware bins and clip nut preparation.",
+        "The fasteners of the unit are kept in the bin wall. Which bin holds which fastener is not readable in the photographs, so check the bin labels.",
+        f"In front of the bins, the {prep['total']} clip nuts of one unit are counted out by location: {loc}.",
+        f"All of them are installed together in step {step_of_prep}, before the rest of the assembly.",
+    ] if x)
+    st["handtools"] = " ".join(x for x in [
+        "Station three: the hand tools on the pegboard.",
+        tool_line("torquewrench", "The torque wrench tightens the four motor mounting bolts in"),
+        tool_line("ratchet", "The ratchet with the deep socket tightens the L-connector locknut in"),
+        tool_line("screwdriver", "The Phillips screwdriver tightens the P E clamp screw and the connector insert screws in"),
+        tool_line("stripper", "The wire cutter and stripper prepares the motor leads in"),
+        tool_line("cutter", "The side cutter trims the cable tie tails in"),
+        tool_line("wrench", "The adjustable wrench is used in"),
+        tool_line("marker", "The marker draws the tightening marks in"),
+        tool_line("rivetgun", "The rivet gun sets the data tag rivets in"),
+        "The crimping pliers are no longer used: the conductors go into the insert without crimping.",
+    ] if x)
+    lab = next(s_ for s_ in stations if s_["id"] == "labels")
+    st["labels"] = " ".join(x for x in [
+        "Station four: labels, decals and documents.",
+        "Here you find the label rolls, the front panel decal sheets, the black metal data tags and the work documents.",
+        f"The labels and decals are applied in {_steps_words(lab['steps'])}." if lab["steps"] else "",
+        "The artwork of the label rolls is not readable in the photographs: use the labels listed with each step.",
+    ] if x)
+    st["sealing"] = " ".join(x for x in [
+        "Station five, at the right end: sealing and finishing.",
+        tool_line("caulking", "The caulking gun applies the H T two hundred sealant on the L-connector thread and the black silicone on the door gasket, in"),
+        "The isopropyl alcohol, the boxed hardware and the protective equipment, a face shield and respirators, are kept at this end of the bench.",
+        "The blue cylindrical tool here is not identified yet.",
+    ] if x)
+    st["storage"] = " ".join([
+        "Station six: storage.",
+        "The packaging pads, rear, side and front, are stored on the top shelf.",
+        "The boxed motors under the bench are motor stock; the Mist-Fit five fifty uses the motorized impeller instead.",
+    ])
+    return dict(
+        overview=("This is the Mist-Fit five fifty assembly bench. From left to right: the power tools, the hardware bins, the hand tools on the "
+                  "pegboard, the labels and documents, and the sealing and finishing end. Packaging is kept above and motor stock below. "
+                  "Play the tour, or select a station."),
+        prep=(f"Before you start, count out the {prep['total']} clip nuts of one unit and separate them by location: {loc}. "
+              f"This only prepares them. All of them are installed together in step {step_of_prep}."),
+        review=(f"Every tool is at its place, the hardware is within reach, and the clip nuts are counted out for step {step_of_prep}. "
+                "Start the unit installation when you are ready."),
+        stations=st,
+        sources="workarea.json (stations, tools and their steps from assembly.json, hardware.json, the prep groups) and docs/work-area.md "
+                "§ 5 (items to confirm); no safety or handling instruction is added beyond the step instructions")
 
 
 if __name__ == "__main__":

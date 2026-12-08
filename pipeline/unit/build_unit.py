@@ -216,6 +216,8 @@ class Unit:
 
     def step(self, **kw):
         if self.steps: self._carry(self.steps[-1])
+        if getattr(self, "_solid_props", None):                # v3.1: a step's solid props are obstacles in that step only
+            self.world.remove(self._solid_props); self._solid_props = []
         s = Step(self, len(self.steps), **kw); self.steps.append(s); return s
 
     carry = {}
@@ -496,7 +498,7 @@ class Step:
         tr.setdefault("sub", {}).setdefault(part, []).append([round(t, 3), round(float(val), 4), ease])
 
     def drill(self, names, af=None, hints=((0, -1, 0), (1, 0, 0), (0, 0, 1)), turns=S.DRILL.turns, label=None, depth=None, fallback=True,
-              extension=0.0):
+              extension=0.0, spin=False):
         """Drill + socket sized to the measured hex: align, engage, turn the fastener home, retract.
         Fasteners the drill body cannot reach (no collision-free roll) are tightened with the
         supplied adjustable wrench instead (hex heads / nuts only) — recorded in the step flags."""
@@ -514,7 +516,7 @@ class Step:
                 dep = depth if depth is not None else max(S.DRILL.depth_min, hh * S.DRILL.depth_share)
                 q, hit = self._tool_pose_free("drill", outer - side * dep, side, {name} | set(p.get("contacts", [])), hints, mesh=self._drill_mesh(haf))
                 (blocked if hit and p.get("across_flats") and af is None else ok).append(name)
-            if ok: self.drill(ok, af=af, hints=hints, turns=turns, label=label, depth=depth, fallback=False)
+            if ok: self.drill(ok, af=af, hints=hints, turns=turns, label=label, depth=depth, fallback=False, spin=spin)
             for name in blocked:
                 k = self._last(name); side = unit(k[1:4]) if np.linalg.norm(k[1:4]) > 0.05 else unit(self.u.A[name]["axis"])
                 self.wrench(name, side=side, strokes=2, bolt="Nut" not in name)
@@ -549,6 +551,7 @@ class Step:
         mesh = self._drill_mesh(tr["socketAF"], extension)
         allow_all = set().union(*[x[8] for x in poses])
         first = True; prev = None
+        spin_ang = 0.0                                  # v3.1: chuck, adapter, socket and bit turn while the fastener runs home
         for name, side, eng, q, off, ang0, outer, sgn, allow in poses:
             t0 = self.t
             if first:
@@ -575,10 +578,18 @@ class Step:
             self._tool_key(tr, spin_t1, eng, q)                                        # follows the fastener home, body fixed
             self._key(name, spin_t0, off, ang=ang0, ease=0)
             self._key(name, spin_t1, (0, 0, 0), ang=ang0 + sgn * 2 * math.pi * turns, ease=0)
+            if spin:                                    # clockwise seen from the tool side = negative about the tool's +Y
+                for part in ("chuck", "adapter", "socket", "bit"):
+                    self._sub(tr, part, spin_t0, spin_ang, 0); self._sub(tr, part, spin_t1, spin_ang - 2 * math.pi * turns, 0)
+                spin_ang -= 2 * math.pi * turns
             r_sock = S.DRILL.socket_r_supplied * (tr["socketAF"] / SOCKET_SUPPLIED_AF) + S.SPIN_ARROW.margin
             self.fx.append(dict(type="spinArrow", centre=list(map(float, outer + side * S.SPIN_ARROW.axial_offset)), axis=list(map(float, side)),
                                 sense=S.SPIN_ARROW.sense, radius=float(r_sock), t=[round(spin_t0, 3), round(spin_t1, 3)], turns=turns))
-            self._shot(spin_t0 - S.DRILL.shot_lead, outer, radius=S.DRILL.shot_radius, axis=side, kind="tool", tool=(mesh, eng, q))
+            if spin and extension:                      # v3.1: frame the bit at the screw AND the drill body set back on its extension
+                reach = S.DRILL.socket_depth_mm + extension + S.DRILL.body_len_mm
+                self._shot(spin_t0 - S.DRILL.shot_lead, outer + side * reach * 0.42, radius=reach * 0.55, axis=side, kind="tool", tool=(mesh, eng, q))
+            else:
+                self._shot(spin_t0 - S.DRILL.shot_lead, outer, radius=S.DRILL.shot_radius, axis=side, kind="tool", tool=(mesh, eng, q))
             self.t = spin_t1 + S.DRILL.after
             prev = (name, side, eng, q, np.zeros(3))
             first = False
@@ -750,6 +761,35 @@ class Step:
     # minimum framing radius (mm) per shot kind: close enough to read the operation, wide enough to
     # keep the surrounding structure in view (v2.1 review: tighter close-ups lost the context)
     MIN_R = S.CAMERA.min_radius
+
+    def free_distance(self, target, d, start=S.CAMERA.inside_radius * 4, far=1500.0, step=4.0, ignore=()):
+        """v3.1: how far the camera can move out from `target` along `d` before its sphere touches installed geometry (mm)."""
+        sph = self.u.__dict__.get("_sph")
+        if sph is None: sph = self.u._sph = trimesh.creation.icosphere(subdivisions=1, radius=S.CAMERA.inside_radius)
+        d = unit(d); r = start
+        while r < far:
+            Mx = np.eye(4); Mx[:3, 3] = np.asarray(target, float) + d * r
+            hits = {n: v for n, v in self.u.world.hits(sph, Mx, tol=0.0).items() if n not in ignore}
+            if hits and r > start: return r - step
+            r += step
+        return far
+
+    def fixed_shot(self, t, target, radius, direction, kind="detail", limit=True, glide=False, ignore=()):
+        """v3.1: a shot along an engineering reference direction (not re-scored); the camera distance is limited so the camera
+        never enters the unit (free_distance - margin), whatever the viewport makes of the framing radius."""
+        d = unit(direction)
+        dist = radius * S.CAMERA.dist_per_radius + S.CAMERA.dist_offset
+        cap = float(self.free_distance(target, d, ignore=set(ignore)) - S.CAMERA.limit_margin) if limit else None
+        if cap is not None: dist = min(dist, cap)                  # checked where the camera will actually be
+        hits = self._sight_hits(np.asarray(target, float), d, dist)
+        hits = {n: v for n, v in hits.items() if n not in ignore}
+        inside = self._inside(np.asarray(target, float) + d * dist)
+        if inside: hits["(camera inside geometry)"] = 1.0
+        sh = dict(t=round(max(0.0, t), 3), target=[float(x) for x in target], dir=[float(x) for x in d], radius=float(radius), kind=kind,
+                  blocked=sorted(hits), glide=glide)
+        if limit: sh["max"] = cap
+        self.shots.append(sh)
+        return sh
 
     def _shot(self, t, target, radius, axis=None, kind="detail", preferred=None, tool=None, ignore=()):
         """tool = (mesh, position, quaternion) of the tool at work: its body must not hide the working point."""
@@ -1333,7 +1373,9 @@ class Step:
             te = t0 + S.DRIVER.approach_dur
             self._tool_key(tr, te, P, q)
             sh = tg.get("shot", True)
-            if isinstance(sh, dict):                      # v2.5: explicit view (e.g. the reference view of step 17)
+            if isinstance(sh, dict) and sh.get("fixed"):  # v3.1: engineering reference direction kept as is (distance-limited)
+                self.fixed_shot(te - 0.25, sh.get("target", P), sh.get("radius", S.DRIVER.shot_radius), sh["preferred"], kind=sh.get("kind", "tool"))
+            elif isinstance(sh, dict):                    # v2.5: explicit view (e.g. the reference view of step 17)
                 self._shot(te - 0.25, sh.get("target", P), radius=sh.get("radius", S.DRIVER.shot_radius), preferred=sh["preferred"],
                            kind=sh.get("kind", "tool"), tool=(mesh, P, q))
             elif prev is None or sh:
@@ -1718,9 +1760,21 @@ class Step:
     def flag(self, text): self.flags.append(text); return self
 
     # ---------------------------------------------------------------- v2.3 presentation props, cable ties, jacket
-    def prop(self, boxes, label="worktable", static=False):
+    def prop(self, boxes, label="worktable", static=False, solid=False, solid_xform=None):
         """Presentation element (fx 'prop': boxes, mm in, metres out) shown while this step plays — never part
-        of the assembled machine nor of the components view. v3.0: static = stays in the stage frame when the unit turns over."""
+        of the assembled machine nor of the components view. v3.0: static = stays in the stage frame when the unit turns over.
+        v3.1: solid = its boxes are collision obstacles for every motion and tool path of this step (e.g. the wooden supports
+        under the bellmouth plate), so nothing may pass through them."""
+        if solid:
+            names = []
+            for k, b in enumerate(boxes):
+                n = f"prop:{label}:{self.i}:{k}"
+                lo, hi = np.asarray(b["min"], float), np.asarray(b["max"], float)
+                m = trimesh.creation.box(extents=hi - lo); m.apply_translation((lo + hi) / 2)
+                if solid_xform is not None: m.apply_transform(np.asarray(solid_xform, float))   # e.g. stage props seen from the turned-over unit
+                self.u.world.mesh[n] = m; names.append(n)
+            self.u.world.add(names)
+            self.u._solid_props = getattr(self.u, "_solid_props", []) + names
         self.fx.append(dict(_si=True, type="prop", label=label, **({"static": True} if static else {}),
                             boxes=[dict(b, min=[round(v * M, 6) for v in b["min"]], max=[round(v * M, 6) for v in b["max"]]) for b in boxes]))
         return self
@@ -1928,6 +1982,7 @@ class Step:
             if f["type"] == "line": g["width"] = f["width"] * M
             if f["type"] == "mandrels": g["items"] = [dict(i, head=m3(i["head"])) for i in f["items"]]
             if f["type"] == "spinArrow": g["centre"] = m3(f["centre"]); g["radius"] = f["radius"] * M
+            if f["type"] == "pressArrow": g["tip"] = m3(f["tip"]); g["length"] = f["length"] * M; g["stroke"] = f["stroke"] * M   # v3.1
             if f["type"] == "gasket":
                 g["points"] = [m3(p) for p in f["points"]]; g["section"] = f["section"] * M
                 if "width" in f: g["width"] = f["width"] * M
@@ -1971,7 +2026,9 @@ class Step:
             camera=dict(self.camera, shots=[[s["t"], *m3(s["target"]), *[round(x, 4) for x in s["dir"]], round(s["radius"] * M, 4),
                                              *([1] if s.get("glide") else [])] for s in self.shots],
                         shotKinds=[s["kind"] for s in self.shots], shotBlocked=[len(s["blocked"]) for s in self.shots],
-                        shotInside=[int("(camera inside geometry)" in s["blocked"]) for s in self.shots]),
+                        shotInside=[int("(camera inside geometry)" in s["blocked"]) for s in self.shots],
+                        # v3.1: camera distance limit per shot (m, 0 = none): the camera stays outside the unit whatever the viewport
+                        **({"shotMax": [round(s.get("max", 0.0) * M, 4) for s in self.shots]} if any(s.get("max") for s in self.shots) else {})),
             focus=[u.ids[n] for n in (self.focus or self.components)], duration=dur,
             checks=self.checks, tracks=dict(parts=parts, tools=tools, fx=fx),
         )

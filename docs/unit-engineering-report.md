@@ -20,7 +20,7 @@ no drawing or BOM was supplied to verify against.
 |---|---|---|---|---|---|---|---|
 | Closed-End Rivet | Closed-End Rivet | Ø3.97 mm body (5/32 in) | 6.30 mm body, Ø6.26 mm flange | 38 | 1. Inspect the main body | blind-rivet gun | Measured from CAD geometry; grip range and material not in CAD |
 | Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 2 | 1. Inspect the main body | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
-| Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 8 | 2. Install the base clip nuts | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
+| Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 8 | 2. Install the clip nuts | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
 | NPTA12_L_body_with_seal | L-connector body (90° elbow) with seal | thread OD Ø21.2 mm (1/2 in NPT class) | 48.9 × 53.2 × 34.6 mm | 1 | 3. Seal and fit the L-connector | pushed through the Ø21.4 mm cable entry hole | Measured from CAD geometry; thread designation and cable sealing range not in CAD |
 | NPTA12_o_ring | O-ring | OD Ø28.1 mm | 2.0 mm section | 1 | 3. Seal and fit the L-connector | — | Measured from CAD geometry; material not in CAD |
 | NPTA12_sealing_nut | Sealing nut (cable gland) | cable bore Ø13.4 mm | 24.3 mm | 1 | 3. Seal and fit the L-connector | hand-tight on the leads | Measured from CAD geometry; sealing insert range for nine single leads not specified |
@@ -30,7 +30,6 @@ no drawing or BOM was supplied to verify against.
 | Motor Mounting Hex Bolt | Hex head bolt | Ø6.00 mm shank (M6 class) | 12 mm under head | 4 | 6. Install the motorized impeller in the motor mounting bracket | hex head 9.86 mm A/F (10 mm socket) | Measured from CAD geometry; thread designation (M6 × 1.0?), length 12 mm and grade not in CAD — engineering confirmation |
 | Motor Mounting Hex Bolt | Hex head bolt | Ø6.00 mm shank (M6 class) | 12 mm under head | 4 | 7. Tighten the motor mounting bolts | hex head 9.86 mm A/F (10 mm socket) | Measured from CAD geometry; thread designation (M6 × 1.0?), length 12 mm and grade not in CAD — engineering confirmation |
 | Motor Mounting Hex Bolt | Hex head bolt | Ø6.00 mm shank (M6 class) | 12 mm under head | 4 | 8. Mark the motor mounting bolts | hex head 9.86 mm A/F (10 mm socket) | Measured from CAD geometry; thread designation (M6 × 1.0?), length 12 mm and grade not in CAD — engineering confirmation |
-| Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 4 | 11. Install the motor assembly in the unit | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
 | Hex Flange Bolt | Hex flange bolt | Ø6.35 mm (1/4 in) | 19.05 mm under flange (3/4 in) | 4 | 13. Fasten the motor mounting bracket | hex 9.44 mm A/F (3/8 in socket), flange Ø13.97 mm | Measured from CAD geometry; thread pitch (1/4-20 UNC?) and grade not in CAD |
 | CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (bare conductors, v3.0) | 1 | 15. Prepare the motor leads and insert them into the insert | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
 | Actuator Button 1 | Actuator Button 1 | — | — | 1 | 15. Prepare the motor leads and insert them into the insert | — | Not measured; specification requires engineering confirmation |
@@ -47,22 +46,21 @@ no drawing or BOM was supplied to verify against.
 | Impeller Inlet Bellmouth | Impeller Inlet Bellmouth | — | — | 1 | 19. Assemble the inlet bellmouth on its mounting plate | — | Not measured; specification requires engineering confirmation |
 | Sheet Metal Screw | Pan head sheet metal screw (same model as the bellmouth plate screws) | Ø4.09 mm | 9.52 mm under head (3/8 in) | 6 | 19. Assemble the inlet bellmouth on its mounting plate | recessed head (drive type not modelled) | Measured from CAD geometry; CAD hole Ø for the removed 1/4 in bolts — screw size (#8?) and what it threads into not in CAD |
 | Self-Tapping Sheet Metal Screw | Self-tapping pan head sheet metal screw | Ø4.09 mm | 9.52 mm under head (3/8 in) | 8 | 21. Fasten the bellmouth plate and turn the unit upright | recessed head (drive type not modelled) | Measured from CAD geometry; screw size (#8?) and thread form not in CAD |
-| Clip Nut | Clip nut (U-type) | hole Ø5.16 mm (1/4-20 tap size) | 12.3 × 24.2 × 14.5 mm | 2 | 24. Install the access door clip nuts | pressed onto the panel edge | Measured from CAD geometry; thread (1/4-20?) inferred from hole size only |
-| Closed-End Rivet | Closed-End Rivet | Ø3.97 mm body (5/32 in) | 6.30 mm body, Ø6.26 mm flange | 6 | 25. Apply the black silicone to the door gasket | blind-rivet gun | Measured from CAD geometry; grip range and material not in CAD |
-| Bonded Sealed Washer | Bonded sealed washer | sealing lip ID Ø5.56 mm (for the Ø6.35 mm bolt) | OD Ø15.88 mm, 3.26 mm | 4 | 26. Install and fasten the filter cover | — | Measured from CAD; rubber / metal grade and the bolt size it seals are not in the CAD |
-| Hex Flange Bolt | Hex flange bolt | Ø6.35 mm (1/4 in) | 19.05 mm under flange (3/4 in) | 4 | 26. Install and fasten the filter cover | hex 9.44 mm A/F (3/8 in socket), flange Ø13.97 mm | Measured from CAD geometry; thread pitch (1/4-20 UNC?) and grade not in CAD |
-| Data Tag | Data Tag | — | — | 1 | 28. Rivet the data tag and apply the back-panel labels | — | Not measured; specification requires engineering confirmation |
-| Data Tag Rivet | Data Tag Rivet | — | — | 2 | 28. Rivet the data tag and apply the back-panel labels | — | Not measured; specification requires engineering confirmation |
-| Filter Clamp Bolt Bracket | Filter Clamp Bolt Bracket | — | — | 2 | 30. Position the filter clamp bolt brackets | — | Not measured; specification requires engineering confirmation |
-| Pan Head Machine Screw | Pan head machine screw | Ø4.09 mm | 6.35 mm under head (1/4 in) | 4 | 31. Fasten the filter clamp bolt brackets | recessed head (drive type not modelled) | Measured from CAD geometry; thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation |
-| Filter Clamp Hex Bolt | Hex head bolt | Ø9.525 mm (3/8 in) | 38.1 mm under head (1-1/2 in) | 2 | 31. Fasten the filter clamp bolt brackets | hex 14.12 mm A/F (9/16 in socket — the supplied socket) | Measured from CAD geometry; thread pitch and grade not in CAD |
-| Hex Nut | Hex nut | Ø9.525 mm bore (3/8 in) | 8.33 mm high | 2 | 31. Fasten the filter clamp bolt brackets | 14.2 mm A/F (9/16 in) | Measured from CAD geometry; thread pitch not in CAD |
-| Connector Hood | Connector Hood | — | — | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
-| M20 Cable Gland Body | M20 Cable Gland Body | — | — | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
-| M20 Cable Gland Nut | M20 Cable Gland Nut | — | — | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
-| CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (bare conductors, v3.0) | 1 | 32. Coil the motor cable and secure it with two cable ties | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
-| Gauge Box Cover | Gauge Box Cover | — | — | 1 | 34. Install the pressure gauge and its box cover | — | Not measured; specification requires engineering confirmation |
-| Pan Head Machine Screw | Pan head machine screw | Ø4.09 mm | 6.35 mm under head (1/4 in) | 2 | 34. Install the pressure gauge and its box cover | recessed head (drive type not modelled) | Measured from CAD geometry; thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation |
+| Closed-End Rivet | Closed-End Rivet | Ø3.97 mm body (5/32 in) | 6.30 mm body, Ø6.26 mm flange | 6 | 24. Apply the black silicone to the door gasket | blind-rivet gun | Measured from CAD geometry; grip range and material not in CAD |
+| Bonded Sealed Washer | Bonded sealed washer | sealing lip ID Ø5.56 mm (for the Ø6.35 mm bolt) | OD Ø15.88 mm, 3.26 mm | 4 | 25. Install and fasten the filter cover | — | Measured from CAD; rubber / metal grade and the bolt size it seals are not in the CAD |
+| Hex Flange Bolt | Hex flange bolt | Ø6.35 mm (1/4 in) | 19.05 mm under flange (3/4 in) | 4 | 25. Install and fasten the filter cover | hex 9.44 mm A/F (3/8 in socket), flange Ø13.97 mm | Measured from CAD geometry; thread pitch (1/4-20 UNC?) and grade not in CAD |
+| Data Tag | Data Tag | — | — | 1 | 27. Rivet the data tag and apply the back-panel labels | — | Not measured; specification requires engineering confirmation |
+| Data Tag Rivet | Data Tag Rivet | — | — | 2 | 27. Rivet the data tag and apply the back-panel labels | — | Not measured; specification requires engineering confirmation |
+| Filter Clamp Bolt Bracket | Filter Clamp Bolt Bracket | — | — | 2 | 29. Position the filter clamp bolt brackets | — | Not measured; specification requires engineering confirmation |
+| Pan Head Machine Screw | Pan head machine screw | Ø4.09 mm | 6.35 mm under head (1/4 in) | 4 | 30. Fasten the filter clamp bolt brackets | recessed head (drive type not modelled) | Measured from CAD geometry; thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation |
+| Filter Clamp Hex Bolt | Hex head bolt | Ø9.525 mm (3/8 in) | 38.1 mm under head (1-1/2 in) | 2 | 30. Fasten the filter clamp bolt brackets | hex 14.12 mm A/F (9/16 in socket — the supplied socket) | Measured from CAD geometry; thread pitch and grade not in CAD |
+| Hex Nut | Hex nut | Ø9.525 mm bore (3/8 in) | 8.33 mm high | 2 | 30. Fasten the filter clamp bolt brackets | 14.2 mm A/F (9/16 in) | Measured from CAD geometry; thread pitch not in CAD |
+| Connector Hood | Connector Hood | — | — | 1 | 31. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
+| M20 Cable Gland Body | M20 Cable Gland Body | — | — | 1 | 31. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
+| M20 Cable Gland Nut | M20 Cable Gland Nut | — | — | 1 | 31. Coil the motor cable and secure it with two cable ties | — | Not measured; specification requires engineering confirmation |
+| CSHM 06 Connector Insert | Connector insert, 6 poles + PE (supplied cshm_06.stp) | 50 × 34 × 40 mm | push-release terminals (bare conductors, v3.0) | 1 | 31. Coil the motor cable and secure it with two cable ties | — | Supplied model (real geometry); wired for 230/3/60; position, contact numbering and PE terminal: assumptions accepted by engineering; mating housing / plug not supplied |
+| Gauge Box Cover | Gauge Box Cover | — | — | 1 | 33. Install the pressure gauge and its box cover | — | Not measured; specification requires engineering confirmation |
+| Pan Head Machine Screw | Pan head machine screw | Ø4.09 mm | 6.35 mm under head (1/4 in) | 2 | 33. Install the pressure gauge and its box cover | recessed head (drive type not modelled) | Measured from CAD geometry; thread designation ambiguous: #8 (4.17 mm) or M4 (4.00 mm) — engineering confirmation |
 
 Quantities counted in the CAD: Bellmouth Machine Screw × 6, Blind Rivet × 38, Clip Nut × 18, Closed-End Rivet × 44, Data Tag Rivet × 2, Door Bolt Washer × 4, External Tooth Lock Washer × 4, Filter Clamp Bolt Bracket × 2, Filter Clamp Hex Bolt × 2, Hex Flange Bolt × 8, Hex Nut × 2, Impeller Guard Machine Screw × 4, M20 Cable Gland Nut × 1, Motor Mounting Hex Bolt × 4, NPTA12_locknut × 1, NPTA12_sealing_nut × 1, Pan Head Machine Screw × 12, Self-Tapping Pan Head Screw × 12.
 
@@ -70,14 +68,14 @@ Quantities counted in the CAD: Bellmouth Machine Screw × 6, Blind Rivet × 38, 
 
 | Tool | Supplied model | Used in steps | Note |
 |---|---|---|---|
-| drill | `cc2672ec-Drill_with_9-16_Deep_Socket.step` | 13, 18, 19, 26, 31, 34 | cordless drill, 1/4in hex to 1/4in square adapter, 9/16in 6-point deep socket |
-| rivetgun | `8a47df54-RivetGun.stp` | 28 | ACCUBIRD cordless blind-rivet gun |
-| caulking | `Caulking_Dispenser_Complete.step` | 3, 25 | screw-driven cartridge dispenser with WEICON HT300 (red) silicone - no trigger: the knob drives the screw |
+| drill | `cc2672ec-Drill_with_9-16_Deep_Socket.step` | 13, 18, 19, 21, 25, 30, 33 | cordless drill, 1/4in hex to 1/4in square adapter, 9/16in 6-point deep socket |
+| rivetgun | `8a47df54-RivetGun.stp` | 27 | ACCUBIRD cordless blind-rivet gun |
+| caulking | `Caulking_Dispenser_Complete.step` | 3, 24 | screw-driven cartridge dispenser with WEICON HT300 (red) silicone - no trigger: the knob drives the screw |
 | marker | `27252c7a-Marker.STEP` | 8 | Sharpie Fine Point Retractable (black) |
-| wrench | `7a13adc8-Wrench.stp` | 31, 34 | adjustable wrench, jaws modelled closed - opened on the worm to the nut's measured width |
+| wrench | `7a13adc8-Wrench.stp` | 30, 33 | adjustable wrench, jaws modelled closed - opened on the worm to the nut's measured width |
 | crimper | `3325dc59-Crimper.step` | — | ratchet crimping pliers (supplied model); the wire end enters the die nest along the tool Z axis |
 | ratchet | `059d2df1-Husky_Socket_Wrench.stp` | 4 | Husky 3/8 in drive ratchet (supplied) with the deep socket of the supplied drill model, resized radially to the nut |
-| tapdrill | `739b225d-tapping.stp` | 29, 33 | drill (supplied) with the supplied tap model in the chuck, resized radially to Ø4.09 mm (thread to confirm) |
+| tapdrill | `739b225d-tapping.stp` | 28, 32 | drill (supplied) with the supplied tap model in the chuck, resized radially to Ø4.09 mm (thread to confirm) |
 | torquewrench | `torque_wrench/scene.gltf (Sketchfab)` | 7 | Torque wrench (Sketchfab model, CC-BY-4.0, not a supplied engineering model) with the deep socket of the supplied drill model, resized radially to the bolt |
 | screwdriver | `Vykrutka.STEP` | 16, 17 | Phillips screwdriver (supplied model), Ø3 mm blade |
 | stripper | `generic (built by build_hand_tools.py) — NOT SUPPLIED` | 15 | generic wire cutter / stripper (not supplied, engineering v2.4): cuts the lead ends and strips the insulation |
@@ -109,7 +107,7 @@ v2.1 rules (stricter than v2.0):
 | Step | Checks | Clear | Not clear (part: depth mm) |
 |---|---|---|---|
 | 1. Inspect the main body | 0 | 0 | — |
-| 2. Install the base clip nuts | 8 | 8 | — |
+| 2. Install the clip nuts | 14 | 14 | — |
 | 3. Seal and fit the L-connector | 3 | 3 | — |
 | 4. Tighten the L-connector locknut | 3 | 3 | — |
 | 5. Set the motorized impeller on the worktable | 1 | 1 | — |
@@ -118,7 +116,7 @@ v2.1 rules (stricter than v2.0):
 | 8. Mark the motor mounting bolts | 1 | 1 | — |
 | 9. Apply the rotation arrow sticker | 0 | 0 | — |
 | 10. Tie the motor cable to the bracket tab | 0 | 0 | — |
-| 11. Install the motor assembly in the unit | 5 | 5 | — |
+| 11. Install the motor assembly in the unit | 1 | 1 | — |
 | 12. Route the motor cable through the L-connector | 1 | 1 | — |
 | 13. Fasten the motor mounting bracket | 9 | 9 | — |
 | 14. Fit the connector hood and cut back the outer jacket | 1 | 1 | — |
@@ -128,26 +126,25 @@ v2.1 rules (stricter than v2.0):
 | 18. Install the impeller guard | 10 | 10 | — |
 | 19. Assemble the inlet bellmouth on its mounting plate | 15 | 15 | — |
 | 20. Turn the unit over and install the bellmouth plate assembly | 2 | 2 | — |
-| 21. Fasten the bellmouth plate and turn the unit upright | 9 | 7 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76 |
+| 21. Fasten the bellmouth plate and turn the unit upright | 14 | 12 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76 |
 | 22. Install Stage Filter 1 | 1 | 1 | — |
 | 23. Install Stage Filter 2 | 1 | 1 | — |
-| 24. Install the access door clip nuts | 2 | 2 | — |
-| 25. Apply the black silicone to the door gasket | 3 | 3 | — |
-| 26. Install and fasten the filter cover | 14 | 14 | — |
-| 27. Apply the front panel decals | 0 | 0 | — |
-| 28. Rivet the data tag and apply the back-panel labels | 6 | 6 | — |
-| 29. Tap the filter clamp bolt brackets | 8 | 8 | — |
-| 30. Position the filter clamp bolt brackets | 2 | 2 | — |
-| 31. Fasten the filter clamp bolt brackets | 21 | 21 | — |
-| 32. Coil the motor cable and secure it with two cable ties | 5 | 5 | — |
-| 33. Tap the gauge mounting hole | 2 | 2 | — |
-| 34. Install the pressure gauge and its box cover | 9 | 9 | — |
-| 35. Apply the level sticker and check the pressure gauge | 0 | 0 | — |
-| 36. Install the Fibre Bed Filter | 1 | 1 | — |
-| 37. Electrical system verification | 1 | 1 | — |
-| 38. Remove the Fibre Bed Filter | 1 | 1 | — |
-| 39. Final assembly overview | 0 | 0 | — |
-| 40. Move the unit to workshop storage | 1 | 1 | — |
+| 24. Apply the black silicone to the door gasket | 3 | 3 | — |
+| 25. Install and fasten the filter cover | 14 | 14 | — |
+| 26. Apply the front panel decals | 0 | 0 | — |
+| 27. Rivet the data tag and apply the back-panel labels | 6 | 6 | — |
+| 28. Tap the filter clamp bolt brackets | 8 | 8 | — |
+| 29. Position the filter clamp bolt brackets | 2 | 2 | — |
+| 30. Fasten the filter clamp bolt brackets | 21 | 21 | — |
+| 31. Coil the motor cable and secure it with two cable ties | 5 | 5 | — |
+| 32. Tap the gauge mounting hole | 2 | 2 | — |
+| 33. Install the pressure gauge and its box cover | 9 | 9 | — |
+| 34. Apply the level sticker and check the pressure gauge | 0 | 0 | — |
+| 35. Install the Fibre Bed Filter | 1 | 1 | — |
+| 36. Electrical system verification | 1 | 1 | — |
+| 37. Remove the Fibre Bed Filter | 1 | 1 | — |
+| 38. Final assembly overview | 0 | 0 | — |
+| 39. Move the unit to workshop storage | 1 | 1 | — |
 
 ## Automatic camera (v2.1)
 
@@ -160,7 +157,7 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 | Step | Shots | Kinds | Radius mm (min–max) | Shots with an occluder |
 |---|---|---|---|---|
 | 1. Inspect the main body | 11 | overview 2, wide 8, result 1 | 400–448 | — |
-| 2. Install the base clip nuts | 10 | overview 1, detail 8, result 1 | 62–343 | — |
+| 2. Install the clip nuts | 19 | overview 1, detail 14, wide 3, result 1 | 62–430 | — |
 | 3. Seal and fit the L-connector | 6 | overview 1, wide 2, tool 1, detail 1, result 1 | 62–152 | — |
 | 4. Tighten the L-connector locknut | 4 | overview 1, detail 1, tool 1, result 1 | 62–120 | — |
 | 5. Set the motorized impeller on the worktable | 4 | overview 1, wide 1, detail 1, result 1 | 234–259 | — |
@@ -169,40 +166,42 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 | 8. Mark the motor mounting bolts | 4 | tool 4 | 120–120 | — |
 | 9. Apply the rotation arrow sticker | 3 | overview 1, detail 1, result 1 | 110–200 | — |
 | 10. Tie the motor cable to the bracket tab | 2 | detail 1, result 1 | 95–150 | — |
-| 11. Install the motor assembly in the unit | 8 | overview 1, detail 5, wide 1, result 1 | 62–537 | — |
+| 11. Install the motor assembly in the unit | 4 | overview 1, wide 1, detail 1, result 1 | 272–537 | — |
 | 12. Route the motor cable through the L-connector | 5 | overview 1, wide 2, detail 1, result 1 | 85–239 | — |
 | 13. Fasten the motor mounting bracket | 10 | overview 1, detail 4, tool 4, result 1 | 62–231 | — |
 | 14. Fit the connector hood and cut back the outer jacket | 4 | overview 1, wide 1, detail 1, result 1 | 62–227 | — |
 | 15. Prepare the motor leads and insert them into the insert | 20 | overview 1, detail 2, macro 15, wide 1, result 1 | 40–120 | — |
-| 16. Lock the connector insert terminals | 8 | overview 1, macro 5, tool 1, result 1 | 40–120 | — |
+| 16. Lock the connector insert terminals | 9 | overview 1, macro 6, tool 1, result 1 | 40–95 | — |
 | 17. Fit the connector hood over the insert | 7 | overview 1, wide 1, detail 2, tool 1, macro 1, result 1 | 36–176 | — |
 | 18. Install the impeller guard | 9 | overview 1, wide 1, detail 2, tool 4, result 1 | 120–435 | — |
 | 19. Assemble the inlet bellmouth on its mounting plate | 18 | overview 1, wide 2, detail 8, tool 6, result 1 | 62–297 | — |
 | 20. Turn the unit over and install the bellmouth plate assembly | 5 | overview 1, wide 2, detail 1, result 1 | 273–600 | — |
-| 21. Fasten the bellmouth plate and turn the unit upright | 12 | overview 1, detail 8, wide 2, result 1 | 62–520 | — |
+| 21. Fasten the bellmouth plate and turn the unit upright | 9 | overview 1, wide 3, tool 4, result 1 | 208–520 | — |
 | 22. Install Stage Filter 1 | 5 | overview 1, detail 2, wide 1, result 1 | 95–480 | — |
 | 23. Install Stage Filter 2 | 5 | overview 1, detail 2, wide 1, result 1 | 95–480 | t=5.96: Filter Frame Half (1) |
-| 24. Install the access door clip nuts | 4 | overview 1, detail 2, result 1 | 62–153 | — |
-| 25. Apply the black silicone to the door gasket | 4 | overview 1, wide 1, tool 1, result 1 | 230–276 | — |
-| 26. Install and fasten the filter cover | 16 | overview 1, wide 1, detail 9, tool 4, result 1 | 62–387 | — |
-| 27. Apply the front panel decals | 4 | overview 1, detail 3 | 198–213 | — |
-| 28. Rivet the data tag and apply the back-panel labels | 5 | overview 1, wide 1, tool 2, result 1 | 95–120 | — |
-| 29. Tap the filter clamp bolt brackets | 8 | overview 1, wide 2, tool 4, result 1 | 120–648 | — |
-| 30. Position the filter clamp bolt brackets | 6 | overview 1, wide 2, detail 2, result 1 | 62–749 | — |
-| 31. Fasten the filter clamp bolt brackets | 18 | overview 1, detail 8, tool 8, result 1 | 62–269 | — |
-| 32. Coil the motor cable and secure it with two cable ties | 5 | overview 1, wide 1, detail 2, result 1 | 70–170 | — |
-| 33. Tap the gauge mounting hole | 3 | overview 1, tool 1, result 1 | 95–120 | — |
-| 34. Install the pressure gauge and its box cover | 10 | overview 1, wide 2, tool 3, detail 3, result 1 | 62–170 | — |
-| 35. Apply the level sticker and check the pressure gauge | 3 | overview 1, detail 1, result 1 | 62–150 | — |
-| 36. Install the Fibre Bed Filter | 4 | overview 1, wide 1, detail 1, result 1 | 319–507 | — |
-| 37. Electrical system verification | 5 | overview 1, wide 2, detail 1, result 1 | 62–330 | — |
-| 38. Remove the Fibre Bed Filter | 4 | overview 1, wide 1, result 2 | 260–608 | — |
-| 39. Final assembly overview | 2 | overview 1, result 1 | 486–529 | — |
-| 40. Move the unit to workshop storage | 3 | overview 2, result 1 | 1250–1650 | — |
+| 24. Apply the black silicone to the door gasket | 4 | overview 1, wide 1, tool 1, result 1 | 230–276 | — |
+| 25. Install and fasten the filter cover | 16 | overview 1, wide 1, detail 9, tool 4, result 1 | 62–387 | — |
+| 26. Apply the front panel decals | 4 | overview 1, detail 3 | 198–213 | — |
+| 27. Rivet the data tag and apply the back-panel labels | 5 | overview 1, wide 1, tool 2, result 1 | 95–120 | — |
+| 28. Tap the filter clamp bolt brackets | 8 | overview 1, wide 2, tool 4, result 1 | 120–648 | — |
+| 29. Position the filter clamp bolt brackets | 6 | overview 1, wide 2, detail 2, result 1 | 62–749 | — |
+| 30. Fasten the filter clamp bolt brackets | 18 | overview 1, detail 8, tool 8, result 1 | 62–269 | — |
+| 31. Coil the motor cable and secure it with two cable ties | 5 | overview 1, wide 1, detail 2, result 1 | 70–170 | — |
+| 32. Tap the gauge mounting hole | 3 | overview 1, tool 1, result 1 | 95–120 | — |
+| 33. Install the pressure gauge and its box cover | 10 | overview 1, wide 2, tool 3, detail 3, result 1 | 62–170 | — |
+| 34. Apply the level sticker and check the pressure gauge | 3 | overview 1, detail 1, result 1 | 62–150 | — |
+| 35. Install the Fibre Bed Filter | 4 | overview 1, wide 1, detail 1, result 1 | 319–507 | — |
+| 36. Electrical system verification | 5 | overview 1, wide 2, detail 1, result 1 | 62–330 | — |
+| 37. Remove the Fibre Bed Filter | 4 | overview 1, wide 1, result 2 | 260–608 | — |
+| 38. Final assembly overview | 2 | overview 1, result 1 | 486–529 | — |
+| 39. Move the unit to workshop storage | 3 | overview 2, result 1 | 1250–1650 | — |
 
 ## Items requiring engineering confirmation
 
 - **Step 1 – Inspect the main body:** Inspection (engineering v2.6): bends = the bend lines of the Unit Body and Back Panel sheet metal found in the CAD meshes (non-planar strips >= 40 mm), rivets = the 38 closed-end rivets installed with the main body; no acceptance criteria (bend angle tolerance, rivet pull-through) were supplied — visual check only
+- **Step 2 – Install the clip nuts:** v3.1 (engineering): the clip nuts of v3.0 steps 2 (base flange, 8), 11 (impeller bracket supports, 4) and 24 (upper door flange, 2) are installed together in this step, before the rest of the assembly — same parts, slide-on directions and checks
+- **Step 2 – Install the clip nuts:** Clip Nut (12) / (5) overlap Clip Nut (6) / (7) of the main body at the same holes (duplicate in the CAD) — both are shown
+- **Step 2 – Install the clip nuts:** Clip Nut and Clip Nut (1) (lower door flange) are installed with the main body (engineering v2.3): shown from step 1, not animated
 - **Step 3 – Seal and fit the L-connector:** HT200 is taken as WEICON Flex 310 M HT 200 (grey, silicone-free MS polymer); applied round the L-connector thread as the work instruction says (grey caulking to the thread) — bead size not specified: 3 mm, 1.3 turns behind the O-ring
 - **Step 3 – Seal and fit the L-connector:** The O-ring and the sealing nut come fitted on the L-connector body (supplied configuration): no separate O-ring operation (engineering v2.3). Thread designation, sealing range and tightening torque are not in the CAD
 - **Step 5 – Set the motorized impeller on the worktable:** The worktable is a presentation element (not part of the unit); its size and height are generic
@@ -229,32 +228,31 @@ seen from the side and a camera position outside the geometry. Radius = framing 
 - **Step 19 – Assemble the inlet bellmouth on its mounting plate:** Six sheet metal screws (v2.9 terminology), no nuts (engineering v2.4/v2.5; "blunt machine screws" in the work instruction): the CAD's six hex flange bolts and nuts are removed from the model and the same screw model as the bellmouth plate screws (step 21, CAD Self-Tapping Pan Head Screw) is placed at each bolt position, head on the flange's bearing face (CAD discrepancy: the holes were drawn for 1/4 in bolts); what the screws thread into (tapped plate or bellmouth flange) is not modelled — confirm the screw part
 - **Step 19 – Assemble the inlet bellmouth on its mounting plate:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
 - **Step 20 – Turn the unit over and install the bellmouth plate assembly:** v3.0 (engineering): the unit is turned over 180° about its front-back axis before the plate assembly goes in (lifted 77 mm so its corners clear the floor while it turns — lift height and handling method not specified); the motor cable and connector are shown turning rigidly with the unit (cable slack not simulated)
-- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** 8 of 8 plate screws cannot be reached by the supplied screwdriver from the base opening (working pose or approach collides with the filter element track, spring nut angle or base flange, checked) — shown turning in by hand with the orange rotation arrow; a stubby or right-angle screwdriver is required (not supplied)
+- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** v3.1 (engineering): 4 of 8 plate screws driven with the cordless drill on a 6 in socket extension (generic bar, not supplied — the drill body cannot enter the base opening) and a placeholder 1/4 in hex bit (drive type of the pan heads not modelled); turns to seat and torque not specified
+- **Step 21 – Fasten the bellmouth plate and turn the unit upright:** 4 of 8 plate screws cannot be reached by a straight drill from the base opening: their axis passes through the back panel flange / filter element track (screws (10), (6)) or the spring nut angle (screws (4), (9)) — checked for every extension up to 12 in; shown turning in by hand with the orange rotation arrow; a right-angle drill attachment is required (not supplied)
 - **Step 21 – Fasten the bellmouth plate and turn the unit upright:** Insertion path of Self-Tapping Pan Head Screw (10), Self-Tapping Pan Head Screw (6) passes through the support-track flange in the CAD (no access hole modelled) — confirm
 - **Step 21 – Fasten the bellmouth plate and turn the unit upright:** Self-Tapping Pan Head Screw (10), Self-Tapping Pan Head Screw (6) touch only the support track in the CAD, not the plate — confirm hole positions
 - **Step 21 – Fasten the bellmouth plate and turn the unit upright:** v3.0 (engineering): the unit is turned upright again at the end of this step (Stage Filter 1 slides in with the unit upright)
 - **Step 22 – Install Stage Filter 1:** Filter labels: artwork extracted from the PaperStickersLayers photograph as instructed by engineering (perspective-rectified, print kept, paper cleaned — pipeline/unit/extract_stickers.py); size 102 × 34 mm and the centred position measured from that photograph (±3 mm) — no drawing values supplied
-- **Step 24 – Install the access door clip nuts:** Clip Nut (12) / (5) overlap Clip Nut (6) / (7) of the main body at the same holes (duplicate in the CAD) — both are shown
-- **Step 24 – Install the access door clip nuts:** Clip Nut and Clip Nut (1) (lower door flange) are installed with the main body (engineering v2.3): shown from step 1, not animated
-- **Step 25 – Apply the black silicone to the door gasket:** v3.0 (engineering): the door gasket tape is part of the supplied filter cover (already applied) — shown on the cover from the start of this step, never laid; rubber gasket tape .187 in x 1 in (4.76 x 25.4 mm) per the work instruction (Mistfit 550 230_460.xlsx), long sides with the short sides butted against them; the CAD door gap is 7.2 mm (thicker than the tape) and the short sides leave only 16 mm of door beside the opening, so the tape overlaps the opening outline there — confirm the tape position
-- **Step 25 – Apply the black silicone to the door gasket:** Silicone on the pre-applied tape (engineering): black bead along the tape's inner edge and over the corner joints; silicone product and bead size not specified (Ø3.0 mm shown)
-- **Step 26 – Install and fasten the filter cover:** Each Bonded Sealed Washer sits under its bolt head in the CAD, so it is fitted on the bolt first; its Ø5.56 mm bore (smaller than the Ø6.35 mm bolt) is the bonded rubber sealing lip
-- **Step 27 – Apply the front panel decals:** Decal positions are measured on the supplied photograph (perspective-rectified, ~0.6 px/mm, ±2 mm ≈ ±0.08 in): the inch dimensions shown are those measurements, not drawing values — supply the decal drawing to confirm
-- **Step 28 – Rivet the data tag and apply the back-panel labels:** Data tag, motor information sticker, WARNING and CAUTION stickers: artwork extracted from the NewStickers1 photograph (extract_labels.py --v24, sharper than v2.3; the unit-specific serial number is left blank); sizes and positions measured on the BackSticker photographs with the back panel rivets as references (±1.5 mm) — supply the label drawings to confirm
-- **Step 28 – Rivet the data tag and apply the back-panel labels:** Data tag riveted (engineering v2.4, work instruction "rivet data tag to unit"): two rivets copied from the CAD's back panel closed-end rivet; the CAD's back panel pan head machine screws (10)/(11) at the tag holes are removed from the model (CAD discrepancy); tag thickness 0.8 mm assumed
-- **Step 29 – Tap the filter clamp bolt brackets:** Thread tapping per the assumptions confirmed by engineering (v2.9: thread #8-32 UNC): bracket holes Ø3.30 mm (tap drill of M4 × 0.7, or #8-32 at high engagement) tapped for the Ø4.09 mm screw shanks, through the bracket leg — the supplied tap model (M20 × 1.0) is shown resized radially to Ø4.09 mm; tapped on the worktable before the brackets go on the main body (engineering v2.3)
-- **Step 30 – Position the filter clamp bolt brackets:** Left side wall: the clearance holes of Pan Head Machine Screw (8) / (9) are about 0.5 mm off the screw axes in the CAD — confirm the hole positions
-- **Step 31 – Fasten the filter clamp bolt brackets:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
-- **Step 32 – Coil the motor cable and secure it with two cable ties:** Cable coil (two turns) and the connector position measured on the CableDisposition photographs (rectified on the back panel, ±5 mm); v2.5: the two cable tie positions from the ZipTieLocation photograph (proportions of the coil, ±8 mm), the two passes brought together at each tie; tie size not specified — generic 2.5 mm nylon ties
-- **Step 32 – Coil the motor cable and secure it with two cable ties:** The mating supply-side connector housing (with the locking lever) is not in the supplied data: the connection to the supply and the lock are not animated (separate-body connector model pending)
-- **Step 33 – Tap the gauge mounting hole:** Gauge entrance thread 1/4 in NPT (engineering v2.9; consistent with the measured mounting hole Ø11.1 mm = 7/16 in, the tap drill of a 1/4-18 NPT thread, and the gauge stem Ø13.5 mm) — the supplied tap model is shown resized to Ø13.5 mm
-- **Step 34 – Install the pressure gauge and its box cover:** Gauge tubing / pressure connection is not in the CAD — engineering confirmation; the gauge is turned 90° by its stem flats (13.6 mm across, measured) to finish dial-upright — tightening torque not specified
-- **Step 34 – Install the pressure gauge and its box cover:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
-- **Step 34 – Install the pressure gauge and its box cover:** v2.3 (engineering): gauge installation moved before the electrical verification, right after the cable is secured
-- **Step 35 – Apply the level sticker and check the pressure gauge:** v2.5 (engineering): level sticker on the gauge dial, from the StickerLevel_Gaudge photograph — band layout (white / green / red, angles and radii) and colours measured on the photograph and the sticker re-drawn at 20 px/mm (the photograph is 163 px, too small to use as the texture; extract_labels.py --gauge); the dial's printed logo is not part of the sticker and is not shown
-- **Step 35 – Apply the level sticker and check the pressure gauge:** v2.4 (engineering): gauge check before the electrical test — the gauge reading range and its pressure connection are not in the supplied data (text only); v2.5: the pointer is not in the CAD gauge model — a pointer after the photograph is shown
-- **Step 36 – Install the Fibre Bed Filter:** v2.5 (engineering): Fibre Bed Filter installed before the electrical verification (moved from after it)
-- **Step 37 – Electrical system verification:** Impeller rotation: backward-curved centrifugal wheel (8 blades, tips trailing) — it turns counter-clockwise seen from above (positive about the vertical axis), the sense that gives its rated flow. Air enters from below through the stage filters and the inlet bellmouth into the eye, leaves the wheel radially and rises around the motor through the impeller guard to the Fibre Bed Filter (engineering: the air must flow up). Confirm against the motor's direction arrow; no test procedure, current or acceptance criteria were supplied
-- **Step 37 – Electrical system verification:** v2.5 (engineering): after the impeller animation the gauge pointer rises into the green band and fluctuates slightly (about ±2°) round its operating position while the motor keeps running — the operating pressure itself is not specified (green band of the level sticker only)
-- **Step 38 – Remove the Fibre Bed Filter:** v2.5 (engineering): after the electrical verification the Fibre Bed Filter is taken out again and set aside; the filter clamp and its two knobs are not fitted (the stored units in the StorageMistFit photograph show the clamp bolts only) — they are packed with the filter (components view only)
-- **Step 40 – Move the unit to workshop storage:** v2.5 (engineering): workshop storage after the StorageMistFit photograph — pallet rack (orange step beams, galvanised uprights, wooden deck with a green edge) and five more finished units in a row, back panels facing the aisle; rack and spacing dimensions approximate (from the photograph: deck about 760 mm high, units 56 mm apart); the handling method (two people, lift table or fork truck) is not specified — the unit is shown lifted, carried and set down
+- **Step 24 – Apply the black silicone to the door gasket:** v3.0 (engineering): the door gasket tape is part of the supplied filter cover (already applied) — shown on the cover from the start of this step, never laid; rubber gasket tape .187 in x 1 in (4.76 x 25.4 mm) per the work instruction (Mistfit 550 230_460.xlsx), long sides with the short sides butted against them; the CAD door gap is 7.2 mm (thicker than the tape) and the short sides leave only 16 mm of door beside the opening, so the tape overlaps the opening outline there — confirm the tape position
+- **Step 24 – Apply the black silicone to the door gasket:** Silicone on the pre-applied tape (engineering): black bead along the tape's inner edge and over the corner joints; silicone product and bead size not specified (Ø3.0 mm shown)
+- **Step 25 – Install and fasten the filter cover:** Each Bonded Sealed Washer sits under its bolt head in the CAD, so it is fitted on the bolt first; its Ø5.56 mm bore (smaller than the Ø6.35 mm bolt) is the bonded rubber sealing lip
+- **Step 26 – Apply the front panel decals:** Decal positions are measured on the supplied photograph (perspective-rectified, ~0.6 px/mm, ±2 mm ≈ ±0.08 in): the inch dimensions shown are those measurements, not drawing values — supply the decal drawing to confirm
+- **Step 27 – Rivet the data tag and apply the back-panel labels:** Data tag, motor information sticker, WARNING and CAUTION stickers: artwork extracted from the NewStickers1 photograph (extract_labels.py --v24, sharper than v2.3; the unit-specific serial number is left blank); sizes and positions measured on the BackSticker photographs with the back panel rivets as references (±1.5 mm) — supply the label drawings to confirm
+- **Step 27 – Rivet the data tag and apply the back-panel labels:** Data tag riveted (engineering v2.4, work instruction "rivet data tag to unit"): two rivets copied from the CAD's back panel closed-end rivet; the CAD's back panel pan head machine screws (10)/(11) at the tag holes are removed from the model (CAD discrepancy); tag thickness 0.8 mm assumed
+- **Step 28 – Tap the filter clamp bolt brackets:** Thread tapping per the assumptions confirmed by engineering (v2.9: thread #8-32 UNC): bracket holes Ø3.30 mm (tap drill of M4 × 0.7, or #8-32 at high engagement) tapped for the Ø4.09 mm screw shanks, through the bracket leg — the supplied tap model (M20 × 1.0) is shown resized radially to Ø4.09 mm; tapped on the worktable before the brackets go on the main body (engineering v2.3)
+- **Step 29 – Position the filter clamp bolt brackets:** Left side wall: the clearance holes of Pan Head Machine Screw (8) / (9) are about 0.5 mm off the screw axes in the CAD — confirm the hole positions
+- **Step 30 – Fasten the filter clamp bolt brackets:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
+- **Step 31 – Coil the motor cable and secure it with two cable ties:** Cable coil (two turns) and the connector position measured on the CableDisposition photographs (rectified on the back panel, ±5 mm); v2.5: the two cable tie positions from the ZipTieLocation photograph (proportions of the coil, ±8 mm), the two passes brought together at each tie; tie size not specified — generic 2.5 mm nylon ties
+- **Step 31 – Coil the motor cable and secure it with two cable ties:** The mating supply-side connector housing (with the locking lever) is not in the supplied data: the connection to the supply and the lock are not animated (separate-body connector model pending)
+- **Step 32 – Tap the gauge mounting hole:** Gauge entrance thread 1/4 in NPT (engineering v2.9; consistent with the measured mounting hole Ø11.1 mm = 7/16 in, the tap drill of a 1/4-18 NPT thread, and the gauge stem Ø13.5 mm) — the supplied tap model is shown resized to Ø13.5 mm
+- **Step 33 – Install the pressure gauge and its box cover:** Gauge tubing / pressure connection is not in the CAD — engineering confirmation; the gauge is turned 90° by its stem flats (13.6 mm across, measured) to finish dial-upright — tightening torque not specified
+- **Step 33 – Install the pressure gauge and its box cover:** Driver bit not supplied: a placeholder 1/4 in hex bit (labelled) is shown in the drill — drive type of the pan-head screws is not modelled in the CAD
+- **Step 33 – Install the pressure gauge and its box cover:** v2.3 (engineering): gauge installation moved before the electrical verification, right after the cable is secured
+- **Step 34 – Apply the level sticker and check the pressure gauge:** v2.5 (engineering): level sticker on the gauge dial, from the StickerLevel_Gaudge photograph — band layout (white / green / red, angles and radii) and colours measured on the photograph and the sticker re-drawn at 20 px/mm (the photograph is 163 px, too small to use as the texture; extract_labels.py --gauge); the dial's printed logo is not part of the sticker and is not shown
+- **Step 34 – Apply the level sticker and check the pressure gauge:** v2.4 (engineering): gauge check before the electrical test — the gauge reading range and its pressure connection are not in the supplied data (text only); v2.5: the pointer is not in the CAD gauge model — a pointer after the photograph is shown
+- **Step 35 – Install the Fibre Bed Filter:** v2.5 (engineering): Fibre Bed Filter installed before the electrical verification (moved from after it)
+- **Step 36 – Electrical system verification:** Impeller rotation: backward-curved centrifugal wheel (8 blades, tips trailing) — it turns counter-clockwise seen from above (positive about the vertical axis), the sense that gives its rated flow. Air enters from below through the stage filters and the inlet bellmouth into the eye, leaves the wheel radially and rises around the motor through the impeller guard to the Fibre Bed Filter (engineering: the air must flow up). Confirm against the motor's direction arrow; no test procedure, current or acceptance criteria were supplied
+- **Step 36 – Electrical system verification:** v2.5 (engineering): after the impeller animation the gauge pointer rises into the green band and fluctuates slightly (about ±2°) round its operating position while the motor keeps running — the operating pressure itself is not specified (green band of the level sticker only)
+- **Step 37 – Remove the Fibre Bed Filter:** v2.5 (engineering): after the electrical verification the Fibre Bed Filter is taken out again and set aside; the filter clamp and its two knobs are not fitted (the stored units in the StorageMistFit photograph show the clamp bolts only) — they are packed with the filter (components view only)
+- **Step 39 – Move the unit to workshop storage:** v2.5 (engineering): workshop storage after the StorageMistFit photograph — pallet rack (orange step beams, galvanised uprights, wooden deck with a green edge) and five more finished units in a row, back panels facing the aisle; rack and spacing dimensions approximate (from the photograph: deck about 760 mm high, units 56 mm apart); the handling method (two people, lift table or fork truck) is not specified — the unit is shown lifted, carried and set down

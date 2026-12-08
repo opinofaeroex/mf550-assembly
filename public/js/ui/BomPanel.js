@@ -69,7 +69,7 @@ export class BomPanel extends EventTarget {
       let phase = null; const items = [];
       // v3.0: before the numbered steps (not a step: numbering unchanged) — the work area and the clip-nut preparation
       items.push('<li class="prep-row" data-prep="1" tabindex="0"><span class="sn">—</span><span class="st">Before you start'
-        + '<span class="sa">Review the work area and separate the clip nuts by step (steps 2, 11 and 24).</span></span></li>');
+        + '<span class="sa">Review the work area and count out the 14 clip nuts by location for step 2.</span></span></li>');
       this.model.steps.forEach((s, i) => {
         if (s.phase !== phase) { phase = s.phase; items.push(`<li class="phase-head" aria-hidden="true">Phase ${s.phase} · ${esc(s.phaseTitle)}</li>`); }
         const hw = (s.hardware || []).filter((h) => h.name).map((h) => `${h.qty}× ${esc(h.name)}`).join(', ');

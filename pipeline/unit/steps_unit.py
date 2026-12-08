@@ -45,6 +45,11 @@ REF_PINS = ("4", "5", "6")
 STEP16_REF_VIEW = (0.75, 0.5, 0.433)
 STEP16_REF_TARGET = (57.3, 28.68, 4.0)          # insert frame (mm): centre of the insert, below the wire face
 STEP16_REF_RADIUS = 46.0
+# v3.1: Connector_cameraPerspective (engineering reference for the second phase of step 16): the camera direction recovered from
+# the reference screenshot by render-and-compare (button silhouettes: azimuth 32° from +x towards +z, elevation 31°) and the
+# whole insert framed (the reference camera stood ~0.235 m from the insert centre)
+STEP16_PHASE2_VIEW = (0.727, 0.515, 0.454)
+STEP16_PHASE2_RADIUS = 62.0
 STEP17_VIEW = (-0.5, -1.0, 0.06)   # v2.5: CameraViewStep17 — from below the insert, slightly out from the back panel
 # v2.9: the WARNING label image is cropped to the label itself (side edges and the grey hood border removed, 400 x 215 px):
 # applied flat at the image's own proportions, 42.8 x 23.0 mm (height unchanged)
@@ -63,9 +68,12 @@ def worktable(y_top, z_c, x_c=-176.6, half=(260.0, 210.0), floor=-316.8):
     return [top] + legs
 
 
-def bellmouth_supports(y_top, offset, pivot):
-    """Two support blocks on the worktable under the long edges of the turned-over bellmouth plate (throat clear)."""
-    y_plate = pivot[1] + offset[1] - 0.4; z0 = offset[2]; x0 = pivot[0] + offset[0]
+def bellmouth_supports(y_top, offset, pivot, y_under=None):
+    """Two support blocks on the worktable under the long edges of the turned-over bellmouth plate (throat clear).
+    v3.1: their top is the measured underside of the plate on the worktable (y_under, CAD mesh) minus BENCH.support_gap — the
+    plate rests on them without the supports reaching into the thin sheet (it showed through the plate before)."""
+    y_plate = (y_under - S.BENCH.support_gap) if y_under is not None else pivot[1] + offset[1] - 0.4
+    z0 = offset[2]; x0 = pivot[0] + offset[0]
     return [dict(min=[x0 - 100, y_top, z0 + z1], max=[x0 + 100, y_plate, z0 + z2], colour="#6d4a2c", rough=0.9, metal=0.0)
             for z1, z2 in ((125.0, 152.0), (-152.0, -125.0))]
 
@@ -244,6 +252,16 @@ def terminal_shot(s, pin, t):
     elif not getattr(s, "_ref_view", False):
         s._ref_view = True
         s._shot(t, CX.insert_point(STEP16_REF_TARGET) + T_W, radius=STEP16_REF_RADIUS, kind="macro", preferred=STEP16_REF_VIEW)
+
+
+def press_arrow(s, bn, t0, t1, up):
+    """v3.1: orange push arrow above an actuator button while it is pressed down to its seated (CAD) position: the arrow sits on
+    the lifted button and travels down with it, so the complete stroke and the end of the engagement are clearly seen."""
+    bb = np.asarray(s.u.A[bn]["bbox"], float); up = unit(np.asarray(up, float))
+    top = (bb[:3] + bb[3:]) / 2 + up * (float(up @ (bb[3:] - bb[:3])) / 2 + S.SQUICH.lift + S.PRESS_ARROW.gap) + T_W
+    s.fx.append(dict(type="pressArrow", tip=list(map(float, top)), axis=list(map(float, -up)), length=S.PRESS_ARROW.length,
+                     stroke=S.SQUICH.lift, press=[round(t0, 3), round(t1, 3)],
+                     t=[round(t0 - S.PRESS_ARROW.lead, 3), round(t1 + S.PRESS_ARROW.hold, 3)]))
 
 
 def pin_label(s, pin, t0, t1):
@@ -434,7 +452,7 @@ def airflow_paths(mp):
 # requirement the operator must not miss (size, orientation, count); the step card and the voice give the full instruction
 STEP_ACTIONS = {
     "Inspect the main body": "Inspect the main body bends and rivet installations from every side.",
-    "Install the base clip nuts": "Snap the eight clip nuts onto the base flange holes, threaded side out.",
+    "Install the clip nuts": "Snap on all 14 clip nuts: 8 on the base flange, 4 on the bracket supports, 2 on the upper door.",
     "Seal and fit the L-connector": "Seal the L-connector thread with HT200 and push it through the cable entry hole, outlet down.",
     "Tighten the L-connector locknut": "Tighten the L-connector locknut from inside with the ratchet, outlet pointing down.",
     "Set the motorized impeller on the worktable": "Set the motorized impeller on the worktable, inlet down. Do not take it apart.",
@@ -443,7 +461,7 @@ STEP_ACTIONS = {
     "Mark the motor mounting bolts": "Draw a red tightening mark across each motor bolt, washer and bracket.",
     "Apply the rotation arrow sticker": "Apply the rotation arrow sticker on the bracket, counter-clockwise seen from above.",
     "Tie the motor cable to the bracket tab": "Tie the motor cable to the bracket tab with a cable tie and cut the tail.",
-    "Install the motor assembly in the unit": "Lower the motor assembly onto its supports over the four clip nuts.",
+    "Install the motor assembly in the unit": "Lower the motor assembly onto its supports over the four clip nuts (step 2).",
     "Route the motor cable through the L-connector": "Feed the motor cable through the L-connector and hand-tighten the sealing nut.",
     "Fasten the motor mounting bracket": "Fasten the bracket with four hex flange bolts, drill and 3/8 in socket.",
     "Fit the connector hood and cut back the outer jacket": "Slide the connector hood onto the cable and cut back 1.5 in of outer jacket.",
@@ -453,10 +471,9 @@ STEP_ACTIONS = {
     "Install the impeller guard": "Install the impeller guard and secure it with four sheet metal screws.",
     "Assemble the inlet bellmouth on its mounting plate": "Fasten the inlet bellmouth to its mounting plate with six sheet metal screws.",
     "Turn the unit over and install the bellmouth plate assembly": "Turn the unit over (base up), then lower the plate assembly onto the support track.",
-    "Fasten the bellmouth plate and turn the unit upright": "Drive the eight sheet metal screws from the top, then turn the unit upright.",
+    "Fasten the bellmouth plate and turn the unit upright": "Drive the eight sheet metal screws from the top (drill, 6 in extension), then turn the unit upright.",
     "Install Stage Filter 1": "Label Stage Filter 1 (MF55-F001, arrow up) and slide it fully into its track.",
     "Install Stage Filter 2": "Label Stage Filter 2 (MF55-F002, arrow up) and slide it in above Stage Filter 1.",
-    "Install the access door clip nuts": "Snap the two clip nuts onto the upper door bolt holes, threaded side out.",
     "Apply the black silicone to the door gasket": "The gasket tape is already on: run a bead of black silicone along its inner edge.",
     "Install and fasten the filter cover": "Fasten the filter cover with four bolts and bonded sealed washers.",
     "Apply the front panel decals": "Apply the AEROEX, MIST-FIT and MF-550 decals at the dimensions shown.",
@@ -559,7 +576,7 @@ def define(U):
     for p_ in plate_screws: U.labels[p_] = "Self-Tapping Sheet Metal Screw"     # v2.9: step 21, pan head (CAD name unchanged)
 
     P1, P2, P3, P4, P5, P6, P7, P8, P9 = (
-        "Main body preparation", "Base hardware and cable entry", "Motor, impeller and motor cable",
+        "Main body preparation", "Clip nuts and cable entry", "Motor, impeller and motor cable",
         "Impeller protection and bellmouth", "Mechanical filters and filter cover", "Exterior identification and filter clamping",
         "Cable and pressure gauge", "Fibre bed filter and electrical verification", "Final check and storage")   # v2.5
 
@@ -587,14 +604,63 @@ def define(U):
            "(bend angle tolerance, rivet pull-through) were supplied — visual check only")
 
     # ---------------------------------------------------------------- PHASE 2
-    s = U.step(phase=2, phaseTitle=P2, title="Install the base clip nuts",
-               text="From below, push each of the eight clip nuts straight up onto the bottom edge of the base flange at its mounting hole, threaded side facing out, until it snaps into the hole. " + CLIP_CHECK,
-               speech="From below, push each of the eight clip nuts straight up onto the bottom edge of the base flange, one at each mounting hole, until it snaps in. " + CLIP_CHECK_SPEECH,
-               camera=dict(dir=[0.55, -0.75, 0.55], underside=True))
-    for k, n in enumerate(sorted(nuts_base, key=lambda n: math.atan2(U.A[n]["centre"][2], U.A[n]["centre"][0] + 189))):
-        s.fastener(n, "clip", slide=(0, -1, 0), travel=40.0, dur=1.1 if k < 2 else 0.8)
-    s.wait(1.2)
+    # v3.1 (engineering): every clip nut of the unit is installed in this one step, before the rest of the assembly — the
+    # 8 base-flange nuts (v3.0 step 2), the 4 impeller-bracket-support nuts (v3.0 step 11) and the 2 upper door nuts (v3.0
+    # step 24). Same parts, same slide-on directions and collision checks; one location after the other, each with its own
+    # view (base from below, bracket supports in x-ray, upper door flange from the front).
+    CLIP_LOC = (("base", nuts_base, (0.55, -0.75, 0.55)), ("supports", brk_clips, (0.85, 1.0, 0.75)), ("door", door_clips, (1.0, 0.3, 0.55)))
+    # voice and picture in step (standards F1): step times at which the narration reaches the bracket-support and door sentences,
+    # and its end — measured on the Kokoro Heart recording at the narration speed (tools/narration, manifest cueStarts + 0.15 s)
+    CLIP_SPEECH = dict(supports=15.0, door=21.0, end=35.4)
+    s = U.step(phase=2, phaseTitle=P2, title="Install the clip nuts",
+               text="Install all 14 clip nuts now, before the rest of the assembly. "
+                    "Base flange (8): from below, push each clip nut straight up onto the bottom edge of the base flange at its mounting hole, "
+                    "threaded side facing out, until it snaps into the hole. "
+                    "Impeller bracket supports (4): press a clip nut onto each of the four support holes, two on each support. "
+                    "Upper door flange (2): press a clip nut onto each of the two upper door bolt holes, threaded side facing out (the two lower "
+                    "ones come installed with the main body). " + CLIP_CHECK,
+               speech="Install all fourteen clip nuts now, before the rest of the assembly. "
+                      "From below, push the eight base clip nuts straight up onto the bottom edge of the base flange, one at each mounting hole, until each snaps in. "
+                      "Next, press four clip nuts onto the two impeller bracket supports, two on each support. "
+                      "Last, press two clip nuts onto the upper door flange, at the two upper door bolt holes. The two lower ones are already installed. "
+                      + CLIP_CHECK_SPEECH,
+               camera=dict(dir=list(CLIP_LOC[0][2]), underside=True))
+    dup = {"Clip Nut (12)": "Clip Nut (6)", "Clip Nut (5)": "Clip Nut (7)"}     # duplicated in the CAD (flagged)
+    centre = lambda names: np.mean([U.A[n]["head"] for n in names], axis=0)
+    for loc, names, view in CLIP_LOC:
+        s.camera["dir"] = list(view)                                 # the preferred view of this location (shots below)
+        s.camera["xray"] = loc == "supports"                         # inside the unit: the rest is ghosted (window below)
+        if loc == "supports":
+            s.t = max(s.t + 0.3, CLIP_SPEECH["supports"]); s.camera["xrayFrom"] = round(s.t, 3)
+            s.cue("Next, press four", s.t)
+            s._shot(s.t, centre(names), radius=260, kind="wide", preferred=view)
+            s.wait(1.1)
+            for n in names: s.fastener(n, "clip", dur=0.8, **clip_dir(U, n))
+            s.wait(0.8); s.camera["xrayUntil"] = round(s.t, 3)
+        elif loc == "door":
+            s.t = max(s.t + 0.3, CLIP_SPEECH["door"])
+            s.cue("Last, press two", s.t)
+            s._shot(s.t, centre(names), radius=260, kind="wide", preferred=view)
+            s.wait(1.1)
+            for n in names: s.fastener(n, "clip", dur=0.9, allow={dup[n]}, **clip_dir(U, n, prefer=FRONT, allow={dup[n]}))
+            s.wait(1.0)
+        else:
+            for k, n in enumerate(sorted(names, key=lambda n: math.atan2(U.A[n]["centre"][2], U.A[n]["centre"][0] + 189))):
+                s.fastener(n, "clip", slide=(0, -1, 0), travel=40.0, dur=1.1 if k < 2 else 0.8)
+            s.wait(1.2)
+    s.camera.update(dir=list(CLIP_LOC[0][2]), xray=True)            # x-ray only inside the window (xrayFrom … xrayUntil)
+    # the finished clip nuts stay in view while the check is spoken (the whole unit, from the front three-quarter view)
+    allc = nuts_base + brk_clips + door_clips
+    s._shot(s.t + 0.2, centre(allc), radius=float(np.ptp(np.array([U.A[n]["head"] for n in allc]), axis=0).max()) * 0.62, kind="wide", preferred=(1.0, 0.45, 0.85))
+    s.t = max(s.t, CLIP_SPEECH["end"] - S.STEP.end_hold - S.CAMERA.result_at)
     s.hw(nuts_base, "base flanges, 8 positions")
+    s.hw(brk_clips, "impeller bracket supports, 4 positions")
+    s.hw(door_clips, "upper door flange, 2 positions")
+    s.focus = nuts_base + brk_clips + door_clips
+    s.flag("v3.1 (engineering): the clip nuts of v3.0 steps 2 (base flange, 8), 11 (impeller bracket supports, 4) and 24 (upper door "
+           "flange, 2) are installed together in this step, before the rest of the assembly — same parts, slide-on directions and checks")
+    s.flag("Clip Nut (12) / (5) overlap Clip Nut (6) / (7) of the main body at the same holes (duplicate in the CAD) — both are shown")
+    s.flag("Clip Nut and Clip Nut (1) (lower door flange) are installed with the main body (engineering v2.3): shown from step 1, not animated")
 
     LC = ["NPTA12_L_body_with_seal", "NPTA12_o_ring", "NPTA12_sealing_nut"]
     s = U.step(phase=2, phaseTitle=P2, title="Seal and fit the L-connector",
@@ -718,18 +784,15 @@ def define(U):
     U.bench_end()
 
     s = U.step(phase=3, phaseTitle=P3, title="Install the motor assembly in the unit",
-               text="Press the four clip nuts onto the two impeller bracket supports. Lift the motor assembly from the worktable and lower it straight down through the filter base opening, impeller first, until the bracket ends rest on the supports over the clip nuts. " + CLIP_CHECK,
-               speech="Press four clip nuts onto the bracket supports. Then lift the motor assembly from the worktable and lower it straight down through the filter base opening until the bracket rests on the supports. " + CLIP_CHECK_SPEECH,
+               text="Lift the motor assembly from the worktable and lower it straight down through the filter base opening, impeller first, until the bracket ends rest on the supports over the four clip nuts installed in step 2.",
+               speech="Lift the motor assembly from the worktable, and lower it straight down through the filter base opening, impeller first, until the bracket rests on the supports over the four clip nuts.",
                camera=dict(dir=[0.85, 1.0, 0.75], xray=True))
     s.prop(table)
-    for n in brk_clips:
-        s.fastener(n, "clip", dur=0.8, **clip_dir(U, n))
-    s.wait(0.8)
+    s.wait(0.6)                                                   # v3.1: the four clip nuts are already on the supports (step 2)
     path, tilt = choose_place(U, bench, [([TBL, TBL + (0, 470, 0), (0, 470, 0)], None), ([TBL, TBL + (0, 520, 0), (0, 520, 0)], None),
                                          ([TBL, TBL + (0, 470, 0), (0, 470, 0), (0, 30, 0)], None)], allow=set(brk_clips))
     s.place(bench, path=path, tilt=tilt, dur=4.2, label="motor assembly lifted from the worktable into the unit",
             final_allow=set(brk_clips) | {"Filter Base", "Impeller Bracket Support", "Impeller Bracket Support (1)"})
-    s.hw(brk_clips, "impeller bracket supports, 4 positions")
     s.focus = bench + brk_clips
 
     # v2.3 order (engineering): the motor cable is routed before the bracket is fastened
@@ -881,18 +944,31 @@ def define(U):
     for bn in BUTTONS: s._track(bn); s._key(bn, 0, T_W + LIFT)
     s._shot(s.t, CX.insert_point((57.3, 28.68, 18.0)) + T_W, radius=40, kind="macro", preferred=(-0.2, 1.0, 0.5))
     s.t += 0.4
+    ref_t = None
     for pin, grp in TERMINAL_GROUPS:
         t_id = s.t
         bn = CX.BUTTON_NAMES[pin]
+        if pin in REF_PINS and ref_t is None:
+            # v3.1 phase 2 (terminals 4-6, then the PE screw): a slow orbit from the top view of phase 1 into the
+            # Connector_cameraPerspective reference view, which then stays (no jumps between the terminals)
+            ref_t = s.t + S.STEP16.glide_pause
+            hold = dict(s.shots[-1], t=round(ref_t, 3), glide=False); s.shots.append(hold)     # the phase-1 view, held until the orbit starts
+            s.fixed_shot(ref_t + S.STEP16.glide, CX.insert_point(STEP16_REF_TARGET) + T_W, STEP16_PHASE2_RADIUS, STEP16_PHASE2_VIEW,
+                         kind="macro", glide=True)                                   # the move spans the whole interval (slow orbit)
+            t_id = s.t = ref_t + S.STEP16.glide
         tb = t_id + S.PINS.lead + 0.3                                       # number shown, then that terminal's button pressed down
-        terminal_shot(s, pin, t_id)
+        if pin not in REF_PINS: terminal_shot(s, pin, t_id)
         s._key(bn, tb, T_W + LIFT); s._key(bn, tb + S.SQUICH.press_dur, T_W)
+        press_arrow(s, bn, tb, tb + S.SQUICH.press_dur, (0, 1, 0))
         pin_label(s, pin, t_id, tb + S.SQUICH.press_dur + S.PINS.hold)
         s.t = tb + S.SQUICH.press_dur + S.PINS.hold + S.PINS.gap
     t_id = s.t
     s.t += S.PINS.lead
     pe_head = CX.insert_point(CX.PE_SCREW["head"]) + T_W; pe_out = CX.insert_matrix()[:3, :3] @ np.array(CX.PE_SCREW["axis"], float)
-    s.screwdriver([dict(head=pe_head, out=pe_out, r=3.5, label="PE clamp screw")], hints=((0, 1, 0), (1, 0, 0)))
+    # the PE screw is tightened in the same reference view (the whole connection stays in view, the screwdriver comes in from the PE end)
+    s.screwdriver([dict(head=pe_head, out=pe_out, r=3.5, label="PE clamp screw",
+                        shot=dict(target=CX.insert_point(STEP16_REF_TARGET) + T_W, radius=STEP16_PHASE2_RADIUS * S.STEP16.tool_radius_share,
+                                  preferred=STEP16_PHASE2_VIEW, kind="tool", fixed=True))], hints=((0, 1, 0), (1, 0, 0)))
     pin_label(s, "PE", t_id, s.t + 0.2)
     s.leads_fx()
     s.hw([], "")
@@ -975,7 +1051,11 @@ def define(U):
                text="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate, flange on the plate. Fasten it with the six sheet metal screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
                speech="On the worktable, lay the bellmouth mounting plate upside down on two supports. Set the inlet bellmouth into it from above, throat down through the plate. Fasten it with the six sheet metal screws, tightened with the drill. Check that the bellmouth is centred and seated flat.",
                camera=dict(dir=[0.7, 1.0, 0.6]))
-    s.prop(table + bellmouth_supports(SHROUD_Y + TBL[1], TBL_B, P_bm))
+    # v3.1: the supports stand under the measured underside of the plate (bench pose); table and supports are solid obstacles
+    y_under = float(U.world.mesh["Bellmouth Mounting Plate"].bounds[0][1])
+    supports = bellmouth_supports(SHROUD_Y + TBL[1], TBL_B, P_bm, y_under)
+    s.prop(table, label="worktable", solid=True)
+    s.prop(supports, label="wooden supports", solid=True)
     s.place(["Bellmouth Mounting Plate"], path=[(0, 120, 0)], dur=1.6, label="plate laid upside down on the supports")
     s.place(bm, path=[(0, 150, 0)], dur=1.8, final_allow={"Bellmouth Mounting Plate"}, label="bellmouth set into the plate")
     for n in bm_screws: s.fastener(n, "screw", dur=0.7)
@@ -1003,8 +1083,7 @@ def define(U):
                text="Lift the unit, turn it over 180° so the base faces up, and set it down. Then lift the plate assembly straight up off the worktable, pass it in through the front filter opening and lower it onto the bellmouth support track, bellmouth into the impeller inlet.",
                speech="Lift the unit, turn it over so the base faces up, and set it down. Then lift the plate assembly straight up off the worktable, pass it in through the front filter opening, and lower it onto the bellmouth support track, with the bellmouth into the impeller inlet.",
                camera=dict(dir=[0.9, -0.55, -0.7], xray=True))
-    supports = bellmouth_supports(SHROUD_Y + TBL[1], TBL_B, P_bm)
-    s.prop(table + supports, static=True)
+    s.prop(table + supports, static=True)                    # the same supports as in step 19 (measured height)
     s.stage_shot(0.0, P_UNIT + (0, FLIP_LIFT / 2, 180), FLIP_VIEW, 600, kind="overview")
     t_turn0 = s.t
     s.turn_unit(FLIP_AXIS, 180.0, FLIP_LIFT, pivot=P_UNIT, label="unit turned over", props=table + supports)
@@ -1018,6 +1097,11 @@ def define(U):
     for n in bmg: s._track(n); s._key(n, 0, B_T, B_q); s._key(n, t_turn1, B_T, B_q)
     s.hold_in_stage(bmg, t_turn1)
     s.t = t_turn1 + 0.001
+    # v3.1: the static worktable and wooden supports are obstacles for the plate assembly's path into the unit — in the CAD frame
+    # of the turned-over unit (stage = flip about P_UNIT): it must leave the supports straight up and never pass through them
+    X_FLIP = np.eye(4); X_FLIP[:3, :3] = R_FLIP; X_FLIP[:3, 3] = P_UNIT - R_FLIP @ P_UNIT
+    s.fx_count = len(s.fx); s.prop(table + supports, label="worktable and supports (turned frame)", solid=True, solid_xform=X_FLIP)
+    s.fx = s.fx[:s.fx_count]                                 # collision only: the visible props are the static ones above
     LIFT_B = 230.0                                           # straight up off the worktable (stage up = CAD -y while turned over)
     def _bm_path(dy, dx):
         return [S0, S0 + (0, -LIFT_B, 0), (480, S0[1] - LIFT_B, S0[2]), (480, dy, 0), (dx, dy, 0), (dx, 0, 0)]
@@ -1033,29 +1117,37 @@ def define(U):
            "cable and connector are shown turning rigidly with the unit (cable slack not simulated)")
 
     s = U.step(phase=4, phaseTitle=P4, title="Fasten the bellmouth plate and turn the unit upright",
-               text="With the unit still upside down, fasten the plate to the support track from the top with the eight self-tapping pan head sheet metal screws. Then lift the unit, turn it back upright and set it down.",
-               speech="With the unit still upside down, fasten the plate to the support track from the top with the eight self tapping sheet metal screws. Then lift the unit, turn it back upright, and set it down.",
+               text="With the unit still upside down, start the eight self-tapping pan head sheet metal screws by hand through the plate into the support track, from the top. "
+                    "Drive the four middle screws with the cordless drill on a 6 in extension; turn in the four screws beside the back panel and the front angle by hand (no straight access). "
+                    "Then lift the unit, turn it back upright and set it down.",
+               speech="With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. "
+                      "Drive the four middle screws with the cordless drill on a six inch extension, and turn in the four screws beside the back panel and the front angle by hand. "
+                      "Then lift the unit, turn it back upright, and set it down.",
                camera=dict(dir=[0.9, -0.6, -0.6], xray=True, result=False))
     s.carrier = dict(pivot=list(map(float, P_UNIT)), keys=[[0.0, 0.0, 0.0, 0.0, *map(float, quat_axis_angle(FLIP_AXIS, math.pi)), 0]])
-    for n in plate_screws: s.fastener(n, "screw", dur=0.8)            # started by hand from the top (CAD: from below)
-    # the supplied screwdriver where it reaches (working pose and approach collision-checked), by hand where it does not
-    drv = s.u.tmesh["screwdriver"]; reach = []
-    for n in plate_screws:
-        P = np.asarray(U.A[n]["head"], float); Y = unit(np.asarray(U.A[n]["axis"], float))     # CAD axis = out of the head
-        ok = False
-        for h in ((1, 0, 0), (0, 0, 1), (1, 0, 1), (1, 0, -1)):
-            X = np.asarray(h, float) - Y * (np.asarray(h, float) @ Y)
-            q = frame_quat(Y, unit(X))
-            if not s._pose_hits(drv, P, q, {n}) and not s._pose_hits(drv, P + Y * S.DRIVER.approach, q, {n}): ok = True; break
-        (reach.append(n) if ok else None)
+    for n in plate_screws: s.fastener(n, "screw", dur=0.8, shot=False)  # started by hand from the top (CAD: from below)
+    s._shot(s.t - 0.6, U.A["Bellmouth Mounting Plate"]["centre"], radius=230, kind="wide", preferred=(0.55, -1.0, -0.35))
+    # v3.1 (engineering): the screws are driven with the cordless drill (the motorized fastening tool of the work area) — approach,
+    # align, engage, the chuck and bit turn while the screw runs home, retract, next screw. The drill body cannot enter the base
+    # opening, so it is set back on the shortest socket extension (generic bar, labelled) for which every working pose and the
+    # retract sweep are collision-free (checked per screw); a screw no extension reaches is still turned in by hand (flagged).
+    hints21 = ((1, 0, 0), (0, 0, 1), (1, 0, 1), (1, 0, -1), (-1, 0, 0), (0, 0, -1))
+    def drill_free(n, ext):
+        P = s.u.A[n]; side = unit(np.asarray(P["axis"], float)); last = s._last(n)
+        side = unit(np.asarray(last[1:4], float)) if np.linalg.norm(last[1:4]) > 0.05 else side
+        eng = np.asarray(P["head"], float) - side * S.STEP21.socket_depth + np.asarray(last[1:4], float)
+        _, hit = s._tool_pose_free("drill", eng, side, {n} | set(P.get("contacts", [])), hints21, mesh=s._drill_mesh(S.STEP21.af, ext))
+        return not hit
+    ext, reach = None, []
+    for e in S.STEP21.extensions:
+        ok = [n for n in plate_screws if drill_free(n, e)]
+        if len(ok) > len(reach): ext, reach = e, ok
+        if len(ok) == len(plate_screws): break
     by_hand = [n for n in plate_screws if n not in reach]
     if reach:
-        s.screwdriver([dict(head=U.A[n]["head"], out=unit(np.asarray(U.A[n]["axis"], float)), r=3.97, label=f"plate screw {i + 1}", shot=(i == 0))
-                       for i, n in enumerate(reach)], hints=((1, 0, 0), (0, 0, 1), (1, 0, 1), (1, 0, -1)))
-        for n, (te, t1, _) in zip(reach, s.driver_times[-len(reach):]):
-            tr = s.parts[n]; last = tr["keys"][-1]
-            s._key(n, te, last[1:4], last[4:8], ang=last[8], ease=0)
-            s._key(n, t1, (0, 0, 0), ang=last[8] + tr.get("sgn", -1.0) * 2 * math.pi * S.DRIVER.turns, ease=0)
+        s.drill(reach, af=S.STEP21.af, depth=S.STEP21.socket_depth, turns=S.STEP21.turns, hints=hints21, extension=ext or 0.0,
+                fallback=False, spin=True)
+        s.toolTracks[-1]["bit"] = "placeholder-hex"
     if by_hand: s._shot(s.t, U.A["Bellmouth Mounting Plate"]["centre"], radius=230, kind="wide", preferred=(0.55, -1.0, -0.35))   # all 8 from the top
     for n in by_hand:                                        # turned in by hand from the top: the orange arrow shows the tightening
         t_a = s.t; s.drive_with_hand(n, turns=5, dur=0.9)
@@ -1069,11 +1161,15 @@ def define(U):
     s.turn_unit(FLIP_AXIS, 180.0, FLIP_LIFT, pivot=P_UNIT, label="unit turned upright")
     s.stage_shot(s.t + 0.4, P_UNIT, FLIP_VIEW, 520, kind="result")
     s.focus = plate_screws
+    if reach:
+        s.flag(f"v3.1 (engineering): {len(reach)} of 8 plate screws driven with the cordless drill"
+               + (f" on a {ext / 25.4:.0f} in socket extension (generic bar, not supplied — the drill body cannot enter the base opening)" if ext else "")
+               + " and a placeholder 1/4 in hex bit (drive type of the pan heads not modelled); turns to seat and torque not specified")
     if by_hand:
-        s.flag(f"{len(by_hand)} of 8 plate screws cannot be reached by the supplied screwdriver from the base opening (working pose or approach "
-               "collides with the filter element track, spring nut angle or base flange, checked) — shown turning in by hand with the orange "
-               "rotation arrow; a stubby or right-angle screwdriver is required (not supplied)"
-               + (f"; the other {len(reach)} are driven with the screwdriver" if reach else ""))
+        s.flag(f"{len(by_hand)} of 8 plate screws cannot be reached by a straight drill from the base opening: their axis passes through the "
+               "back panel flange / filter element track (screws (10), (6)) or the spring nut angle (screws (4), (9)) — checked for every "
+               "extension up to 12 in; shown turning in by hand with the orange rotation arrow; a right-angle drill attachment is required "
+               "(not supplied)")
     blocked = []
     for n in plate_screws:
         c = [x for x in s.checks if x["what"] == f"screw {n}" and not x["clear"]]
@@ -1110,17 +1206,7 @@ def define(U):
                    "print kept, paper cleaned — pipeline/unit/extract_stickers.py); size 102 × 34 mm and the centred position measured from that "
                    "photograph (±3 mm) — no drawing values supplied")
 
-    s = U.step(phase=5, phaseTitle=P5, title="Install the access door clip nuts",
-               text="Press the two clip nuts onto the upper door flange at the two upper door bolt holes, threaded side facing out (the two lower ones come installed with the main body). " + CLIP_CHECK,
-               speech="Press the two clip nuts onto the upper door flange at the two upper bolt holes. The two lower ones are already installed. " + CLIP_CHECK_SPEECH,
-               camera=dict(dir=[1, 0.3, 0.55]))
-    dup = {"Clip Nut (12)": "Clip Nut (6)", "Clip Nut (5)": "Clip Nut (7)"}     # duplicated in the CAD (flagged)
-    for n in door_clips: s.fastener(n, "clip", dur=0.9, allow={dup[n]}, **clip_dir(U, n, prefer=FRONT, allow={dup[n]}))
-    s.wait(1.0)
-    s.hw(door_clips, "upper door flange, 2 positions")
-    s.flag("Clip Nut (12) / (5) overlap Clip Nut (6) / (7) of the main body at the same holes (duplicate in the CAD) — both are shown")
-    s.flag("Clip Nut and Clip Nut (1) (lower door flange) are installed with the main body (engineering v2.3): shown from step 1, not animated")
-
+    # v3.1: the access door clip nuts (v3.0 step 24) are installed with all the other clip nuts in step 2
     door_off = np.array([360.0, 0.0, 0.0]); flip = ((0, 1, 0), 180.0)
     # v3.0 (engineering): the filter cover comes with its door gasket tape already applied — only the black silicone is applied here
     s = U.step(phase=5, phaseTitle=P5, title="Apply the black silicone to the door gasket",

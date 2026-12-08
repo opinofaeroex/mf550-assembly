@@ -196,6 +196,7 @@ class CAMERA:
     azimuth_step = 30                              # … plus the step's preferred direction
     dist_per_radius = 3.6         # build-time camera distance ≈ viewer.fitDistance(radius, 1.1), FOV 35
     dist_offset = 30
+    limit_margin = 20.0           # v3.1: mm kept between the camera and the nearest installed part along a limited shot (fixed_shot)
     axis_deg = 50.0               # insertion axis seen from the side at this angle …
     tool_axis_deg = 65.0          # … and further to the side for tool shots (tool and joint both seen)
     pref_scale_deg = 30.0         # score: angle to the preferred direction / this
@@ -226,6 +227,7 @@ class BENCH:
     """Motor-on-bracket sub-assembly built on the bench before it goes into the unit (Unit.bench_begin)."""
     offset = (0.0, 700.0, 0.0)    # mm above the CAD position: every bench motion stays clear of the open top
     clip_lead = 0.2
+    support_gap = 0.5             # v3.1: mm between the measured underside of the bellmouth plate and the wooden supports' top
 
 
 class HOLD:
@@ -318,6 +320,29 @@ class SQUICH:
     lift = 2.5                    # mm above the closed (CAD) position
     press_dur = 0.35
     colour = "#f0661a"
+
+
+class PRESS_ARROW:
+    """v3.1: push indicator over an actuator button while it is pressed down (step 16) — same family as the rotation arrow."""
+    length = 9.0                  # mm, shaft + head
+    gap = 1.2                     # mm between the arrow tip and the lifted button
+    lead = 0.3                    # s shown before the press starts
+    hold = 0.35                   # s shown after the button is seated
+
+
+class STEP21:
+    """v3.1 step 21: the eight plate screws driven with the cordless drill (chuck and bit turning) from the top of the turned-over unit."""
+    af = 6.35                     # mm: the 1/4 in hex placeholder bit (as for the guard and bellmouth screws)
+    socket_depth = 1.5            # mm: bit engagement in the recessed pan head
+    turns = 4                     # turns shown while the screw runs home (seating turns not specified)
+    extensions = (0.0, 76.2, 152.4, 228.6, 304.8)   # mm (0, 3, 6, 9, 12 in): the shortest one that reaches every screw is used
+
+
+class STEP16:
+    """v3.1 step 16 second phase: slow orbit into the Connector_cameraPerspective reference view (terminals 4-6 and the PE screw)."""
+    glide_pause = 0.2             # s after terminal 3 before the orbit starts
+    glide = 1.6                   # s: the orbit spans this interval (shot flagged 'glide')
+    tool_radius_share = 1.15      # the PE-screw tool view: the same direction, a little wider (screwdriver handle in view)
 
 
 class PINS:
@@ -425,6 +450,8 @@ DRILL.ext_r = 6.0                 # v2.2: Ø12 mm socket extension bar (collisio
 WRENCH.approach_side = 70         # v2.2: mm, slid on sideways along the handle (wrench(approach="handle"))
 TAP.visual_pitch = 0.8            # mm per turn of the tap on screen (thread not specified)
 DRILL.extension_mm = 152.4        # v2.2: 6 in socket extension where the drill body cannot reach (not supplied: generic)
+DRILL.socket_depth_mm = 50.5       # v3.1: socket length of the supplied drill model (tool y 0..50.5 mm)
+DRILL.body_len_mm = 175.0          # v3.1: drill body (chuck to the back of the motor) — framed together with the bit (step 21)
 BENCH.kit_x = -470.0              # v2.2: components view — the motor kit stands beside the back panel (mm)
 
 

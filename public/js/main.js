@@ -675,12 +675,38 @@ class App {
       const c = $('step-card').getBoundingClientRect();
       if (!vp.width || !c.width) return;
       // v2.9: a collapsed card is a short bar along the top: the view keeps its full width below it
-      const beside = c.width < vp.width * 0.6 && !$('step-card').classList.contains('is-collapsed');
-      // v3.0: the hardware panel on the right (desktop layout, when shown and expanded) is kept clear too
-      const tray = $('hw-tray'), tr = tray && !tray.hidden && !tray.classList.contains('is-collapsed') ? tray.getBoundingClientRect() : null;
-      const right = beside && tr && tr.top < vp.top + vp.height * 0.5 && tr.width < vp.width * 0.4 ? Math.round((vp.right - tr.left + 8) / 24) * 24 : 0;
+      const card = $('step-card');
+      const collapsed = card.classList.contains('is-collapsed');
+      // v3.1: the hardware panel floats on the left, directly below the step card (desktop / landscape tablet; the CSS
+      // turns it into a strip along the bottom of the view at ≤ 860 px). Its top follows the card; its height is what is
+      // left down to the view's bottom edge (it scrolls inside), so it never covers the card or the transport bar.
+      const tray = $('hw-tray');
+      const stacked = !!tray && !window.matchMedia('(max-width: 860px)').matches;
+      let cr = c;
+      if (tray) {
+        // a tall step card scrolls inside so the panel keeps the room it needs (up to 42 % of the view) — nothing runs off the view
+        const inner = card.querySelector('.step-card-inner');
+        const shown = stacked && !tray.hidden && !collapsed;
+        let cap = 0;
+        if (shown && inner) {
+          const want = Math.min(tray.querySelector('.hw-tray-head').offsetHeight + $('hw-cards').scrollHeight + 4, Math.round(vp.height * 0.42));
+          const chrome = card.offsetHeight - inner.clientHeight;
+          const room = vp.height - 16 - 8 - 16 - Math.max(150, want);
+          if (chrome + inner.scrollHeight > room) cap = Math.max(96, Math.round(room - chrome));
+        }
+        card.classList.toggle('is-capped', cap > 0);
+        card.style.setProperty('--card-inner-max', cap > 0 ? `${cap}px` : '');
+        if (cap > 0) cr = card.getBoundingClientRect();
+        const top = Math.round(cr.bottom - vp.top + 8);
+        tray.style.setProperty('--hw-top', stacked ? `${top}px` : '');
+        tray.style.setProperty('--hw-max', stacked ? `${Math.max(120, Math.round(vp.height - top - 16))}px` : '');
+      }
+      const tr = tray && !tray.hidden ? tray.getBoundingClientRect() : null;
+      const beside = c.width < vp.width * 0.6 && (!collapsed || (stacked && !!tr && tr.width > 0));
+      // the model is framed right of the left column (card and hardware panel)
+      const leftEdge = Math.max(collapsed ? 0 : cr.right, stacked && tr && tr.width ? tr.right : 0);
       this.viewer.setInsets(beside
-        ? { left: c.right - vp.left + 8, top: 0, right }
+        ? { left: leftEdge - vp.left + 8, top: 0, right: 0 }
         : { left: 0, top: Math.round((c.bottom - vp.top + 8) / 24) * 24 });   // quantised: no jitter per step
     };
     const ro = new ResizeObserver(() => { if (!raf) raf = requestAnimationFrame(update); });
@@ -785,10 +811,16 @@ class App {
         root: el('work-area'), base: 'assets/', catalog: this.unit ? this.hardware : null,
         els: { canvas: el('wa-canvas'), tags: el('wa-tags'), info: el('wa-info'), stations: el('wa-stations'), progress: el('wa-progress'),
           play: el('wa-play'), playLabel: el('wa-play-label'), prev: el('wa-prev'), next: el('wa-next'), replay: el('wa-replay'),
-          overview: el('wa-overview'), close: el('wa-close'), stepSel: el('wa-step') },
+          overview: el('wa-overview'), close: el('wa-close'), stepSel: el('wa-step'),
+          voice: el('wa-voice'), voicePlay: el('wa-voice-play'), voiceLabel: el('wa-voice-label'), voiceReplay: el('wa-voice-replay'),
+          voiceMute: el('wa-voice-mute'), voiceMuteLabel: el('wa-voice-mute-label'), voiceVol: el('wa-voice-vol') },
+        // v3.1: its own narrator (same natural voice and settings): the assembly narration stays paused underneath and resumes on exit
+        narrator: new Narrator(CONFIG.narration),
         onGoToStep: (k) => this.#workAreaGoTo(k - 1),
         onStart: () => this.#workAreaGoTo(this.unit ? 0 : -1),
         onClose: () => {
+          // v3.1: one mute for both voices (the setting is stored once) — the assembly narration follows a change made in the work area
+          if (this.narrator && this.workArea.narrator && this.narrator.muted !== this.workArea.narrator.muted) this.narrator.setMuted(this.workArea.narrator.muted);
           this.viewer.suspended = false; this.viewer.requestRender();
           if (this.waPaused && this.seq.paused) this.togglePlayback('workarea');
           this.waPaused = false;
@@ -800,6 +832,9 @@ class App {
     this.waPaused = false;
     if (!this.seq.paused && this.seq.isStep) { this.togglePlayback('workarea'); this.waPaused = true; }   // the step waits (animation, voice)
     else if (!this.seq.isStep && this.narrator) this.narrator.stop();
+    // v3.1: never two voices — any assembly narration still sounding is paused while the work area narrates
+    if (this.narrator && ['speaking', 'loading'].includes(this.narrator.status)) { this.narrator.pause(); this.narrationPausedByPlayback = true; }
+    if (this.narrator && this.workArea.narrator && this.workArea.narrator.muted !== this.narrator.muted) this.workArea.narrator.setMuted(this.narrator.muted);
     this.viewer.suspended = true;
     $('btn-workarea').setAttribute('aria-expanded', 'true');
     await this.workArea.open(start, { play, step: step ?? (this.unit && this.seq.isStep ? this.seq.pos + 1 : null) });
@@ -848,8 +883,10 @@ class App {
     prep.hidden = !(this.unit && this.hardware && !seq.isStep);
     if (!prep.hidden) {
       const p = this.hardware.prep;
-      $('step-prep-text').textContent = `Review the work area and its tools, then count out the ${p.total} clip nuts of the unit and separate them by step: `
-        + p.groups.map((g) => `${g.qty} for step ${g.step}`).join(', ') + '.';
+      // v3.1: all clip nuts are installed together in step 2 — separated by location (base flange, bracket supports, upper door)
+      $('step-prep-text').textContent = `Review the work area and its tools, then count out the ${p.total} clip nuts of the unit for step `
+        + `${[...new Set(p.groups.map((g) => g.step))].join(', ')}, separated by location: `
+        + p.groups.map((g) => `${g.qty} ${g.location ? g.location.toLowerCase() : `for step ${g.step}`}`).join(', ') + '.';
     }
     const chk = $('step-check');            // v2.3: operator check with an icon (e.g. listen to the impeller)
     const st2 = seq.isStep ? model.steps[pos] : null;
