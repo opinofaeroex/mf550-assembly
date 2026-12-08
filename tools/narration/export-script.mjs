@@ -45,4 +45,8 @@ for (let pos = -2; pos < unit.stepCount; pos++) {
   out.push({ key, pos, text, speech: forSpeech(text), tutorial: 'unit', ...(cues ? { cues, startDelay: CONFIG.narration.startDelayMs / 1000 } : {}),
     file: pos >= 0 ? `${key}-${slug(unit.steps[pos].title)}` : key });
 }
+// v3.1: the work area (keys wa-overview, wa-station-<id>, wa-prep, wa-review) — the texts WorkArea.js narrates, one per section
+const wa = JSON.parse(readFileSync(pub('assets/workarea/workarea.json'), 'utf8'));
+const { workAreaNarration } = await import(pub('js/workarea/narration.js'));
+for (const { key, text } of workAreaNarration(wa)) out.push({ key, pos: null, text, speech: forSpeech(text), tutorial: 'workarea', file: key });
 process.stdout.write(JSON.stringify({ product: CONFIG.productName, positions: out }, null, 1) + '\n');

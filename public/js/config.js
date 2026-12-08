@@ -4,7 +4,7 @@
 export const CONFIG = {
   /** Product name shown in the interface (the CAD/internal identifier stays MF-550-210-B). */
   productName: 'Mist-Fit 550',
-  version: '3.0.0',
+  version: '3.1.0',
 
   assemblyUrl: 'assets/model/assembly.json',
   modelDir: 'assets/model/',

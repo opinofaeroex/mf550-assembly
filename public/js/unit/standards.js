@@ -38,6 +38,18 @@ export const SPIN_ARROW = Object.freeze({
   renderOrder: 3,
 });
 
+/** v3.1 push arrow over an actuator button while it is pressed to its seated position (step 16) — the rotation arrow's family. */
+export const PRESS_ARROW = Object.freeze({
+  colour: 0xff7a1a,        // the app's accent orange (same as SPIN_ARROW)
+  shaft: 0.0006,           // m, shaft radius
+  headRadius: 0.0016,      // m
+  headLength: 0.0035,      // m
+  segments: 12,
+  opacity: 0.95,
+  fade: 0.15,              // s fade in / out
+  renderOrder: 3,
+});
+
 /** Components view (sequencer position −1): staging offsets × scale, capped (UnitRig.js). */
 export const KIT_VIEW = Object.freeze({
   scale: 2,                // v2.1: twice the v2.0 separation

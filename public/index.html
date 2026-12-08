@@ -276,6 +276,13 @@
         <button class="tbtn tbtn-nav tbtn-primary" id="wa-play" type="button" aria-pressed="false" title="Play / pause the tour (Space)"><svg><use href="#i-play"/></svg><span id="wa-play-label">Play</span></button>
         <button class="tbtn tbtn-nav" id="wa-next" type="button" title="Next station (→)"><span>Next<b> station</b></span><svg><use href="#i-next"/></svg></button>
         <button class="tbtn" id="wa-replay" type="button" title="Replay the tour from the start" aria-label="Replay"><svg><use href="#i-replay"/></svg></button>
+        <!-- v3.1: narration of the current section (one per station; js/workarea/WorkArea.js) -->
+        <div class="wa-voice" id="wa-voice" role="group" aria-label="Voice narration of this section">
+          <button class="nbtn nbtn-main" id="wa-voice-play" type="button" title="Pause / resume the voice"><svg><use href="#i-pause"/></svg><span id="wa-voice-label">Pause</span></button>
+          <button class="nbtn" id="wa-voice-replay" type="button" title="Replay the narration of this section"><svg><use href="#i-replay"/></svg><span>Replay</span></button>
+          <button class="nbtn" id="wa-voice-mute" type="button" aria-pressed="false" title="Mute the voice (M)"><svg><use href="#i-volume"/></svg><span id="wa-voice-mute-label">Mute</span></button>
+          <input type="range" id="wa-voice-vol" min="0" max="100" step="5" value="100" aria-label="Narration volume" title="Volume">
+        </div>
         <select class="select wa-stepsel" id="wa-step" aria-label="Highlight the tools and hardware of a step"></select>
       </div>
     </section>

@@ -18,9 +18,9 @@
   "channels": 1,
   "loudnessLUFS": -17.0
  },
- "count": 114,
- "totalBytes": 6779741,
- "totalSeconds": 1116.1,
+ "count": 122,
+ "totalBytes": 8143059,
+ "totalSeconds": 1342.3,
  "entries": {
   "overview": {
    "pos": -2,
@@ -601,10 +601,10 @@
   "unit-overview": {
    "pos": -2,
    "file": "en-US-heart/unit-overview.mp3",
-   "text": "Mist-Fit five fifty unit installation. 40 steps, starting from the assembled and painted main body. Press Next step to see the components.",
-   "duration": 9.53,
-   "bytes": 57968,
-   "hash": "61cb2322138bf0539149"
+   "text": "Mist-Fit five fifty unit installation. 39 steps, starting from the assembled and painted main body. Press Next step to see the components.",
+   "duration": 9.87,
+   "bytes": 59984,
+   "hash": "058d5409e6ee16002c7c"
   },
   "unit-kit": {
    "pos": -1,
@@ -646,11 +646,23 @@
   },
   "unit-step-02": {
    "pos": 1,
-   "file": "en-US-heart/unit-step-02-install-the-base-clip-nuts.mp3",
-   "text": "Step 2. From below, push each of the eight clip nuts straight up onto the bottom edge of the base flange, one at each mounting hole, until it snaps in. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
-   "duration": 15.93,
-   "bytes": 96283,
-   "hash": "7764f20a6164528a5057"
+   "file": "en-US-heart/unit-step-02-install-the-clip-nuts.mp3",
+   "text": "Step 2. Install all fourteen clip nuts now, before the rest of the assembly. From below, push the eight base clip nuts straight up onto the bottom edge of the base flange, one at each mounting hole, until each snaps in. Next, press four clip nuts onto the two impeller bracket supports, two on each support. Last, press two clip nuts onto the upper door flange, at the two upper door bolt holes. The two lower ones are already installed. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
+   "duration": 35.23,
+   "bytes": 212059,
+   "hash": "1c875841ddfa0ae50a3b",
+   "cueStarts": [
+    [
+     "Next, press four clip nuts onto the two ",
+     14.85,
+     20.4
+    ],
+    [
+     "Last, press two clip nuts onto the upper",
+     20.85,
+     26.1
+    ]
+   ]
   },
   "unit-step-03": {
    "pos": 2,
@@ -719,10 +731,10 @@
   "unit-step-11": {
    "pos": 10,
    "file": "en-US-heart/unit-step-11-install-the-motor-assembly-in-the-unit.mp3",
-   "text": "Step 11. Press four clip nuts onto the bracket supports. Then lift the motor assembly from the worktable and lower it straight down through the filter base opening until the bracket rests on the supports. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
-   "duration": 19.19,
-   "bytes": 115868,
-   "hash": "92215a4b6fe6261da963"
+   "text": "Step 11. Lift the motor assembly from the worktable, and lower it straight down through the filter base opening, impeller first, until the bracket rests on the supports over the four clip nuts.",
+   "duration": 12.51,
+   "bytes": 75836,
+   "hash": "2bcd160474db6ba99209"
   },
   "unit-step-12": {
    "pos": 11,
@@ -811,10 +823,10 @@
   "unit-step-21": {
    "pos": 20,
    "file": "en-US-heart/unit-step-21-fasten-the-bellmouth-plate-and-turn-the-unit-upright.mp3",
-   "text": "Step 21. With the unit still upside down, fasten the plate to the support track from the top with the eight self tapping sheet metal screws. Then lift the unit, turn it back upright, and set it down.",
-   "duration": 12.94,
-   "bytes": 78428,
-   "hash": "ad951e1fd929974fe2a2"
+   "text": "Step 21. With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. Drive the four middle screws with the cordless drill on a six inch extension, and turn in the four screws beside the back panel and the front angle by hand. Then lift the unit, turn it back upright, and set it down.",
+   "duration": 23.42,
+   "bytes": 141212,
+   "hash": "1ee27293364bb8adb328"
   },
   "unit-step-22": {
    "pos": 21,
@@ -834,139 +846,203 @@
   },
   "unit-step-24": {
    "pos": 23,
-   "file": "en-US-heart/unit-step-24-install-the-access-door-clip-nuts.mp3",
-   "text": "Step 24. Press the two clip nuts onto the upper door flange at the two upper bolt holes. The two lower ones are already installed. Then check each clip nut: fully seated, aligned with its hole, and firmly holding its position.",
-   "duration": 15.5,
-   "bytes": 93692,
-   "hash": "14e9fbbdecc29c63036e"
+   "file": "en-US-heart/unit-step-24-apply-the-black-silicone-to-the-door-gasket.mp3",
+   "text": "Step 24. Lay the filter cover face down. The one inch gasket tape is already applied around the filter opening, so do not apply tape. With the caulking gun, run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corners.",
+   "duration": 17.57,
+   "bytes": 106220,
+   "hash": "df20f07802c10b1b3630"
   },
   "unit-step-25": {
    "pos": 24,
-   "file": "en-US-heart/unit-step-25-apply-the-black-silicone-to-the-door-gasket.mp3",
-   "text": "Step 25. Lay the filter cover face down. The one inch gasket tape is already applied around the filter opening, so do not apply tape. With the caulking gun, run a bead of black silicone along the tape's inner edge, outside the door frame, and over the corners.",
-   "duration": 17.59,
-   "bytes": 106364,
-   "hash": "fe6c637c85ac7d207621"
+   "file": "en-US-heart/unit-step-25-install-and-fasten-the-filter-cover.mp3",
+   "text": "Step 25. Turn the filter cover over and fit it over the filter opening, gasket against the body. Fit a bonded sealed washer on each of the four door bolts, insert them into the clip nuts, and tighten them with the drill.",
+   "duration": 14.52,
+   "bytes": 87788,
+   "hash": "4d7e732f05eab88f333d"
   },
   "unit-step-26": {
    "pos": 25,
-   "file": "en-US-heart/unit-step-26-install-and-fasten-the-filter-cover.mp3",
-   "text": "Step 26. Turn the filter cover over and fit it over the filter opening, gasket against the body. Fit a bonded sealed washer on each of the four door bolts, insert them into the clip nuts, and tighten them with the drill.",
-   "duration": 14.52,
-   "bytes": 87788,
-   "hash": "2c75e44c23fc8ab269b2"
+   "file": "en-US-heart/unit-step-26-apply-the-front-panel-decals.mp3",
+   "text": "Step 26. Clean the upper front panel, then apply the AEROEX logo, the MIST FIT name and the MF five fifty label at the dimensions shown, measured from the top left corner of the front panel.",
+   "duration": 13.73,
+   "bytes": 83180,
+   "hash": "ec8f0500e30df1796589"
   },
   "unit-step-27": {
    "pos": 26,
-   "file": "en-US-heart/unit-step-27-apply-the-front-panel-decals.mp3",
-   "text": "Step 27. Clean the upper front panel, then apply the AEROEX logo, the MIST FIT name and the MF five fifty label at the dimensions shown, measured from the top left corner of the front panel.",
-   "duration": 13.73,
-   "bytes": 83180,
-   "hash": "4e69fee43aa5b1c082c8"
+   "file": "en-US-heart/unit-step-27-rivet-the-data-tag-and-apply-the-back-panel-labels.mp3",
+   "text": "Step 27. Hold the Aeroex data tag over its two holes on the back panel and rivet it with two rivets and the rivet gun. Then apply the motor information sticker under the data tag, the orange warning sticker on the left and the yellow caution sticker on the right under it.",
+   "duration": 17.55,
+   "bytes": 106076,
+   "hash": "267245838c86de081e97"
   },
   "unit-step-28": {
    "pos": 27,
-   "file": "en-US-heart/unit-step-28-rivet-the-data-tag-and-apply-the-back-panel-labels.mp3",
-   "text": "Step 28. Hold the Aeroex data tag over its two holes on the back panel and rivet it with two rivets and the rivet gun. Then apply the motor information sticker under the data tag, the orange warning sticker on the left and the yellow caution sticker on the right under it.",
-   "duration": 17.44,
-   "bytes": 105356,
-   "hash": "475743a3d1b0cc3c0553"
+   "file": "en-US-heart/unit-step-28-tap-the-filter-clamp-bolt-brackets.mp3",
+   "text": "Step 28. On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket to a number 8-32 UNC thread with the drill and the tap, keeping the tap square, then reverse it out.",
+   "duration": 16.03,
+   "bytes": 97004,
+   "hash": "65f50e1cb770c57d0f18"
   },
   "unit-step-29": {
    "pos": 28,
-   "file": "en-US-heart/unit-step-29-tap-the-filter-clamp-bolt-brackets.mp3",
-   "text": "Step 29. On the worktable, lay each filter clamp bolt bracket with its leg flat, screw holes up. Tap the two holes of each bracket to a number 8-32 UNC thread with the drill and the tap, keeping the tap square, then reverse it out.",
-   "duration": 16.1,
-   "bytes": 97292,
-   "hash": "bea9366aa1f633313149"
+   "file": "en-US-heart/unit-step-29-position-the-filter-clamp-bolt-brackets.mp3",
+   "text": "Step 29. Fit the two tapped filter clamp bolt brackets at the top of the side panels, leg inside the side panel, with the threaded holes over the side panel holes.",
+   "duration": 11.25,
+   "bytes": 68204,
+   "hash": "4982b0559d94bb342dc0"
   },
   "unit-step-30": {
    "pos": 29,
-   "file": "en-US-heart/unit-step-30-position-the-filter-clamp-bolt-brackets.mp3",
-   "text": "Step 30. Fit the two tapped filter clamp bolt brackets at the top of the side panels, leg inside the side panel, with the threaded holes over the side panel holes.",
-   "duration": 11.04,
-   "bytes": 67052,
-   "hash": "4115b15506872b8f2532"
+   "file": "en-US-heart/unit-step-30-fasten-the-filter-clamp-bolt-brackets.mp3",
+   "text": "Step 30. Fasten each bracket with two pan head screws. Insert the clamp bolts from below the bracket flange and run on their nuts. Hold each bolt head with the wrench and tighten the nut with the drill.",
+   "duration": 12.79,
+   "bytes": 77564,
+   "hash": "b2d490ec3219ba8eca69"
   },
   "unit-step-31": {
    "pos": 30,
-   "file": "en-US-heart/unit-step-31-fasten-the-filter-clamp-bolt-brackets.mp3",
-   "text": "Step 31. Fasten each bracket with two pan head screws. Insert the clamp bolts from below the bracket flange and run on their nuts. Hold each bolt head with the wrench and tighten the nut with the drill.",
-   "duration": 12.92,
-   "bytes": 78284,
-   "hash": "9511a611ab25f8b8587a"
+   "file": "en-US-heart/unit-step-31-coil-the-motor-cable-and-secure-it-with-two-cable-ties.mp3",
+   "text": "Step 31. Bring the wired connector to the lower left of the back panel and coil the spare motor cable in two turns. Secure it with two cable ties wrapped round the cable, one where the cable from the L-connector meets the coil and one at the lower right of the coil. Pull them tight and cut the tails.",
+   "duration": 19.68,
+   "bytes": 118892,
+   "hash": "3dd1d500fbd8f4b7edf5"
   },
   "unit-step-32": {
    "pos": 31,
-   "file": "en-US-heart/unit-step-32-coil-the-motor-cable-and-secure-it-with-two-cable-ties.mp3",
-   "text": "Step 32. Bring the wired connector to the lower left of the back panel and coil the spare motor cable in two turns. Secure it with two cable ties wrapped round the cable, one where the cable from the L-connector meets the coil and one at the lower right of the coil. Pull them tight and cut the tails.",
-   "duration": 19.71,
-   "bytes": 119036,
-   "hash": "7365a766e6b31c6ca2d9"
+   "file": "en-US-heart/unit-step-32-tap-the-gauge-mounting-hole.mp3",
+   "text": "Step 32. Through the front of the gauge box, tap the gauge mounting hole with the drill and the quarter inch NPT tap, for the gauge's quarter inch NPT entrance thread, keeping the tap square to the panel. Then reverse it out and clear the chips.",
+   "duration": 15.78,
+   "bytes": 95420,
+   "hash": "2be65536e300f86ae2cf"
   },
   "unit-step-33": {
    "pos": 32,
-   "file": "en-US-heart/unit-step-33-tap-the-gauge-mounting-hole.mp3",
-   "text": "Step 33. Through the front of the gauge box, tap the gauge mounting hole with the drill and the quarter inch NPT tap, for the gauge's quarter inch NPT entrance thread, keeping the tap square to the panel. Then reverse it out and clear the chips.",
-   "duration": 15.78,
-   "bytes": 95420,
-   "hash": "bd9cb27b174530aff0c3"
+   "file": "en-US-heart/unit-step-33-install-the-pressure-gauge-and-its-box-cover.mp3",
+   "text": "Step 33. Fit the pressure gauge into the tapped hole from the front. Through the side opening of the gauge box, tighten it with the wrench on the flats of its stem, dial upright. Then fit the gauge box cover and fasten it with its two screws.",
+   "duration": 15.06,
+   "bytes": 91100,
+   "hash": "d8609a48c0f491837631"
   },
   "unit-step-34": {
    "pos": 33,
-   "file": "en-US-heart/unit-step-34-install-the-pressure-gauge-and-its-box-cover.mp3",
-   "text": "Step 34. Fit the pressure gauge into the tapped hole from the front. Through the side opening of the gauge box, tighten it with the wrench on the flats of its stem, dial upright. Then fit the gauge box cover and fasten it with its two screws.",
-   "duration": 15.08,
-   "bytes": 91244,
-   "hash": "6ff4b32ff8bfeb862b0c"
+   "file": "en-US-heart/unit-step-34-apply-the-level-sticker-and-check-the-pressure-gauge.mp3",
+   "text": "Step 34. Apply the level sticker on the gauge dial, centred on the pointer, white, then green, then red from the zero mark. Then, before the electrical test, check the pressure gauge. It is tight in its hole, the dial is upright and readable, and the needle rests at zero with the unit off.",
+   "duration": 19.39,
+   "bytes": 117020,
+   "hash": "55c5e9ae3454750d7895"
   },
   "unit-step-35": {
    "pos": 34,
-   "file": "en-US-heart/unit-step-35-apply-the-level-sticker-and-check-the-pressure-gauge.mp3",
-   "text": "Step 35. Apply the level sticker on the gauge dial, centred on the pointer, white, then green, then red from the zero mark. Then, before the electrical test, check the pressure gauge. It is tight in its hole, the dial is upright and readable, and the needle rests at zero with the unit off.",
-   "duration": 19.43,
-   "bytes": 117308,
-   "hash": "0fe188750eaa69288bc5"
+   "file": "en-US-heart/unit-step-35-install-the-fibre-bed-filter.mp3",
+   "text": "Step 35. Lower the fibre bed filter, gasket down, into the top compartment and seat it evenly on the filter base.",
+   "duration": 8.61,
+   "bytes": 52364,
+   "hash": "c535711a360d0bf6c4b7"
   },
   "unit-step-36": {
    "pos": 35,
-   "file": "en-US-heart/unit-step-36-install-the-fibre-bed-filter.mp3",
-   "text": "Step 36. Lower the fibre bed filter, gasket down, into the top compartment and seat it evenly on the filter base.",
-   "duration": 8.57,
-   "bytes": 52076,
-   "hash": "b15a7b646b9e1490e0ae"
+   "file": "en-US-heart/unit-step-36-electrical-system-verification.mp3",
+   "text": "Step 36. Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise. With the motor running, the gauge needle must rise into the green band and stay there.",
+   "duration": 27.28,
+   "bytes": 164396,
+   "hash": "30b0cee1be02ba7e64dd"
   },
   "unit-step-37": {
    "pos": 36,
-   "file": "en-US-heart/unit-step-37-electrical-system-verification.mp3",
-   "text": "Step 37. Carry out the approved electrical test procedure. Run the motor briefly. The impeller must turn freely in the direction of the arrow, counter-clockwise seen from above, drawing air in below the impeller and up through the unit. Listen carefully while it runs: it should turn smoothly, without any rubbing or friction noise. With the motor running, the gauge needle must rise into the green band and stay there.",
-   "duration": 27.37,
-   "bytes": 164972,
-   "hash": "95d6ddfe5a50b6b9653a"
+   "file": "en-US-heart/unit-step-37-remove-the-fibre-bed-filter.mp3",
+   "text": "Step 37. With the motor off, lift the fibre bed filter straight up out of the top compartment, clear of the clamp bolts, and set it down on the worktable.",
+   "duration": 10.17,
+   "bytes": 61724,
+   "hash": "ca88c300643d7738276f"
   },
   "unit-step-38": {
    "pos": 37,
-   "file": "en-US-heart/unit-step-38-remove-the-fibre-bed-filter.mp3",
-   "text": "Step 38. With the motor off, lift the fibre bed filter straight up out of the top compartment, clear of the clamp bolts, and set it down on the worktable.",
-   "duration": 10.04,
-   "bytes": 61004,
-   "hash": "c0502033dd9f386d7b8d"
+   "file": "en-US-heart/unit-step-38-final-assembly-overview.mp3",
+   "text": "Step 38. The Mist-Fit five fifty is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover is secure. The fibre bed filter, the filter clamp and its knobs stay off the unit for storage.",
+   "duration": 17.3,
+   "bytes": 104492,
+   "hash": "201ac3d1122da2eda826"
   },
   "unit-step-39": {
    "pos": 38,
-   "file": "en-US-heart/unit-step-39-final-assembly-overview.mp3",
-   "text": "Step 39. The Mist-Fit five fifty is complete. Check that every component, fastener, tightening mark, gasket and label is in place, and that the filter cover is secure. The fibre bed filter, the filter clamp and its knobs stay off the unit for storage.",
-   "duration": 17.34,
-   "bytes": 104780,
-   "hash": "b80a996d899f686b6278"
+   "file": "en-US-heart/unit-step-39-move-the-unit-to-workshop-storage.mp3",
+   "text": "Step 39. Move the completed unit to its storage place in the workshop. Lift it onto the storage rack beside the other finished units, with the back panel facing the aisle, square and in line with the row.",
+   "duration": 13.3,
+   "bytes": 80588,
+   "hash": "f5b8861a4b0b9f4cf541"
   },
-  "unit-step-40": {
-   "pos": 39,
-   "file": "en-US-heart/unit-step-40-move-the-unit-to-workshop-storage.mp3",
-   "text": "Step 40. Move the completed unit to its storage place in the workshop. Lift it onto the storage rack beside the other finished units, with the back panel facing the aisle, square and in line with the row.",
-   "duration": 13.11,
-   "bytes": 79436,
-   "hash": "8aaea349fc5536c41099"
+  "wa-overview": {
+   "pos": null,
+   "file": "en-US-heart/wa-overview.mp3",
+   "text": "This is the Mist-Fit five fifty assembly bench. From left to right: the power tools, the hardware bins, the hand tools on the pegboard, the labels and documents, and the sealing and finishing end. Packaging is kept above and motor stock below. Play the tour, or select a station.",
+   "duration": 18.11,
+   "bytes": 109374,
+   "hash": "bd616a6bdcda8ab474ed"
+  },
+  "wa-station-power": {
+   "pos": null,
+   "file": "en-US-heart/wa-station-power.mp3",
+   "text": "Station one: power tools and charging. The cordless drill drivers stand on the bench, with the two chargers and the power bar on the board beside them. The cordless drill with a socket or bit drives the bolts and screws in steps 13, 18, 19, 21, 25, 30 and 33. The drill with a tap cuts the threads in steps 28 and 32. Where the taps are kept is not visible in the photographs, so confirm their place before you start.",
+   "duration": 30.5,
+   "bytes": 183683,
+   "hash": "198d1eca3e70c1b4b002"
+  },
+  "wa-station-hardware": {
+   "pos": null,
+   "file": "en-US-heart/wa-station-hardware.mp3",
+   "text": "Station two: hardware bins and clip nut preparation. The fasteners of the unit are kept in the bin wall. Which bin holds which fastener is not readable in the photographs, so check the bin labels. In front of the bins, the 14 clip nuts of one unit are counted out by location: 8 for the base flange, 4 for the impeller bracket supports, and 2 for the upper door flange. All of them are installed together in step 2, before the rest of the assembly.",
+   "duration": 29.71,
+   "bytes": 179078,
+   "hash": "f8f05bb80cd7d5d26379"
+  },
+  "wa-station-handtools": {
+   "pos": null,
+   "file": "en-US-heart/wa-station-handtools.mp3",
+   "text": "Station three: the hand tools on the pegboard. The torque wrench tightens the four motor mounting bolts in step 7. The ratchet with the deep socket tightens the L-connector locknut in step 4. The Phillips screwdriver tightens the P E clamp screw and the connector insert screws in steps 16 and 17. The wire cutter and stripper prepares the motor leads in step 15. The side cutter trims the cable tie tails in steps 10 and 31. The adjustable wrench is used in steps 30 and 33. The marker draws the tightening marks in step 8. The rivet gun sets the data tag rivets in step 27. The crimping pliers are no longer used: the conductors go into the insert without crimping.",
+   "duration": 46.71,
+   "bytes": 281031,
+   "hash": "3871ff5d9a08e0277ac5"
+  },
+  "wa-station-labels": {
+   "pos": null,
+   "file": "en-US-heart/wa-station-labels.mp3",
+   "text": "Station four: labels, decals and documents. Here you find the label rolls, the front panel decal sheets, the black metal data tags and the work documents. The labels and decals are applied in steps 9, 17, 22, 23, 26, 27 and 34. The artwork of the label rolls is not readable in the photographs: use the labels listed with each step.",
+   "duration": 26.02,
+   "bytes": 156900,
+   "hash": "e6b4a60c8082668ae64d"
+  },
+  "wa-station-sealing": {
+   "pos": null,
+   "file": "en-US-heart/wa-station-sealing.mp3",
+   "text": "Station five, at the right end: sealing and finishing. The caulking gun applies the H T two hundred sealant on the L-connector thread and the black silicone on the door gasket, in steps 3 and 24. The isopropyl alcohol, the boxed hardware and the protective equipment, a face shield and respirators, are kept at this end of the bench. The blue cylindrical tool here is not identified yet.",
+   "duration": 26.06,
+   "bytes": 157045,
+   "hash": "5536f127abebcd66dcf0"
+  },
+  "wa-station-storage": {
+   "pos": null,
+   "file": "en-US-heart/wa-station-storage.mp3",
+   "text": "Station six: storage. The packaging pads, rear, side and front, are stored on the top shelf. The boxed motors under the bench are motor stock; the Mist-Fit five fifty uses the motorized impeller instead.",
+   "duration": 14.26,
+   "bytes": 86341,
+   "hash": "b1bf07c9a92ccd376e06"
+  },
+  "wa-prep": {
+   "pos": null,
+   "file": "en-US-heart/wa-prep.mp3",
+   "text": "Before you start, count out the 14 clip nuts of one unit and separate them by location: 8 for the base flange, 4 for the impeller bracket supports, and 2 for the upper door flange. This only prepares them. All of them are installed together in step 2.",
+   "duration": 17.4,
+   "bytes": 105194,
+   "hash": "8dec02bfb2f667b0b842"
+  },
+  "wa-review": {
+   "pos": null,
+   "file": "en-US-heart/wa-review.mp3",
+   "text": "Every tool is at its place, the hardware is within reach, and the clip nuts are counted out for step 2. Start the unit installation when you are ready.",
+   "duration": 9.27,
+   "bytes": 56380,
+   "hash": "029ea94fa7fc90cc5d58"
   }
  }
 }

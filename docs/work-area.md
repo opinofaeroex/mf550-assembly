@@ -1,4 +1,4 @@
-# Work area — Mist-Fit 550 assembly bench (v3.0)
+# Work area — Mist-Fit 550 assembly bench (v3.0, v3.1)
 
 The **WORK AREA** view (`public/js/workarea/WorkArea.js`) is a 3D model of the bench used to assemble the MF-550,
 built from six photographs supplied by Aeroex on 2026-12-07 (`WorkArea1` … `WorkArea6`). Its data —
@@ -27,7 +27,7 @@ The same object seen in several photographs is modelled once.
 | # | Station | Contents (modelled) |
 |---|---|---|
 | 1 | Power tools and charging | 12 drill / drivers on the bench (shown with the tutorial's drill model), drill with tap (location to confirm), 2 chargers and power bar, heat gun, hand vacuum |
-| 2 | Hardware bins and clip-nut preparation | About 90 bins on rails (contents not identifiable), cable ties (representative), **clip-nut preparation tray** (14 clip nuts, real CAD geometry: 8 for step 2, 4 for step 11, 2 for step 24 — a preparation layout, not in the photographs) |
+| 2 | Hardware bins and clip-nut preparation | About 90 bins on rails (contents not identifiable), cable ties (representative), **clip-nut preparation tray** (14 clip nuts, real CAD geometry, by location — v3.1: all for step 2: 8 base flange, 4 impeller bracket supports, 2 upper door flange — a preparation layout, not in the photographs) |
 | 3 | Hand tools (pegboard) | Torque wrench, 3/8 in ratchet with extension, combination wrench set, adjustable wrenches, screwdrivers, pliers and side cutters, wire stripper, crimper, hand rivet gun, markers, snips and scissors, tape measure |
 | 4 | Labels, decals and documents | Label rolls on a rod, AEROEX / MIST-FIT decal sheets, black metal data tags, work documents, tape dispenser |
 | 5 | Sealing and finishing | Caulking gun, blue cylindrical air tool (unidentified), isopropyl alcohol, boxed hardware and yellow bin, PPE |
@@ -67,3 +67,21 @@ The same object seen in several photographs is modelled once.
 4. Where the taps are kept — not visible.
 5. Rivet gun — hand riveter in the photographs, cordless model in the tutorial.
 6. The black plates along the pegboard are read as the data tags (size and colour) — confirm.
+
+## 6. Opening view and narration (v3.1)
+
+* **Camera.** The view opens on the *WorkAreaPerspective* reference: camera (−4.733, 1.268, 3.894) m looking at
+  (0, 1.25, 0), 40° vertical field of view — recovered from the reference screenshot by re-projecting the end points of the
+  six visible rack uprights (0.55 px RMS). It glides in from a wider pose (`overview.enter`, 2.2 s); on views narrower than the
+  reference it steps back along the same line so the whole bench stays in (re-aimed when the layout settles or the window
+  changes, until the user orbits or zooms). The orbit is limited to ±85° around the bench so
+  the camera stays in front of the wall; the user keeps full control after the glide.
+* **Narration.** One spoken introduction per section — overview, each station, the clip-nut preparation, the review —
+  built by `build_workarea.work_area_narration` from the stations, the tools and the steps that use them, the hardware data
+  and § 5 above (items to confirm). Nothing is added that the photographs or the process documents do not contain (no safety
+  instruction is invented; the protective equipment is only named where it is kept). Recorded with the natural voice
+  (`npm run narration`, keys `wa-overview`, `wa-station-<id>`, `wa-prep`, `wa-review`) and played by `WorkArea.js` through its
+  own `Narrator`: once on entering a section, the previous section's voice stopped, the tour waiting for the voice before it
+  moves on; Pause / Replay / Mute / volume in the bar (M mutes; one mute setting shared with the assembly narration); the
+  browser voice is the fallback.
+* **Models.** The bench models are unchanged in v3.1: the refinement from the six photographs is pending the photographs.

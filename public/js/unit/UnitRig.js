@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { AIRFLOW, CABLE, DIMS, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
+import { AIRFLOW, CABLE, DIMS, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, PRESS_ARROW, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
 
 /**
  * UnitRig — applies the unit-installation tracks (v2.0) to the scene.
@@ -125,6 +125,22 @@ function makeSpinArrow(r, sense) {
   head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tang);
   head.position.addScaledVector(tang, tube * A.headOffset);
   for (const m of [ring, head]) { m.raycast = () => {}; m.renderOrder = A.renderOrder; g.add(m); }
+  g.userData.mat = mat;
+  return g;
+}
+
+/** v3.1: straight orange push arrow, tip at the group origin, pointing along -Y of the group (length L metres). */
+function makePressArrow(L) {
+  const A = PRESS_ARROW;
+  const mat = new THREE.MeshBasicMaterial({ color: A.colour, transparent: true, opacity: 0, depthWrite: false });
+  const g = new THREE.Group();
+  const shaftL = Math.max(0.001, L - A.headLength);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(A.shaft, A.shaft, shaftL, A.segments), mat);
+  shaft.position.y = A.headLength + shaftL / 2;
+  const head = new THREE.Mesh(new THREE.ConeGeometry(A.headRadius, A.headLength, A.segments), mat);
+  head.rotation.x = Math.PI;                      // the cone tip down, at the origin
+  head.position.y = A.headLength / 2;
+  for (const m of [shaft, head]) { m.raycast = () => {}; m.renderOrder = A.renderOrder; g.add(m); }
   g.userData.mat = mat;
   return g;
 }
@@ -303,7 +319,13 @@ export class UnitRig {
     // socket size / placeholder bit (drill)
     if (id === 'drill') {
       const bit = tr.bit === 'placeholder-hex';
-      if (tool.bit) tool.bit.visible = bit;
+      if (tool.bit) {
+        tool.bit.visible = bit;
+        // v3.1: the bit turns with the chuck while the drill drives a screw (sub channel 'bit', radians about the tool axis)
+        const ch = (tr.sub || {}).bit;
+        if (ch) { const [j, w0] = seg(ch, t); const c0 = ch[j], c1 = ch[Math.min(j + 1, ch.length - 1)]; tool.bit.rotation.y = c0[1] + (c1[1] - c0[1]) * w0; }
+        else tool.bit.rotation.y = 0;
+      }
       for (const n of ['Deep_Socket_9-16in_1-4in_Drive_6pt', 'Adapter_1-4in_Hex_to_1-4in_Square']) if (tool.nodes[n]) tool.nodes[n].visible = !bit;
       const ext = tr.extension || 0;                       // v2.2: drill body set back on a socket extension
       tool.inner.position.y = ext; tool.inner.updateMatrix();
@@ -383,7 +405,10 @@ export class UnitRig {
         const g = new THREE.Group(); g.userData = { fx: f };
         for (const b of f.boxes) {
           const m = new THREE.Mesh(new THREE.BoxGeometry(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]),
-            new THREE.MeshStandardMaterial({ color: new THREE.Color(b.colour), roughness: b.rough ?? 0.85, metalness: b.metal ?? 0.05 }));
+            // v3.1: pushed back in depth — a part resting on a prop (the thin bellmouth plate on its supports) never shows the prop
+            // through itself on low-precision depth buffers
+            new THREE.MeshStandardMaterial({ color: new THREE.Color(b.colour), roughness: b.rough ?? 0.85, metalness: b.metal ?? 0.05,
+              polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }));
           m.position.set((b.min[0] + b.max[0]) / 2, (b.min[1] + b.max[1]) / 2, (b.min[2] + b.max[2]) / 2);
           m.raycast = () => {}; m.receiveShadow = true; g.add(m);
         }
@@ -452,6 +477,12 @@ export class UnitRig {
         g.userData.baseQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
         g.quaternion.copy(g.userData.baseQ);
         g.userData.fx = f; g.userData.axis = ax;
+        out.push(g);
+      } else if (f.type === 'pressArrow') {
+        const g = makePressArrow(f.length);
+        g.position.fromArray(f.tip);
+        g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), new THREE.Vector3().fromArray(f.axis).normalize());
+        g.userData.fx = f; g.userData.tip = new THREE.Vector3().fromArray(f.tip); g.userData.axis = new THREE.Vector3().fromArray(f.axis).normalize();
         out.push(g);
       } else if (f.type === 'needle') {
         out.push(this.#buildNeedle(f));
@@ -591,7 +622,7 @@ export class UnitRig {
     const minR = prof.minPartRadius ?? STORAGE.minPartRadius;
     const shown = (m) => { for (let p = m; p && p !== this.root; p = p.parent) if (!p.visible) return false; return true; };
     const groups = new Map(); const M = new THREE.Matrix4(), N = new THREE.Matrix3(), v = new THREE.Vector3();
-    const SKIP_FX = new Set(['dims', 'spinArrow', 'airflow', 'prop', 'storage', 'mandrel']);
+    const SKIP_FX = new Set(['dims', 'spinArrow', 'pressArrow', 'airflow', 'prop', 'storage', 'mandrel']);
     for (const [top] of this.carrierObjs) top.traverse((m) => {
       if (!m.isMesh || m.isInstancedMesh || m.userData.isXray) return;
       if (m.userData.part) {                              // parts by the model state (not the highlight state of the moment)
@@ -905,6 +936,16 @@ export class UnitRig {
           // the arrow turns slowly in the tightening sense (motion cue; the drill itself stays still)
           const turn = (f.sense ?? -1) * (t - t0) * Math.PI * SPIN_ARROW.turnRatePi;
           o.quaternion.copy(o.userData.baseQ).multiply(_q.setFromAxisAngle(_v.set(0, 0, 1), turn));
+        }
+      } else if (f.type === 'pressArrow') {
+        // v3.1: shown around the press, travels down with the button over its whole stroke (seated = CAD pose)
+        const [t0, t1] = f.t, [p0, p1] = f.press;
+        const vis = t !== Infinity && t >= t0 && t <= t1;
+        o.visible = vis;
+        if (vis) {
+          o.userData.mat.opacity = PRESS_ARROW.opacity * Math.max(0, Math.min(1, (t - t0) / PRESS_ARROW.fade, (t1 - t) / PRESS_ARROW.fade));
+          const u = Math.max(0, Math.min(1, (t - p0) / Math.max(1e-6, p1 - p0)));
+          o.position.copy(o.userData.tip).addScaledVector(o.userData.axis, f.stroke * (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2));
         }
       } else if (f.type === 'inspect') {
         o.visible = t !== Infinity;                      // presentation only (the inspection step while it plays)
