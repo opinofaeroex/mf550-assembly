@@ -816,6 +816,7 @@ class App {
           voiceMute: el('wa-voice-mute'), voiceMuteLabel: el('wa-voice-mute-label'), voiceVol: el('wa-voice-vol') },
         // v3.1: its own narrator (same natural voice and settings): the assembly narration stays paused underneath and resumes on exit
         narrator: new Narrator(CONFIG.narration),
+        perf: this.perf.settings,                         // v3.2: resolution, MSAA and shadows follow the performance profile
         onGoToStep: (k) => this.#workAreaGoTo(k - 1),
         onStart: () => this.#workAreaGoTo(this.unit ? 0 : -1),
         onClose: () => {
