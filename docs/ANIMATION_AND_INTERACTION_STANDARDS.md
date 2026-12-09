@@ -484,6 +484,15 @@ by the work area's own `Narrator` (the assembly voice stays paused underneath); 
 section stops the previous one, the tour waits for the voice before it changes section, and the bar has Pause / Replay / Mute /
 volume. Mute is one setting for both voices (stored once; the assembly narration follows a change made in the work area). Narration texts come from the work-area and step data only — no safety instruction the process documents do not contain.
 
+**Rule F12 — Work-area model from the photographs (v3.2).** Positions in the work area are read on the bench photographs in
+the plane of the backboard, with the 4 ft (1.22 m) plywood sheet as the scale (`bench_model.py`: `p3()`, `p4()`, `p5()`), and
+cross-checked against parts of known size; objects off the board are placed with their perspective and are approximate.
+Primitives are drawn by `Shapes.js` (box, cylinder, prism, lathe, coil, tube, louvered bin, printed artwork, procedural
+surfaces); the tutorial's tool models are reused through their light copies (`npm run workarea:models`), coloured as
+photographed. What the photographs do not show is marked to confirm (`identify: false`), never invented. Budget on the High
+profile: < 400 meshes, < 420 000 triangles (meshes sharing a material are merged per object); shadows and full-size textures on
+the High profile only.
+
 **Rule F8 — Planned time, not elapsed time (v2.9).** The operator view (step card, AR panel) shows the step's planned
 time and its window in the 45:00 cycle plan (`assets/unit/step-targets.json`, `planWindows()` in `analytics.js`), never
 an elapsed time. Actual times are compared in the dashboard only.
@@ -669,6 +678,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 
 | Version | Change |
 |---|---|
+| 3.2 | WORK AREA measured on the six bench photographs (F12): rack, boards and paintwork, the bin wall bin by bin, 13 drills, the tools of the board, documents, right end, storage; `Shapes.js` (prisms, lathes, coils, tubes, louvered bins, printed artwork, procedural surfaces), light tool models (`npm run workarea:models`), merged meshes, profile-dependent shadows and textures. Tests: section [19] (`ONLY=v32`). |
 | 3.1 | Clip nuts of steps 2, 11, 24 installed together in step 2 (39 steps; plan, hardware, narration and the work-area tray follow); hardware panel on the left below the step card (F9b); WORK AREA reference camera, glide entry and per-section narration with voice controls (F11); step 16 second phase in the *Connector_cameraPerspective* view (`fixed_shot`, `shotMax`, glide — D3c) and push arrows on the actuator buttons (seated pose = CAD, verified on the geometry); steps 19–20 solid worktable and supports sized from the measured plate underside; step 21 drill with turning chuck and bit on the shortest collision-free extension. Tests: section [18] (`ONLY=v31`). |
 | 3.0 | Hardware and purchasing data (F9: one record per item, `hardware.json`, "Not provided", hardware panel + step card + BOM + work area); preparation outside the numbered steps (F10: clip-nut preparation, WORK AREA); whole unit turned over with a rigid carrier, stage-frame keys, static props and stage shots (steps 20–21); pre-applied gasket tape (step 25); timed x-ray start; step 15 bare conductors (1/4 in, no crimping) inserted in step 15, locked in step 16. Tests: section [17] (`ONLY=v30`). |
 | 2.9 | Exact pause / resume (`App.togglePlayback`, `Sequencer.pause`, camera `dt = 0`) for button, Space, ✋ palm-up gesture (3D palm normal + tracker hand label, 0.6 s hold) and AR; collapsible step card (voice controls stay); terminology / thread rules F7 (`Step.tap(thread=)`); planned time in the operator view (F8); unit AR: WebXR panel with instruction, specs, planned time, Replay, Pause; AR Quick Look per position baked from the UnitRig tracks (`js/ar/UnitQuickLook.js`: every moving object sampled at 10 Hz, visibility as scale, parts end at the CAD pose — checked). |
