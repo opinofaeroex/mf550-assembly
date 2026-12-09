@@ -80,6 +80,11 @@ sessions.
   `Step.fixed_shot` with a distance limit (D3c). Props a part rests on are `solid=True` in that step. Work-area narration
   (`wa-*`) is built from data (F11): re-record with `npm run narration` after changing `build_workarea.py`. Run
   `ONLY=v31 npm test` after changes to steps 2, 11, 16, 19–21, the hardware panel or the work area.
+- **v3.2.** The work area is measured on the bench photographs (`pipeline/workarea/bench_model.py`, docs/work-area.md § 7):
+  read new positions in the board plane with the 1.22 m plywood sheet as the scale, keep the v3.0 frame (the overview camera
+  depends on it). Shapes, printed artwork and procedural surfaces are drawn by `js/workarea/Shapes.js`; tool models in the
+  work area are the light copies of `npm run workarea:models` (re-run after changing a tutorial tool GLB). Keep the scene under
+  400 meshes / 420 000 triangles on the High profile. Run `ONLY=v32 npm test` after changes to the work area.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 

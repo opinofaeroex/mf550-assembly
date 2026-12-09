@@ -1,4 +1,4 @@
-# Work area — Mist-Fit 550 assembly bench (v3.0, v3.1)
+# Work area — Mist-Fit 550 assembly bench (v3.0 – v3.2)
 
 The **WORK AREA** view (`public/js/workarea/WorkArea.js`) is a 3D model of the bench used to assemble the MF-550,
 built from six photographs supplied by Aeroex on 2026-12-07 (`WorkArea1` … `WorkArea6`). Its data —
@@ -6,16 +6,17 @@ built from six photographs supplied by Aeroex on 2026-12-07 (`WorkArea1` … `Wo
 (`npm run workarea:build`), which also links the tools to the steps that use them (from `assets/unit/assembly.json`)
 and the hardware to its purchasing record (from `assets/unit/hardware.json`).
 
-Proportions are taken from the photographs, not measured. Frame: metres; x along the bench, left to right as
-photographed; y up (floor 0, bench top 0.90); z towards the operator.
+v3.2: the model is **measured on the photographs** (§ 7) and built by `pipeline/workarea/bench_model.py`; shapes, printed
+artwork and procedural surfaces are drawn by `public/js/workarea/Shapes.js`. Frame (unchanged since v3.0): metres; x along the
+bench, left to right as photographed; y up (floor 0, bench top 0.90); z towards the operator (backboard face −0.39).
 
 ## 1. What each photograph shows
 
 | Photo | View | Used for |
 |---|---|---|
-| WorkArea1 | Whole bench, front, with the top shelf | Overall layout: rack frame, top shelf with packaging stacks, pegboard, bins, drills, right end |
+| WorkArea1 | Whole bench, front, with the top shelf | Overall layout: rack frame and bracing, top shelf with the stacks of blanks, backboard, bins, drills, right end |
 | WorkArea2 | Whole bench, front, lower | Under-bench motor stock (TECHTOP boxes), shop vacuum, heat gun on the left upright, bench beam |
-| WorkArea3 | Left half, close | Chargers, power bar, private-label list, torque wrench and ratchet, the bin wall (red / blue / yellow), bin labels (REV D T-Bolts, Door Handles), the row of drill / drivers |
+| WorkArea3 | Left half, close | Chargers, outlet, power bar, private-label list, two torque wrenches with extensions, the bin wall (red / blue / yellow, transcribed bin by bin), bin labels (REV D T-Bolts, Door Handles), the 13 drill / drivers, hand vacuum, left end board |
 | WorkArea4 | Centre, close | Wrench set, screwdrivers, pliers / side cutters, strippers, label rolls on a rod, crimper, rivet gun, documents (motor-to-unit list, drawing), data tags on the bench, shelf tags Rear Pads / Side Pads |
 | WorkArea5 | Right half, close | Tape dispenser, calendar, PPE (face shield, respirators), file holder, MIST-FIT decal sheets, yellow bin, white boxes, caulking gun, blue cylindrical tool, isopropyl alcohol, shelf tag Front Pads |
 | WorkArea6 | Right end and under the bench | Caulking gun and blue tool on the bench, motor boxes under the bench, right-hand upright |
@@ -24,40 +25,46 @@ The same object seen in several photographs is modelled once.
 
 ## 2. Stations
 
-| # | Station | Contents (modelled) |
+| # | Station | Contents (modelled, v3.2) |
 |---|---|---|
-| 1 | Power tools and charging | 12 drill / drivers on the bench (shown with the tutorial's drill model), drill with tap (location to confirm), 2 chargers and power bar, heat gun, hand vacuum |
-| 2 | Hardware bins and clip-nut preparation | About 90 bins on rails (contents not identifiable), cable ties (representative), **clip-nut preparation tray** (14 clip nuts, real CAD geometry, by location — v3.1: all for step 2: 8 base flange, 4 impeller bracket supports, 2 upper door flange — a preparation layout, not in the photographs) |
-| 3 | Hand tools (pegboard) | Torque wrench, 3/8 in ratchet with extension, combination wrench set, adjustable wrenches, screwdrivers, pliers and side cutters, wire stripper, crimper, hand rivet gun, markers, snips and scissors, tape measure |
-| 4 | Labels, decals and documents | Label rolls on a rod, AEROEX / MIST-FIT decal sheets, black metal data tags, work documents, tape dispenser |
-| 5 | Sealing and finishing | Caulking gun, blue cylindrical air tool (unidentified), isopropyl alcohol, boxed hardware and yellow bin, PPE |
-| 6 | Storage | Packaging pads on the top shelf (Rear / Side / Front Pads), TECHTOP motor boxes under the bench |
+| 1 | Power tools and charging | 13 drill / drivers standing on their batteries (supplied drill model, light copy, no socket, photographed yellow-green), drill with tap (location to confirm), 2 chargers on the board, duplex outlet, 12-outlet power bar, hand vacuum, tub with tools, extension cord on the left upright, heat gun |
+| 2 | Hardware bins and clip-nut preparation | Two louvered panels with 54 hanging bins + 5 yellow and 4 large blue bins on the bench (63, transcribed bin by bin from WorkArea3; contents not identifiable), REV D T-Bolts / Door Handles labels, cable ties (representative), **clip-nut preparation tray** (14 clip nuts, real CAD geometry, by location — all for step 2: 8 base flange, 4 impeller bracket supports, 2 upper door flange — a preparation layout, not in the photographs) |
+| 3 | Hand tools (board) | Two torque wrenches with extensions, 3/8 in ratchet, 9-piece ratcheting combination wrench set, two adjustable wrenches, screwdrivers / T-handle key / awl, diagonal and side cutters, lineman's and long-nose pliers, automatic wire stripper, crimper, hand riveter, markers basket, snips / shears / scissors, bottle brush, paint brush, cut-off wheel, squeegee, putty knife, tape measure |
+| 4 | Labels, decals and documents | Three label rolls on a rod with their strips, AEROEX / MIST-FIT decal sheets, black data tags, the documents (private-label list, staples list, unit drawing, motor-to-unit list, logistics sheet, box-sticker sheet, drawings), calendar, tape dispenser |
+| 5 | Sealing and finishing | Cartridge gun by the end of the air hose, blue cylindrical tool (unidentified), isopropyl alcohol, second bottle, paper towels, gloves, flattened boxes, white parts boxes and a small yellow bin, face shield and two respirators, wall file holder with manuals |
+| 6 | Storage | Stacks of flattened corrugated blanks on the top shelf (shelf tags Rear / Side / Front Pads), TECHTOP motor boxes, loose motors, fan housings and a trash can under the bench |
 
-## 3. Tools and the steps that use them (computed)
+Fixtures (not in the tour): the pallet-rack bay, bench top, backboard and end boards, the painted marks, the coiled air hose and
+the cords, the LED strip, the anti-fatigue mat.
+
+## 3. Tools and the steps that use them (computed, 39 steps)
 
 | Tool | Station | Steps | Model in the view |
 |---|---|---|---|
-| Cordless drill + socket | 1 | 13, 18, 19, 26, 31, 34 | tutorial `drill.glb` (×12) |
-| Drill with tap | 1 | 29, 33 | tutorial `tapdrill.glb` |
-| Torque wrench + 10 mm socket | 3 | 7 | tutorial `torquewrench.glb` |
-| 3/8 in ratchet + deep socket | 3 | 4 | tutorial `ratchet.glb` + generic extension |
-| Adjustable wrench | 3 | 31, 34 | tutorial `wrench.glb` (×2) |
-| Phillips screwdriver | 3 | 16, 17 | tutorial `screwdriver.glb` + simple shapes |
-| Side cutter | 3 | 10, 32 | simple shapes (the tutorial's cutter is generic) |
-| Wire cutter / stripper | 3 | 15 | tutorial `stripper.glb` (GENERIC) |
-| Ratchet crimping pliers | 3 | — (not used since v3.0) | tutorial `crimper.glb` |
-| Rivet gun | 3 | 28 | simple shapes (the photographs show a hand riveter; the tutorial animates the supplied cordless model — to confirm) |
-| Marker | 3 | 8 | tutorial `marker.glb` |
-| Caulking gun | 5 | 3, 25 | tutorial `caulking.glb` |
+| Cordless drill + socket | 1 | 13, 18, 19, 21, 25, 30, 33 | light copy of `drill.glb` (×13, no socket, photographed colours) |
+| Drill with tap | 1 | 28, 32 | light copy of `tapdrill.glb` |
+| Torque wrench + 10 mm socket | 3 | 7 | light copy of `torquewrench.glb` + second torque wrench and extensions (simple shapes) |
+| 3/8 in ratchet + deep socket | 3 | 4 | light copy of `ratchet.glb` |
+| Adjustable wrench | 3 | 30, 33 | light copy of `wrench.glb` (×2) |
+| Phillips screwdriver | 3 | 16, 17 | light copy of `screwdriver.glb` + simple shapes |
+| Side cutter | 3 | 10, 31 | simple shapes (the tutorial's cutter is generic) |
+| Wire cutter / stripper | 3 | 15 | simple shapes: the automatic stripper of the photographs (the tutorial's model is GENERIC) |
+| Ratchet crimping pliers | 3 | — (not used since v3.0) | light copy of `crimper.glb` |
+| Rivet gun | 3 | 27 | simple shapes: the hand riveter of the photographs (the tutorial animates the supplied cordless model — to confirm) |
+| Marker | 3 | 8 | light copy of `marker.glb` (×2) + pens |
+| Caulking gun | 5 | 3, 24 | light copy of `caulking.glb` |
 
 ## 4. Reused and new models
 
-* **Reused:** the eleven tutorial tool models (`assets/unit/tools/*.glb`) and the clip-nut geometry of the unit
-  (`MF-550-210-B_GROUPED_ASSEMBLY.glb`, node of `Clip Nut (13)`).
-* **New, simplified (boxes, cylinders, tubes, labelled planes):** rack frame, bench top, pegboard, shelves, bins,
-  chargers, power bar, heat gun, vacuum, wrench set, pliers, rivet gun, snips, tape measure, label rolls, decal sheets,
-  data tags, documents, tape dispenser, blue tool, alcohol bottle, boxes, PPE, packaging stacks, motor boxes, air hose,
-  LED strip. They are representations — not manufacturer models — and carry no specifications.
+* **Reused:** the tutorial tool models, as light copies (`npm run workarea:models` → `assets/workarea/tools/*.glb`:
+  meshoptimizer, 0.35 mm absolute error, kept vertices are original vertices; 477 000 → 39 000 triangles; the bench drills
+  without the adapter and socket and with the photographed colours, `models.json` reports each), and the clip-nut geometry of
+  the unit (`MF-550-210-B_GROUPED_ASSEMBLY.glb`, node of `Clip Nut (13)`).
+* **New (v3.2, `Shapes.js`):** boxes, cylinders, extruded profiles (prisms: jaws, wedges, rivet-gun body, squeegee), turned
+  profiles (lathes: screwdriver handles, bottles, vacuum), coils wound along a path (the air hose), tubes (cords), hollow louvered
+  bins, printed artwork drawn on a canvas (wordmarks, logos, flags, stencils, sheets, calendar, labels, label strips, decal
+  sheets, power-bar face, chargers, box labels) and procedural surfaces (plywood, teardrop upright, block wall, corrugated stack,
+  cardboard, hardboard, concrete). They are representations — not manufacturer models — and carry no specifications.
 
 ## 5. To confirm (marked in the view)
 
@@ -66,7 +73,11 @@ The same object seen in several photographs is modelled once.
 3. The artwork of the label rolls — not readable; the MF-550 labels are listed with their purchasing data instead.
 4. Where the taps are kept — not visible.
 5. Rivet gun — hand riveter in the photographs, cordless model in the tutorial.
-6. The black plates along the pegboard are read as the data tags (size and colour) — confirm.
+6. The black plates along the board are read as the data tags (size and colour) — confirm.
+7. *(v3.2)* The black cartridge gun at the right end is connected to the yellow air hose (brass coupler) — it may be
+   air-operated; the view shows the tutorial's dispenser model there. Confirm which dispenser is used in steps 3 and 24.
+8. *(v3.2)* A second, smaller torque wrench (black handle, yellow band) hangs beside the large one — its use is not named in the
+   steps.
 
 ## 6. Opening view and narration (v3.1)
 
@@ -84,4 +95,36 @@ The same object seen in several photographs is modelled once.
   own `Narrator`: once on entering a section, the previous section's voice stopped, the tour waiting for the voice before it
   moves on; Pause / Replay / Mute / volume in the bar (M mutes; one mute setting shared with the assembly narration); the
   browser voice is the fallback.
-* **Models.** The bench models are unchanged in v3.1: the refinement from the six photographs is pending the photographs.
+* **Models.** v3.2: rebuilt from the photographs, § 7.
+
+## 7. How the photographs are measured (v3.2)
+
+The close-up photographs are taken nearly square to the backboard. Its left sheet is a standard 4 ft plywood sheet
+(1.22 m): its width in pixels gives the scale **in the plane of the board**; positions are read from the board's left edge
+(x = −1.89) and from the bench line (y = 0.90).
+
+| Photo | Scale (board plane) | Origin |
+|---|---|---|
+| WorkArea3 | 959 px/m | left edge at x = 290 px, bench line at y = 1465 px |
+| WorkArea4 | 909 px/m | seam of the two sheets (x = −0.67) at 640 px, bench line at 1445 px |
+| WorkArea5 | ≈ 805 px/m, seen at an angle | x interpolated between the motor-to-unit list (from WorkArea4) and the board's right end |
+| WorkArea2 | 514 px/m | whole bench, used for the drills, the bench beam lettering and under the bench |
+
+Cross-checks against parts of known size: a hanging bin 0.104–0.108 m (4-1/8 in louvered bin), a battery charger
+0.113 × 0.198 m, the private-label sheet 0.19 × 0.29 m (letter size), the staples sheet in its protector 0.30 × 0.235 m — all
+within about 1 cm. Readings that set the layout:
+
+| Item | Reading |
+|---|---|
+| Bin wall | two louvered panels, x −1.75 … −0.45, top of the bins 1.45 m; 12 columns of 0.104 m bins, rows every 0.075 m |
+| Chargers / outlet / power bar | x −1.51 and −1.31 at 1.62 m; outlet x −1.68; power bar 1.31 … 2.03 m at the left edge |
+| Torque wrenches | head of the large one at (−0.87, 1.76), grip end at (−0.45, 1.53); extension to (−1.02, 1.50) |
+| "A" mark and MAVERICK | centre (0.10, 1.87), 0.32 × 0.25 m; MAVERICK 0.46 m wide at 1.69 m |
+| Wrench set, label rolls | rail x −0.28 … 0.13 at 1.64 m; rolls on a rod at 1.61 m, x 0.25 … 0.63 |
+| Coiled hose | ≈ 2.11–2.24 m in WorkArea2, 3 and 4 → the top beam underside at 2.22 m, the board up to the shelf deck (2.37 m) |
+
+Objects on the bench and under it are placed from the same photographs with their perspective (about ± 5 cm), and the
+height of the shelf is the least certain reading (± 5 cm). Nothing here is a measured engineering dimension. To check the
+model against a photograph, render the work area from the photograph's viewpoint (camera at the photograph's centre, at the
+distance its scale implies) and compare them side by side.
+

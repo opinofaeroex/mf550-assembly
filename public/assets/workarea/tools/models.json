@@ -1,0 +1,110 @@
+{
+ "generated": "tools/workarea-models.mjs",
+ "errorMm": 0.35,
+ "colours": {
+  "lime": "#c4d42a",
+  "charcoal": "#33373b"
+ },
+ "models": [
+  {
+   "id": "drill",
+   "source": "assets/unit/tools/drill.glb",
+   "trianglesBefore": 55119,
+   "trianglesAfter": 4357,
+   "errorMm": 0.35,
+   "dropped": "/^(Adapter_|Deep_Socket)/",
+   "recolouredVertices": 26022,
+   "kB": 102
+  },
+  {
+   "id": "tapdrill",
+   "source": "assets/unit/tools/tapdrill.glb",
+   "trianglesBefore": 67997,
+   "trianglesAfter": 4894,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": 26022,
+   "kB": 94
+  },
+  {
+   "id": "torquewrench",
+   "source": "assets/unit/tools/torquewrench.glb",
+   "trianglesBefore": 4236,
+   "trianglesAfter": 910,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 6
+  },
+  {
+   "id": "ratchet",
+   "source": "assets/unit/tools/ratchet.glb",
+   "trianglesBefore": 27350,
+   "trianglesAfter": 2098,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 10
+  },
+  {
+   "id": "wrench",
+   "source": "assets/unit/tools/wrench.glb",
+   "trianglesBefore": 28894,
+   "trianglesAfter": 3617,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 18
+  },
+  {
+   "id": "screwdriver",
+   "source": "assets/unit/tools/screwdriver.glb",
+   "trianglesBefore": 97564,
+   "trianglesAfter": 5144,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 26
+  },
+  {
+   "id": "stripper",
+   "source": "assets/unit/tools/stripper.glb",
+   "trianglesBefore": 472,
+   "trianglesAfter": 220,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 6
+  },
+  {
+   "id": "crimper",
+   "source": "assets/unit/tools/crimper.glb",
+   "trianglesBefore": 148017,
+   "trianglesAfter": 9119,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 95
+  },
+  {
+   "id": "marker",
+   "source": "assets/unit/tools/marker.glb",
+   "trianglesBefore": 9396,
+   "trianglesAfter": 718,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 4
+  },
+  {
+   "id": "caulking",
+   "source": "assets/unit/tools/caulking.glb",
+   "trianglesBefore": 37810,
+   "trianglesAfter": 7802,
+   "errorMm": 0.35,
+   "dropped": null,
+   "recolouredVertices": null,
+   "kB": 36
+  }
+ ]
+}

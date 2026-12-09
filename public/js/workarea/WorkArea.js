@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { ShapeKit, flatten } from './Shapes.js';
 import { esc } from '../ui/text.js';
 import { HardwareCatalog, NOT_PROVIDED } from '../unit/Hardware.js';
 import { sectionOf, workAreaNarration } from './narration.js';
@@ -26,8 +28,11 @@ const ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const DEG = Math.PI / 180;
 
 export class WorkArea {
-  constructor({ root, els, base = 'assets/', catalog = null, onGoToStep = null, onStart = null, onClose = null, narrator = null }) {
+  constructor({ root, els, base = 'assets/', catalog = null, onGoToStep = null, onStart = null, onClose = null, narrator = null, perf = null }) {
     Object.assign(this, { root, els, base, catalog, onGoToStep, onStart, onClose, narrator });
+    // v3.2: the performance profile of the app (perf/Profiles.js): resolution, MSAA, and shadows on the 'high' profile only
+    this.perf = perf || {};
+    this.quality = this.perf.model || 'high';
     this.narrSection = null;          // v3.1: section whose narration was started (one narration per section, never per loop)
     this.isOpen = false;
     this.ready = null;
@@ -82,12 +87,22 @@ export class WorkArea {
     this.data = await r.json();
     if (!this.catalog) this.catalog = await HardwareCatalog.load(this.base + 'unit/');
     const canvas = this.els.canvas;
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.perf.antialias ?? true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(this.perf.pixelRatioMax ?? 2, window.devicePixelRatio || 1));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.05;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.0;
+    this.shadows = this.quality === 'high';
+    if (this.shadows) { this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#1b2129');
+    // v3.2: soft image-based reflections for the metal tools (chrome wrenches, sockets), generated once — not on the Raspberry Pi 4
+    if (this.quality !== 'low') {
+      const pm = new THREE.PMREMGenerator(this.renderer);
+      this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose();
+      this.scene.environmentIntensity = 0.32;
+    }
+    this.kit = new ShapeKit({ anisotropy: Math.min(this.quality === 'high' ? 8 : 2, this.renderer.capabilities.getMaxAnisotropy()),
+      detail: this.quality === 'high' ? 1 : this.quality === 'balanced' ? 0.6 : 0.45 });
     this.camera = new THREE.PerspectiveCamera(this.data.overview.fov || 40, 1, 0.02, 60);
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = true; this.controls.dampingFactor = 0.08;
@@ -121,15 +136,25 @@ export class WorkArea {
   }
 
   #lights() {
-    const s = this.scene;
-    s.add(new THREE.HemisphereLight(0xffffff, 0x3a3f46, 1.15));
-    const key = new THREE.DirectionalLight(0xfff3df, 1.9); key.position.set(1.5, 4, 3.5); s.add(key);
-    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.55); fill.position.set(-3, 2, 2); s.add(fill);
-    const bench = new THREE.PointLight(0xffe2a8, 1.4, 4.5, 1.6); bench.position.set(0, 1.95, 0.25); s.add(bench);   // LED strip under the shelf
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), new THREE.MeshStandardMaterial({ color: '#5d636a', roughness: 0.95 }));
-    floor.rotation.x = -Math.PI / 2; floor.raycast = () => {}; s.add(floor);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, 4.5), new THREE.MeshStandardMaterial({ color: '#cfd3d6', roughness: 0.95 }));
-    wall.position.set(0, 2.25, -0.75); wall.raycast = () => {}; s.add(wall);
+    // v3.2: lit like the photographs — shop ceiling light from the front, the warm LED strip under the top shelf washing the
+    // top of the backboard, soft reflections from the environment; the key light casts shadows on the 'high' profile
+    const s = this.scene, L = this.data.lighting || {};
+    s.add(new THREE.HemisphereLight(0xf4f6f8, 0x55585c, L.hemi ?? 0.75));
+    const key = new THREE.DirectionalLight(0xfff6ea, L.key ?? 1.6); key.position.set(0.8, 4.2, 3.6); s.add(key); s.add(key.target);
+    if (this.shadows) {
+      key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+      Object.assign(key.shadow.camera, { left: -2.4, right: 2.4, top: 2.0, bottom: -2.0, near: 1.5, far: 9 });
+      key.target.position.set(0, 1.0, 0); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.015;
+    }
+    const fill = new THREE.DirectionalLight(0xdfe8ff, L.fill ?? 0.45); fill.position.set(-3, 2, 2.5); s.add(fill);
+    for (const x of (L.ledX || [-1.25, 0, 1.25])) {                // LED strip under the shelf: warm, short reach
+      const led = new THREE.PointLight(0xffd8a0, L.led ?? 1.5, 1.9, 1.7); led.position.set(x, (L.ledY ?? 2.0), (L.ledZ ?? -0.18)); s.add(led);
+    }
+    const env = this.data.room || {};
+    const floor = this.kit.mesh({ shape: 'plane', size: [14, 10], pos: [0, 0, 0], rot: [-90, 0, 0], color: '#a3a5a4', rough: 0.92, tex: { k: 'concrete', tile: [2.5, 2.5] } });
+    floor.raycast = () => {}; floor.receiveShadow = this.shadows; s.add(floor);
+    const wall = this.kit.mesh({ shape: 'plane', size: [14, 4.5], pos: [0, 2.25, env.wallZ ?? -0.75], color: '#e4e6e5', rough: 0.95, tex: { k: 'block', tile: [0.8, 0.8] } });
+    wall.raycast = () => {}; wall.receiveShadow = this.shadows; s.add(wall);
   }
 
   // ------------------------------------------------------------------ scene
@@ -138,8 +163,12 @@ export class WorkArea {
     const toolIds = new Set(); let needUnit = false;
     for (const o of this.data.objects) for (const p of o.prims) { if (p.shape === 'tool') toolIds.add(p.tool); if (p.shape === 'part') needUnit = true; }
     const tools = {};
+    // v3.2: the work area's light copies of the tutorial tools (tools/workarea-models.mjs: simplified, bench drills without
+    // socket and in the photographed colours); the tutorial's own model if a copy is missing
     await Promise.all([...toolIds].map(async (id) => {
-      try { tools[id] = (await loader.loadAsync(`${this.base}unit/tools/${id}.glb`)).scene; } catch { tools[id] = null; }
+      for (const dir of ['workarea/tools', 'unit/tools']) {
+        try { tools[id] = (await loader.loadAsync(`${this.base}${dir}/${id}.glb`)).scene; return; } catch { tools[id] = null; }
+      }
     }));
     let unitNodes = null;
     if (needUnit) {
@@ -152,23 +181,17 @@ export class WorkArea {
     }
     this.objects = new Map();
     this.pickables = [];
-    const matCache = new Map();
-    const mat = (p) => {
-      const key = `${p.color}|${p.rough}|${p.metal}|${p.emissive || ''}`;
-      if (!matCache.has(key)) matCache.set(key, new THREE.MeshStandardMaterial({ color: p.color, roughness: p.rough ?? 0.7, metalness: p.metal ?? 0, emissive: p.emissive || '#000000', emissiveIntensity: p.emissive ? 0.8 : 1 }));
-      return matCache.get(key);
-    };
     for (const o of this.data.objects) {
       const g = new THREE.Group(); g.name = o.id; g.userData.wa = o;
       for (const p of o.prims) {
-        let m = null;
-        if (p.shape === 'box') m = new THREE.Mesh(new THREE.BoxGeometry(...p.size), mat(p));
-        else if (p.shape === 'cyl') m = new THREE.Mesh(new THREE.CylinderGeometry(p.r2, p.r, p.h, p.seg || 24), mat(p));
-        else if (p.shape === 'plane') m = new THREE.Mesh(new THREE.PlaneGeometry(...p.size), this.#planeMat(p));
-        else if (p.shape === 'helix') m = this.#helix(p, mat(p));
+        let m = this.kit.mesh(p);                         // v3.2: boxes, cylinders, prisms, lathes, coils, tubes, bins, artwork
+        if (m) { g.add(m); continue; }
+        if (p.shape === 'plane') m = new THREE.Mesh(new THREE.PlaneGeometry(...p.size), this.#planeMat(p));
+        else if (p.shape === 'helix') m = this.#helix(p, this.kit.material(p));
         else if (p.shape === 'tool') {
           const src = tools[p.tool]; if (!src) continue;
-          m = src.clone(true); m.scale.setScalar(p.scale || 1);
+          if (!src.userData.flat) { tools[p.tool] = flatten(src); tools[p.tool].userData.flat = true; }   // v3.2: one mesh per material
+          m = tools[p.tool].clone(true); m.scale.setScalar(p.scale || 1);
           if (p.fit) { const f = this.#fitTool(m, p); g.add(f); continue; }
         } else if (p.shape === 'part' && unitNodes) {
           m = new THREE.Group();
@@ -183,7 +206,12 @@ export class WorkArea {
         if (p.rot) m.rotation.set(p.rot[0] * DEG, p.rot[1] * DEG, p.rot[2] * DEG, p.order || 'XYZ');
         g.add(m);
       }
-      g.traverse((x) => { if (x.isMesh) { x.userData.waId = o.id; this.pickables.push(x); } });
+      this.kit.merge(g);
+      g.traverse((x) => {
+        if (!x.isMesh) return;
+        x.userData.waId = o.id; this.pickables.push(x);
+        if (this.shadows) { x.receiveShadow = true; x.castShadow = !x.userData.decal; }
+      });
       this.scene.add(g);
       this.objects.set(o.id, { o, g, mats: null });
     }
