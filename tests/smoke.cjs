@@ -3103,6 +3103,69 @@ async function testV31(browser) {
   await page.close();
 }
 
+
+async function testV32(browser) {
+  console.log('\n[19] v3.2 work area measured on the bench photographs: rack and boards, bins, tools, light models, performance');
+  const ROOT = path.join(__dirname, '..');
+  const WA = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/workarea/workarea.json'), 'utf8'));
+  const MM = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/workarea/tools/models.json'), 'utf8'));
+  const O = new Map(WA.objects.map((o) => [o.id, o]));
+  const prims = (id) => O.get(id).prims;
+  // 1 data: the frame of the overview camera kept; the bench measured (12 ft bay, board to the shelf, shelf at the hose line)
+  const bench = prims('bench'), box = (f) => bench.find(f);
+  const beam = box((p) => p.shape === 'box' && Math.abs(p.size[1] - 0.14) < 1e-6 && p.pos[2] > 0);
+  const boards = bench.filter((p) => p.tex && p.tex.k === 'plywood' && Math.abs(p.size[2] - 0.012) < 1e-6);
+  const uprights = bench.filter((p) => p.tex && p.tex.k === 'teardrop');
+  check(Math.abs(beam.pos[1] - 0.07 - 2.22) < 1e-6 && boards.length === 2 && Math.abs(boards[0].size[0] - 1.22) < 1e-6 && uprights.length === 4
+    && uprights.every((p) => Math.abs(Math.abs(p.pos[0]) - 1.93) < 1e-6) && JSON.stringify(WA.overview.position) === '[-4.733,1.268,3.894]',
+    'v3.2 bench measured on the photographs: backboard of two plywood sheets (left one 1.22 m — the scale), top beam underside 2.22 m (hose line), teardrop uprights in the v3.0 frame, overview camera unchanged');
+  // 2 contents transcribed from the photographs
+  const bins = prims('bins').filter((p) => p.shape === 'bin'), drills = prims('drills').filter((p) => p.shape === 'tool' && p.tool === 'drill');
+  const SUPPORTED = ['box', 'cyl', 'plane', 'sphere', 'torus', 'prism', 'lathe', 'coil', 'tube', 'bin', 'helix', 'tool', 'part'];
+  const all = WA.objects.flatMap((o) => o.prims);
+  check(bins.length === 63 && new Set(bins.map((b) => b.color)).size === 4 && drills.length === 13 && drills.every((d) => d.order === 'YXZ' && d.rot[0] === -90)
+    && all.every((p) => SUPPORTED.includes(p.shape)) && all.filter((p) => p.art).length > 60 && O.has('board-paint') && O.has('file-holder'),
+    `v3.2 contents: ${bins.length} bins transcribed bin by bin (red / orange / blue / yellow), 13 drill / drivers standing on their batteries, ${all.filter((p) => p.art).length} printed or painted items, every primitive a supported shape`);
+  check(WA.tools.every((t) => O.has(t.object)) && WA.stations.length === 6 && O.get('clip-nut-prep').prims.filter((p) => p.shape === 'part').length === 14
+    && MM.models.every((m) => m.trianglesAfter < m.trianglesBefore && fs.existsSync(path.join(ROOT, 'public/assets/workarea/tools', `${m.id}.glb`)))
+    && MM.models.find((m) => m.id === 'drill').recolouredVertices > 0 && /Adapter|Socket/.test(MM.models.find((m) => m.id === 'drill').dropped),
+    `v3.2 tool models: light copies of the tutorial tools (${MM.models.reduce((s, m) => s + m.trianglesBefore, 0)} → ${MM.models.reduce((s, m) => s + m.trianglesAfter, 0)} triangles, ${MM.errorMm} mm), bench drills without socket in the photographed colours; stations, tools and the clip-nut tray kept`);
+  // 3 run time: merged meshes, triangle budget, materials per object for the highlight, profile settings
+  for (const profile of ['high', 'low']) {
+    const bad = [];
+    const { page, errors } = await openApp(browser, speechMock(), { width: 1500, height: 860 }, { tutorial: 'unit', profile,
+      setup: (pg) => pg.on('response', (res) => { if (res.status() >= 400) bad.push(res.url()); }) });
+    await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.hwTray, null, 60000);
+    const r = await page.evaluate(async () => {
+      const a = window.app; await a.openWorkArea('overview', { play: false });
+      const W = a.workArea; W.narrator && W.narrator.setMuted(true);
+      W.renderer.info.autoReset = false; W.renderer.info.reset(); W.renderer.render(W.scene, W.camera);
+      let meshes = 0; W.scene.traverse((x) => x.isMesh && meshes++);
+      const out = { meshes, calls: W.renderer.info.render.calls, tris: W.renderer.info.render.triangles, merged: W.kit.stats.merged, shadows: W.shadows,
+        quality: W.quality, pr: W.renderer.getPixelRatio(), drills: W.objects.get('drills').g.children.length };
+      // the highlight colours one object only (shared materials are copied first)
+      const bench = W.objects.get('bench'); let benchMat = null; bench.g.traverse((x) => { if (x.isMesh && !benchMat) benchMat = x.material; });
+      W.goToStage(W.stages.findIndex((s) => s.type === 'item' && s.object.id === 'torque-wrench'));
+      let lit = 0; W.objects.get('torque-wrench').g.traverse((x) => { if (x.isMesh && x.material.emissive && x.material.emissiveIntensity > 0.3) lit++; });
+      out.highlight = lit > 0 && benchMat.emissive.getHex() === 0;
+      out.pickables = W.pickables.length;                  // every object mesh stays pickable after merging (floor and wall are not)
+      return out;
+    });
+    await page.close();
+    if (profile === 'high') {
+      check(r.meshes < 400 && r.tris < 420000 && r.merged > 250 && r.drills === 13 && r.shadows && r.highlight && r.pickables === r.meshes - 2,
+        `v3.2 work area at run time (high profile): ${r.meshes} meshes / ${r.calls} draw calls incl. shadows (v3.1: 1372), ${r.tris} triangles (v3.1: 1 177 312), ${r.merged} meshes merged, shadows on, highlight on one object only`);
+    } else {
+      check(!r.shadows && r.pr === 1 && r.tris < 220000 && r.calls < 400,
+        `v3.2 work area on the Raspberry Pi 4 profile: no shadows, 1× resolution, smaller textures, ${r.calls} draw calls, ${r.tris} triangles`);
+    }
+    // the unit tutorial has no lighter model tiers: on the Raspberry Pi profiles its optional model-tiers.json probe answers 404 by design (v1.5)
+    const optional = bad.length > 0 && bad.every((u) => /\/unit\/model-tiers\.json$/.test(u));
+    const errs = errors.filter((e) => !(optional && /status of 404/.test(e)));
+    check(errs.length === 0 && bad.every((u) => /model-tiers\.json$/.test(u)), `v3.2 work area (${profile} profile): no page errors, no missing file ${[...errs, ...bad].join(' | ')}`);
+  }
+}
+
 (async () => {
   await startServer();
   const browser = await launch();
@@ -3124,6 +3187,7 @@ async function testV31(browser) {
     if (run('unitar')) await testUnitAR(browser);
     if (run('v30')) await testV30(browser);
     if (run('v31')) await testV31(browser);
+    if (run('v32')) await testV32(browser);
   } finally {
     await browser.close();
     if (server) server.kill();
