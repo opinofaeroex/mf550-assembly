@@ -493,6 +493,22 @@ photographed. What the photographs do not show is marked to confirm (`identify: 
 profile: < 400 meshes, < 420 000 triangles (meshes sharing a material are merged per object); shadows and full-size textures on
 the High profile only.
 
+**Rule F13 — Production playback follows the plan (v4.0).** In *Unit Installation Production* a step plays for exactly
+its planned time from `step-targets.json`: a whole number of animation passes at the speed that fills it (`n = round(plan /
+pass)`, `speed = n·pass / plan` — never a frozen slow motion), then one automatic advance through `App.next`. Pause stops the
+step clock, never the session timer. No fallback time is invented: a step without a planned time waits for NEXT. The
+production bar is the one place where elapsed time is shown (F8 still holds for Training).
+
+**Rule F14 — Inspection inside the unit (v4.0).** An inspection of hidden joints (step 1 caulking) uses `Step.caulk_inspect`:
+joints placed on the CAD edges from the reference photographs (tube centres in the inside corner), x-ray with the joined
+parts kept solid (`camera.inspect[].keep`), one glide per inspection point, its sentence cued on arrival, the criteria
+spoken while every joint is lit. Criteria only as supplied.
+
+**Rule D7 — Playback rate of a step (v4.0).** A step that must play faster than the standard motion timings (step 15: 2×)
+sets `Step.rate`; durations stay in step time, the sequencer, Quick Look, the narration cues and production divide by the
+rate. The same tool model as an earlier, correct operation is reused rather than a variant (step 20 = step 13's drill,
+socket and extension; no separately turning sub-parts with an extension bar).
+
 **Rule F8 — Planned time, not elapsed time (v2.9).** The operator view (step card, AR panel) shows the step's planned
 time and its window in the 45:00 cycle plan (`assets/unit/step-targets.json`, `planWindows()` in `analytics.js`), never
 an elapsed time. Actual times are compared in the dashboard only.
@@ -678,6 +694,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 
 | Version | Change |
 |---|---|
+| 4.0 | Unit Installation Training / Production (F13: planned-time playback, automatic advance, Finish completed / incomplete, resume, dashboard mode); step 1 caulking inspection (F14, `caulk_inspect`, `inspect.keep`); step 15 insert + lock per terminal at 2× (D7, `Step.rate`); female ILME connector as a representative fx `coupler` attached to the hood; step 19 plate from the worktable in view (`place(shots=False)`, `place_times`); step 20 with the step-13 drill; AEROEX in-house supplier and items provided with another (`build_hardware.py`); clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20] (`ONLY=v40`). |
 | 3.2 | WORK AREA measured on the six bench photographs (F12): rack, boards and paintwork, the bin wall bin by bin, 13 drills, the tools of the board, documents, right end, storage; `Shapes.js` (prisms, lathes, coils, tubes, louvered bins, printed artwork, procedural surfaces), light tool models (`npm run workarea:models`), merged meshes, profile-dependent shadows and textures. Tests: section [19] (`ONLY=v32`). |
 | 3.1 | Clip nuts of steps 2, 11, 24 installed together in step 2 (39 steps; plan, hardware, narration and the work-area tray follow); hardware panel on the left below the step card (F9b); WORK AREA reference camera, glide entry and per-section narration with voice controls (F11); step 16 second phase in the *Connector_cameraPerspective* view (`fixed_shot`, `shotMax`, glide — D3c) and push arrows on the actuator buttons (seated pose = CAD, verified on the geometry); steps 19–20 solid worktable and supports sized from the measured plate underside; step 21 drill with turning chuck and bit on the shortest collision-free extension. Tests: section [18] (`ONLY=v31`). |
 | 3.0 | Hardware and purchasing data (F9: one record per item, `hardware.json`, "Not provided", hardware panel + step card + BOM + work area); preparation outside the numbered steps (F10: clip-nut preparation, WORK AREA); whole unit turned over with a rigid carrier, stage-frame keys, static props and stage shots (steps 20–21); pre-applied gasket tape (step 25); timed x-ray start; step 15 bare conductors (1/4 in, no crimping) inserted in step 15, locked in step 16. Tests: section [17] (`ONLY=v30`). |

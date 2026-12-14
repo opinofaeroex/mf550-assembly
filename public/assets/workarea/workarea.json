@@ -27,14 +27,14 @@
  },
  "narration": {
   "overview": "This is the Mist-Fit five fifty assembly bench. From left to right: the power tools, the hardware bins, the hand tools on the pegboard, the labels and documents, and the sealing and finishing end. Packaging is kept above and motor stock below. Play the tour, or select a station.",
-  "prep": "Before you start, count out the 14 clip nuts of one unit and separate them by location: 8 for the base flange, 4 for the impeller bracket supports, and 2 for the upper door flange. This only prepares them. All of them are installed together in step 2.",
+  "prep": "Before you start, count out the fourteen clip nuts of one unit and keep them together on the tray. This only prepares them. All of them are installed together in step 2.",
   "review": "Every tool is at its place, the hardware is within reach, and the clip nuts are counted out for step 2. Start the unit installation when you are ready.",
   "stations": {
-   "power": "Station one: power tools and charging. The cordless drill drivers stand on the bench, with the two chargers and the power bar on the board beside them. The cordless drill with a socket or bit drives the bolts and screws in steps 13, 18, 19, 21, 25, 30 and 33. The drill with a tap cuts the threads in steps 28 and 32. Where the taps are kept is not visible in the photographs, so confirm their place before you start.",
-   "hardware": "Station two: hardware bins and clip nut preparation. The fasteners of the unit are kept in the bin wall. Which bin holds which fastener is not readable in the photographs, so check the bin labels. In front of the bins, the 14 clip nuts of one unit are counted out by location: 8 for the base flange, 4 for the impeller bracket supports, and 2 for the upper door flange. All of them are installed together in step 2, before the rest of the assembly.",
-   "handtools": "Station three: the hand tools on the pegboard. The torque wrench tightens the four motor mounting bolts in step 7. The ratchet with the deep socket tightens the L-connector locknut in step 4. The Phillips screwdriver tightens the P E clamp screw and the connector insert screws in steps 16 and 17. The wire cutter and stripper prepares the motor leads in step 15. The side cutter trims the cable tie tails in steps 10 and 31. The adjustable wrench is used in steps 30 and 33. The marker draws the tightening marks in step 8. The rivet gun sets the data tag rivets in step 27. The crimping pliers are no longer used: the conductors go into the insert without crimping.",
-   "labels": "Station four: labels, decals and documents. Here you find the label rolls, the front panel decal sheets, the black metal data tags and the work documents. The labels and decals are applied in steps 9, 17, 22, 23, 26, 27 and 34. The artwork of the label rolls is not readable in the photographs: use the labels listed with each step.",
-   "sealing": "Station five, at the right end: sealing and finishing. The caulking gun applies the H T two hundred sealant on the L-connector thread and the black silicone on the door gasket, in steps 3 and 24. The isopropyl alcohol, the boxed hardware and the protective equipment, a face shield and respirators, are kept at this end of the bench. The blue cylindrical tool here is not identified yet.",
+   "power": "Station one: power tools and charging. The cordless drill drivers stand on the bench, with the two chargers and the power bar on the board beside them. The cordless drill with a socket or bit drives the bolts and screws in steps 13, 17, 18, 20, 24, 28 and 31. The drill with a tap cuts the threads in step 30. Where the taps are kept is not visible in the photographs, so confirm their place before you start.",
+   "hardware": "Station two: hardware bins and clip nut preparation. The fasteners of the unit are kept in the bin wall. Which bin holds which fastener is not readable in the photographs, so check the bin labels. In front of the bins lie the fourteen clip nuts of one unit, counted out together on one tray. All of them are installed together in step 2, before the rest of the assembly.",
+   "handtools": "Station three: the hand tools on the pegboard. The torque wrench tightens the four motor mounting bolts in step 7. The ratchet with the deep socket tightens the L-connector locknut in step 4. The Phillips screwdriver tightens the P E clamp screw and the connector insert screws in steps 15 and 16. The wire cutter and stripper prepares the motor leads in step 15. The side cutter trims the cable tie tails in steps 10 and 29. The adjustable wrench is used in steps 28 and 31. The marker draws the tightening marks in step 8. The rivet gun sets the data tag rivets in step 26. The crimping pliers are no longer used: the conductors go into the insert without crimping.",
+   "labels": "Station four: labels, decals and documents. Here you find the label rolls, the front panel decal sheets, the black metal data tags and the work documents. The labels and decals are applied in steps 9, 16, 21, 22, 25, 26 and 32. The artwork of the label rolls is not readable in the photographs: use the labels listed with each step.",
+   "sealing": "Station five, at the right end: sealing and finishing. The caulking gun applies the H T two hundred sealant on the L-connector thread and the black silicone on the door gasket, in steps 3 and 23. The isopropyl alcohol, the boxed hardware and the protective equipment, a face shield and respirators, are kept at this end of the bench. The blue cylindrical tool here is not identified yet.",
    "storage": "Station six: storage. The packaging pads, rear, side and front, are stored on the top shelf. The boxed motors under the bench are motor stock; the Mist-Fit five fifty uses the motorized impeller instead."
   },
   "sources": "workarea.json (stations, tools and their steps from assembly.json, hardware.json, the prep groups) and docs/work-area.md § 5 (items to confirm); no safety or handling instruction is added beyond the step instructions"
@@ -90,21 +90,20 @@
    "hardware": [],
    "steps": [
     13,
+    17,
     18,
-    19,
-    21,
-    25,
+    20,
+    24,
     28,
     30,
-    32,
-    33
+    31
    ]
   },
   {
    "id": "hardware",
    "name": "Hardware bins and clip-nut preparation",
    "short": "Hardware",
-   "summary": "Fasteners in the bin wall; the clip nuts of the unit counted out and separated by location on the bench in front.",
+   "summary": "Fasteners in the bin wall; the clip nuts of the unit counted out together on one tray on the bench in front.",
    "camera": {
     "target": [
      -1.02,
@@ -137,6 +136,7 @@
     "m20-gland-body",
     "m20-gland-nut",
     "cshm-insert",
+    "connector-female",
     "guard-screw",
     "bm-screw",
     "plate-screw",
@@ -161,13 +161,12 @@
     16,
     17,
     18,
-    19,
-    21,
-    25,
-    27,
-    30,
-    31,
-    33
+    20,
+    24,
+    26,
+    28,
+    29,
+    31
    ]
   },
   {
@@ -221,11 +220,10 @@
     10,
     15,
     16,
-    17,
-    27,
-    30,
-    31,
-    33
+    26,
+    28,
+    29,
+    31
    ]
   },
   {
@@ -270,12 +268,12 @@
    ],
    "steps": [
     9,
-    17,
+    16,
+    21,
     22,
-    23,
+    25,
     26,
-    27,
-    34
+    32
    ]
   },
   {
@@ -314,7 +312,7 @@
    ],
    "steps": [
     3,
-    24
+    23
    ]
   },
   {
@@ -352,12 +350,12 @@
    "location": "Cordless drill / drivers (13, standing on the bench)",
    "steps": [
     13,
+    17,
     18,
-    19,
-    21,
-    25,
-    30,
-    33
+    20,
+    24,
+    28,
+    31
    ],
    "purpose": "Drives the bolts and screws (sockets resized to each hex) — and turns the taps",
    "model": "assets/unit/tools/drill.glb",
@@ -370,8 +368,7 @@
    "station": "power",
    "location": "Tapping: drill with tap (location not visible in the photographs)",
    "steps": [
-    28,
-    32
+    30
    ],
    "purpose": "Taps the clamp-bracket holes (#8-32 UNC) and the gauge hole (1/4 in NPT)",
    "model": "assets/unit/tools/tapdrill.glb",
@@ -410,8 +407,8 @@
    "station": "handtools",
    "location": "Adjustable wrenches (board)",
    "steps": [
-    30,
-    33
+    28,
+    31
    ],
    "purpose": "Holds the clamp bolt heads; tightens the pressure gauge",
    "model": "assets/unit/tools/wrench.glb",
@@ -424,8 +421,8 @@
    "station": "handtools",
    "location": "Screwdrivers, T-handle hex key and awl (board)",
    "steps": [
-    16,
-    17
+    15,
+    16
    ],
    "purpose": "PE clamp screw and the four connector-insert screws",
    "model": "assets/unit/tools/screwdriver.glb",
@@ -439,7 +436,7 @@
    "location": "Pliers and side cutters (board, lower row)",
    "steps": [
     10,
-    31
+    29
    ],
    "purpose": "Cuts the cable-tie tails",
    "model": null,
@@ -476,11 +473,11 @@
    "station": "handtools",
    "location": "Hand rivet gun (board, lower right)",
    "steps": [
-    27
+    26
    ],
    "purpose": "Sets the two closed-end rivets of the data tag",
    "model": "assets/unit/tools/rivetgun.glb",
-   "note": "The photographs show a manual hand riveter (black, yellow grips); the tutorial animates the supplied cordless blind-rivet gun model (step 27) — confirm which tool is used."
+   "note": "The photographs show a manual hand riveter (black, yellow grips); the tutorial animates the supplied cordless blind-rivet gun model (step 26) — confirm which tool is used."
   },
   {
    "id": "marker",
@@ -503,7 +500,7 @@
    "location": "Caulking gun (right end of the bench, by the air hose)",
    "steps": [
     3,
-    24
+    23
    ],
    "purpose": "HT 200 bead on the L-connector thread; black silicone on the door gasket",
    "model": "assets/unit/tools/caulking.glb",
@@ -583,6 +580,11 @@
   },
   {
    "id": "cshm-insert",
+   "station": "hardware",
+   "location": "Hardware bins (bin not identified in the photographs)"
+  },
+  {
+   "id": "connector-female",
    "station": "hardware",
    "location": "Hardware bins (bin not identified in the photographs)"
   },
@@ -703,148 +705,136 @@
   "groups": [
    {
     "step": 2,
-    "qty": 8,
+    "qty": 14,
     "title": "Install the clip nuts",
-    "location": "Base flange"
-   },
-   {
-    "step": 2,
-    "qty": 4,
-    "title": "Install the clip nuts",
-    "location": "Impeller bracket supports"
-   },
-   {
-    "step": 2,
-    "qty": 2,
-    "title": "Install the clip nuts",
-    "location": "Upper door flange"
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2"
    }
   ],
   "slots": [
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.905,
+     -0.885,
      0.945,
-     0.165
+     0.135
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.865,
+     -0.845,
      0.945,
-     0.165
+     0.135
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.825,
+     -0.805,
      0.945,
-     0.165
+     0.135
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.785,
+     -0.765,
      0.945,
-     0.165
+     0.135
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.905,
+     -0.725,
      0.945,
-     0.21
+     0.135
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.865,
+     -0.885,
      0.945,
-     0.21
+     0.175
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.825,
+     -0.845,
      0.945,
-     0.21
+     0.175
     ]
    },
    {
     "step": 2,
-    "location": "Base flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.785,
+     -0.805,
      0.945,
-     0.21
+     0.175
     ]
    },
    {
     "step": 2,
-    "location": "Impeller bracket supports",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.7,
+     -0.765,
      0.945,
-     0.165
+     0.175
     ]
    },
    {
     "step": 2,
-    "location": "Impeller bracket supports",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.66,
+     -0.725,
      0.945,
-     0.165
+     0.175
     ]
    },
    {
     "step": 2,
-    "location": "Impeller bracket supports",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.62,
+     -0.885,
      0.945,
-     0.165
+     0.215
     ]
    },
    {
     "step": 2,
-    "location": "Impeller bracket supports",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.58,
+     -0.845,
      0.945,
-     0.165
+     0.215
     ]
    },
    {
     "step": 2,
-    "location": "Upper door flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.495,
+     -0.805,
      0.945,
-     0.165
+     0.215
     ]
    },
    {
     "step": 2,
-    "location": "Upper door flange",
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2",
     "pos": [
-     -0.455,
+     -0.765,
      0.945,
-     0.165
+     0.215
     ]
    }
   ],
@@ -863,8 +853,6 @@
    "title": "Install the clip nuts",
    "tools": [],
    "hardware": [
-    "clip-nut",
-    "clip-nut",
     "clip-nut"
    ]
   },
@@ -983,8 +971,9 @@
   },
   {
    "step": 15,
-   "title": "Prepare the motor leads and insert them into the insert",
+   "title": "Prepare the motor leads, insert and lock each terminal",
    "tools": [
+    "screwdriver",
     "stripper"
    ],
    "hardware": [
@@ -993,29 +982,20 @@
   },
   {
    "step": 16,
-   "title": "Lock the connector insert terminals",
-   "tools": [
-    "screwdriver"
-   ],
-   "hardware": [
-    "cshm-insert"
-   ]
-  },
-  {
-   "step": 17,
-   "title": "Fit the connector hood over the insert",
+   "title": "Fit the connector hood and mate the female connector",
    "tools": [
     "screwdriver"
    ],
    "hardware": [
     "connector-hood",
     "m20-gland-body",
+    "connector-female",
     "label-plug-warning",
     "label-230"
    ]
   },
   {
-   "step": 18,
+   "step": 17,
    "title": "Install the impeller guard",
    "tools": [
     "drill"
@@ -1026,7 +1006,7 @@
    ]
   },
   {
-   "step": 19,
+   "step": 18,
    "title": "Assemble the inlet bellmouth on its mounting plate",
    "tools": [
     "drill"
@@ -1038,7 +1018,7 @@
    ]
   },
   {
-   "step": 20,
+   "step": 19,
    "title": "Turn the unit over and install the bellmouth plate assembly",
    "tools": [],
    "hardware": [
@@ -1047,7 +1027,7 @@
    ]
   },
   {
-   "step": 21,
+   "step": 20,
    "title": "Fasten the bellmouth plate and turn the unit upright",
    "tools": [
     "drill"
@@ -1057,7 +1037,7 @@
    ]
   },
   {
-   "step": 22,
+   "step": 21,
    "title": "Install Stage Filter 1",
    "tools": [],
    "hardware": [
@@ -1066,7 +1046,7 @@
    ]
   },
   {
-   "step": 23,
+   "step": 22,
    "title": "Install Stage Filter 2",
    "tools": [],
    "hardware": [
@@ -1075,7 +1055,7 @@
    ]
   },
   {
-   "step": 24,
+   "step": 23,
    "title": "Apply the black silicone to the door gasket",
    "tools": [
     "caulking"
@@ -1087,7 +1067,7 @@
    ]
   },
   {
-   "step": 25,
+   "step": 24,
    "title": "Install and fasten the filter cover",
    "tools": [
     "drill"
@@ -1099,7 +1079,7 @@
    ]
   },
   {
-   "step": 26,
+   "step": 25,
    "title": "Apply the front panel decals",
    "tools": [],
    "hardware": [
@@ -1109,7 +1089,7 @@
    ]
   },
   {
-   "step": 27,
+   "step": 26,
    "title": "Rivet the data tag and apply the back-panel labels",
    "tools": [
     "rivetgun"
@@ -1123,17 +1103,7 @@
    ]
   },
   {
-   "step": 28,
-   "title": "Tap the filter clamp bolt brackets",
-   "tools": [
-    "tapdrill"
-   ],
-   "hardware": [
-    "clamp-bracket"
-   ]
-  },
-  {
-   "step": 29,
+   "step": 27,
    "title": "Position the filter clamp bolt brackets",
    "tools": [],
    "hardware": [
@@ -1141,7 +1111,7 @@
    ]
   },
   {
-   "step": 30,
+   "step": 28,
    "title": "Fasten the filter clamp bolt brackets",
    "tools": [
     "drill",
@@ -1154,7 +1124,7 @@
    ]
   },
   {
-   "step": 31,
+   "step": 29,
    "title": "Coil the motor cable and secure it with two cable ties",
    "tools": [
     "cutter"
@@ -1164,7 +1134,7 @@
    ]
   },
   {
-   "step": 32,
+   "step": 30,
    "title": "Tap the gauge mounting hole",
    "tools": [
     "tapdrill"
@@ -1172,7 +1142,7 @@
    "hardware": []
   },
   {
-   "step": 33,
+   "step": 31,
    "title": "Install the pressure gauge and its box cover",
    "tools": [
     "drill",
@@ -1185,7 +1155,7 @@
    ]
   },
   {
-   "step": 34,
+   "step": 32,
    "title": "Apply the level sticker and check the pressure gauge",
    "tools": [],
    "hardware": [
@@ -1193,7 +1163,7 @@
    ]
   },
   {
-   "step": 35,
+   "step": 33,
    "title": "Install the Fibre Bed Filter",
    "tools": [],
    "hardware": [
@@ -1201,13 +1171,13 @@
    ]
   },
   {
-   "step": 36,
+   "step": 34,
    "title": "Electrical system verification",
    "tools": [],
    "hardware": []
   },
   {
-   "step": 37,
+   "step": 35,
    "title": "Remove the Fibre Bed Filter",
    "tools": [],
    "hardware": [
@@ -1215,13 +1185,13 @@
    ]
   },
   {
-   "step": 38,
+   "step": 36,
    "title": "Final assembly overview",
    "tools": [],
    "hardware": []
   },
   {
-   "step": 39,
+   "step": 37,
    "title": "Move the unit to workshop storage",
    "tools": [],
    "hardware": []
@@ -3437,12 +3407,12 @@
     "note": "Thirteen yellow-green 18 V drill / drivers stand on their batteries at the left of the bench (WorkArea2 / WorkArea3). Shown with the supplied drill model of the tutorial, simplified, without its socket, in the photographed colours.",
     "steps": [
      13,
+     17,
      18,
-     19,
-     21,
-     25,
-     30,
-     33
+     20,
+     24,
+     28,
+     31
     ],
     "purpose": "Drives the bolts and screws (sockets resized to each hex) — and turns the taps"
    }
@@ -3475,8 +3445,7 @@
     "identify": false,
     "note": "The tap itself is not visible in the photographs — shown with the drills; confirm where the taps are kept.",
     "steps": [
-     28,
-     32
+     30
     ],
     "purpose": "Taps the clamp-bracket holes (#8-32 UNC) and the gauge hole (1/4 in NPT)"
    }
@@ -6778,19 +6747,19 @@
   },
   {
    "id": "clip-nut-prep",
-   "name": "Clip-nut preparation tray — 14 clip nuts, separated by location",
+   "name": "Clip-nut preparation tray — the 14 clip nuts of one unit together",
    "kind": "prep",
    "station": "hardware",
    "prims": [
     {
      "shape": "box",
      "size": [
-      0.62,
+      0.29,
       0.012,
       0.2
      ],
      "pos": [
-      -0.64,
+      -0.805,
       0.906,
       0.2
      ],
@@ -6806,56 +6775,158 @@
     {
      "shape": "box",
      "size": [
-      0.19,
+      0.26,
       0.03,
       0.18
+     ],
+     "pos": [
+      -0.805,
+      0.921,
+      0.2
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "color": "#f6f7f8",
+     "rough": 0.65,
+     "metal": 0.0
+    },
+    {
+     "shape": "plane",
+     "size": [
+      0.24,
+      0.035
+     ],
+     "pos": [
+      -0.805,
+      0.9375,
+      0.27
+     ],
+     "rot": [
+      -90,
+      0,
+      0
+     ],
+     "color": "#1b242e",
+     "text": [
+      "14 clip nuts",
+      "Step 2"
+     ],
+     "ink": "#ffffff"
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.885,
+      0.945,
+      0.135
+     ],
+     "rot": [
+      0,
+      0,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
      ],
      "pos": [
       -0.845,
-      0.921,
-      0.2
+      0.945,
+      0.135
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.805,
+      0.945,
+      0.135
+     ],
+     "rot": [
+      0,
+      40,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.765,
+      0.945,
+      0.135
      ],
      "rot": [
       0,
       0,
       0
      ],
-     "color": "#f6f7f8",
-     "rough": 0.65,
-     "metal": 0.0
+     "scale": 1.0
     },
     {
-     "shape": "plane",
-     "size": [
-      0.17,
-      0.035
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.725,
+      0.945,
+      0.135
+     ],
+     "rot": [
+      0,
+      20,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
+     ],
+     "pos": [
+      -0.885,
+      0.945,
+      0.175
+     ],
+     "rot": [
+      0,
+      40,
+      0
+     ],
+     "scale": 1.0
+    },
+    {
+     "shape": "part",
+     "nodes": [
+      "n96"
      ],
      "pos": [
       -0.845,
-      0.9375,
-      0.27
-     ],
-     "rot": [
-      -90,
-      0,
-      0
-     ],
-     "color": "#1b242e",
-     "text": [
-      "Base flange",
-      "8 clip nuts"
-     ],
-     "ink": "#ffffff"
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.905,
       0.945,
-      0.165
+      0.175
      ],
      "rot": [
       0,
@@ -6870,9 +6941,9 @@
       "n96"
      ],
      "pos": [
-      -0.865,
+      -0.805,
       0.945,
-      0.165
+      0.175
      ],
      "rot": [
       0,
@@ -6887,9 +6958,9 @@
       "n96"
      ],
      "pos": [
-      -0.825,
+      -0.765,
       0.945,
-      0.165
+      0.175
      ],
      "rot": [
       0,
@@ -6904,9 +6975,9 @@
       "n96"
      ],
      "pos": [
-      -0.785,
+      -0.725,
       0.945,
-      0.165
+      0.175
      ],
      "rot": [
       0,
@@ -6921,9 +6992,9 @@
       "n96"
      ],
      "pos": [
-      -0.905,
+      -0.885,
       0.945,
-      0.21
+      0.215
      ],
      "rot": [
       0,
@@ -6938,9 +7009,9 @@
       "n96"
      ],
      "pos": [
-      -0.865,
+      -0.845,
       0.945,
-      0.21
+      0.215
      ],
      "rot": [
       0,
@@ -6955,9 +7026,9 @@
       "n96"
      ],
      "pos": [
-      -0.825,
+      -0.805,
       0.945,
-      0.21
+      0.215
      ],
      "rot": [
       0,
@@ -6972,199 +7043,9 @@
       "n96"
      ],
      "pos": [
-      -0.785,
+      -0.765,
       0.945,
-      0.21
-     ],
-     "rot": [
-      0,
-      20,
-      0
-     ],
-     "scale": 1.0
-    },
-    {
-     "shape": "box",
-     "size": [
-      0.19,
-      0.03,
-      0.18
-     ],
-     "pos": [
-      -0.64,
-      0.921,
-      0.2
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#f6f7f8",
-     "rough": 0.65,
-     "metal": 0.0
-    },
-    {
-     "shape": "plane",
-     "size": [
-      0.17,
-      0.035
-     ],
-     "pos": [
-      -0.64,
-      0.9375,
-      0.27
-     ],
-     "rot": [
-      -90,
-      0,
-      0
-     ],
-     "color": "#1b242e",
-     "text": [
-      "Impeller bracket supports",
-      "4 clip nuts"
-     ],
-     "ink": "#ffffff"
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.7,
-      0.945,
-      0.165
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "scale": 1.0
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.66,
-      0.945,
-      0.165
-     ],
-     "rot": [
-      0,
-      20,
-      0
-     ],
-     "scale": 1.0
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.62,
-      0.945,
-      0.165
-     ],
-     "rot": [
-      0,
-      40,
-      0
-     ],
-     "scale": 1.0
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.58,
-      0.945,
-      0.165
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "scale": 1.0
-    },
-    {
-     "shape": "box",
-     "size": [
-      0.19,
-      0.03,
-      0.18
-     ],
-     "pos": [
-      -0.435,
-      0.921,
-      0.2
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "color": "#f6f7f8",
-     "rough": 0.65,
-     "metal": 0.0
-    },
-    {
-     "shape": "plane",
-     "size": [
-      0.17,
-      0.035
-     ],
-     "pos": [
-      -0.435,
-      0.9375,
-      0.27
-     ],
-     "rot": [
-      -90,
-      0,
-      0
-     ],
-     "color": "#1b242e",
-     "text": [
-      "Upper door flange",
-      "2 clip nuts"
-     ],
-     "ink": "#ffffff"
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.495,
-      0.945,
-      0.165
-     ],
-     "rot": [
-      0,
-      0,
-      0
-     ],
-     "scale": 1.0
-    },
-    {
-     "shape": "part",
-     "nodes": [
-      "n96"
-     ],
-     "pos": [
-      -0.455,
-      0.945,
-      0.165
+      0.215
      ],
      "rot": [
       0,
@@ -7179,7 +7060,7 @@
      "clip-nut"
     ],
     "prep": true,
-    "note": "Preparation layout proposed for this bench (not in the photographs): the clip nuts of the unit counted out before the assembly and separated by where they go (8 base flange, 4 impeller bracket supports, 2 upper door flange) — all are installed in step 2."
+    "note": "Preparation layout proposed for this bench (not in the photographs): the 14 clip nuts of the unit counted out together in one place before the assembly — all are installed in step 2."
    }
   },
   {
@@ -8473,8 +8354,8 @@
    "info": {
     "tool": "wrench",
     "steps": [
-     30,
-     33
+     28,
+     31
     ],
     "purpose": "Holds the clamp bolt heads; tightens the pressure gauge"
    }
@@ -9190,8 +9071,8 @@
    "info": {
     "tool": "screwdriver",
     "steps": [
-     16,
-     17
+     15,
+     16
     ],
     "purpose": "PE clamp screw and the four connector-insert screws"
    }
@@ -9588,7 +9469,7 @@
     "note": "Diagonal and side cutters, lineman's and long-nose pliers. The tutorial cuts the cable-tie tails with a generic cutter.",
     "steps": [
      10,
-     31
+     29
     ],
     "purpose": "Cuts the cable-tie tails"
    }
@@ -9905,9 +9786,9 @@
    "info": {
     "tool": "rivetgun",
     "identify": false,
-    "note": "The photographs show a manual hand riveter (black, yellow grips); the tutorial animates the supplied cordless blind-rivet gun model (step 27) — confirm which tool is used.",
+    "note": "The photographs show a manual hand riveter (black, yellow grips); the tutorial animates the supplied cordless blind-rivet gun model (step 26) — confirm which tool is used.",
     "steps": [
-     27
+     26
     ],
     "purpose": "Sets the two closed-end rivets of the data tag"
    }
@@ -10506,7 +10387,7 @@
     }
    ],
    "info": {
-    "note": "Not named in the steps; the decal positions in step 26 are given as dimensions."
+    "note": "Not named in the steps; the decal positions in step 25 are given as dimensions."
    }
   },
   {
@@ -10999,7 +10880,7 @@
    ],
    "info": {
     "identify": false,
-    "note": "Three rolls of printed warning and caution labels on a black rod, strips hanging down; their exact artwork cannot be read in the photographs — the MF-550 labels (steps 17 and 27) are listed with their purchasing data in the hardware panel."
+    "note": "Three rolls of printed warning and caution labels on a black rod, strips hanging down; their exact artwork cannot be read in the photographs — the MF-550 labels (steps 16 and 26) are listed with their purchasing data in the hardware panel."
    }
   },
   {
@@ -11672,7 +11553,7 @@
     "note": "A black cartridge gun lies at the right end of the bench, next to the end of the yellow air hose (brass coupler); shown with the tutorial's dispenser model. Sealant cartridges (HT 200, black silicone) are not visible — representative.",
     "steps": [
      3,
-     24
+     23
     ],
     "purpose": "HT 200 bead on the L-connector thread; black silicone on the door gasket"
    }

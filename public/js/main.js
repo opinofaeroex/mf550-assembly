@@ -51,6 +51,7 @@ import { RunStore } from './runs/RunStore.js';
 import { DataService } from './runs/DataService.js';
 import { workflowSteps, readTargets, planWindows, clock } from './runs/analytics.js';
 import { RunControls } from './ui/RunControls.js';
+import { ProductionSession } from './production/ProductionSession.js';
 import { HardwareCatalog } from './unit/Hardware.js';
 import { HardwareTray } from './ui/HardwareTray.js';
 
@@ -59,8 +60,21 @@ function chooseTutorial() {
   const T = CONFIG.tutorials;
   const q = new URLSearchParams(location.search).get('tutorial');
   if (q && T[q]) return q;
-  try { const v = localStorage.getItem('mf550.tutorial'); if (v && T[v]) return v; } catch { /* storage unavailable */ }
+  // v4.0: the Parts Assembly process is no longer offered — a saved choice never opens it (developer / regression tests only:
+  // ?tutorial=parts in the URL)
+  try {
+    const v = localStorage.getItem('mf550.tutorial'), dev = localStorage.getItem('mf550.dev') === '1';   // dev: regression tests only
+    if (v && T[v] && (!T[v].hidden || dev)) return v;
+  } catch { /* storage unavailable */ }
   return T.default;
+}
+
+/** v4.0: Unit Installation Training (default) or Unit Installation Production — URL ?mode= > saved choice > training. */
+function chooseMode() {
+  const q = new URLSearchParams(location.search).get('mode');
+  if (q === 'production' || q === 'training') return q;
+  try { const v = localStorage.getItem('mf550.mode'); if (v === 'production' || v === 'training') return v; } catch { /* storage unavailable */ }
+  return 'training';
 }
 
 const $ = (id) => document.getElementById(id);
@@ -83,6 +97,9 @@ class App {
     this.unit = this.tutorial === 'unit';
     this.tut = CONFIG.tutorials[this.tutorial];
     document.documentElement.dataset.tutorial = this.tutorial;
+    this.mode = this.unit ? chooseMode() : null;                  // v4.0: 'training' | 'production' (unit installation)
+    this.production = this.mode === 'production';
+    if (this.mode) document.documentElement.dataset.mode = this.mode;
     this.metrics = { t0: performance.now(), modelLoadMs: null, readyMs: null };
     this.opts = { ghost: true, edges: this.perf.settings.edges !== 'none', focus: true, isolate: false };
     this.selection = null;
@@ -298,9 +315,7 @@ class App {
     $('product-title').textContent = CONFIG.productName;
     document.title = `${CONFIG.productName} · Interactive Assembly Instructions`;
     $('meta-chips').innerHTML = (this.unit ? [
-      `<span class="chip"><b>${m.partInstances}</b> components</span>`,
-      `<span class="chip"><b>${this.model.stepCount}</b> steps</span>`,
-      `<span class="chip"><b>9</b> phases</span>`,
+      `<span class="chip"><b>${m.partInstances}</b> components</span>`,          // v4.0: no steps / phases indicators in the header
     ] : [
       `<span class="chip"><b>${m.partInstances}</b> part instances</span>`,
       `<span class="chip"><b>${this.model.bom.length}</b> BOM lines</span>`,
@@ -557,6 +572,7 @@ class App {
       store: new RunStore(), steps: workflowSteps(this.model.steps), version: CONFIG.version,
       idleMs: D.idleMinutes * 60000, minStepMs: D.minStepSeconds * 1000, tickMs: D.tickMs, heartbeatMs: D.heartbeatMs, sync: remote && remote.pusher(),
       now: window.__MF550_RUN_CLOCK__ || (() => Date.now()),
+      mode: this.production ? 'production' : 'training', autoStart: !this.production,      // v4.0: production runs start with Start
     });
     try { await this.runs.ready; } catch (err) { console.warn('[runs] timing unavailable:', err); }
     this.seq.addEventListener('change', () => this.runs.onPosition(this.seq.pos));
@@ -564,6 +580,17 @@ class App {
     for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(ev, activity, { passive: true, capture: true });
     document.addEventListener('visibilitychange', () => this.runs.setVisible(!document.hidden));
     window.addEventListener('pagehide', () => this.runs.flush());
+    if (this.production) {
+      // v4.0 Unit Installation Production: Start / timer / planned-time playback / Finish (js/production/ProductionSession.js);
+      // the training run chip is not used — the session is the run
+      this.productionSession = new ProductionSession({ app: this, seq: this.seq, recorder: this.runs, steps: this.model.steps,
+        targets: this.stepTargets, els: { root: $('prod-bar') }, toast: (m) => this.#toast(m), now: window.__MF550_RUN_CLOCK__ || (() => Date.now()) });
+      this.runs.addEventListener('complete', (e) => { try { this.runChannel && this.runChannel.postMessage({ type: 'complete', id: e.detail && e.detail.id }); } catch { /* closed */ } });
+      try { this.runChannel = new BroadcastChannel('mf550-runs'); } catch { this.runChannel = null; }
+      const link = $('btn-dashboard');
+      if (link) link.addEventListener('click', () => { link.href = this.#dashboardHref(); });
+      return;
+    }
     this.runControls = new RunControls({
       recorder: this.runs, toast: (m) => this.#toast(m),
       els: { root: $('run-ctl'), chip: $('run-chip'), chipText: $('run-chip-text'), pop: $('run-pop') },
@@ -884,10 +911,9 @@ class App {
     prep.hidden = !(this.unit && this.hardware && !seq.isStep);
     if (!prep.hidden) {
       const p = this.hardware.prep;
-      // v3.1: all clip nuts are installed together in step 2 — separated by location (base flange, bracket supports, upper door)
-      $('step-prep-text').textContent = `Review the work area and its tools, then count out the ${p.total} clip nuts of the unit for step `
-        + `${[...new Set(p.groups.map((g) => g.step))].join(', ')}, separated by location: `
-        + p.groups.map((g) => `${g.qty} ${g.location ? g.location.toLowerCase() : `for step ${g.step}`}`).join(', ') + '.';
+      // v4.0: all clip nuts are one item, counted out together in one position for step 2 (where they are all installed)
+      $('step-prep-text').textContent = `Review the work area and its tools, then count out the ${p.total} clip nuts of the unit together for step `
+        + `${[...new Set(p.groups.map((g) => g.step))].join(', ')}.`;
     }
     const chk = $('step-check');            // v2.3: operator check with an icon (e.g. listen to the impeller)
     const st2 = seq.isStep ? model.steps[pos] : null;
@@ -984,9 +1010,12 @@ class App {
     let active = seq.isStep ? (after ? new Set() : this.activeParts[pos]) : null;
     // v2.6: inspection step — only the rivets of the face in view are highlighted (camera.inspect windows), the body stays plain
     this.inspectWin = -1;
+    let keep = null;                                  // v4.0: caulking inspection — the walls and joined parts stay solid in x-ray
     if (cam && cam.inspect) {
       this.inspectWin = cam.inspect.findIndex((w) => seq.t >= w.t[0] && seq.t <= w.t[1]);
       active = new Set(this.inspectWin >= 0 ? cam.inspect[this.inspectWin].parts : []);
+      if (this.inspectWin >= 0 && cam.inspect[this.inspectWin].keep) keep = new Set(cam.inspect[this.inspectWin].keep);
+      else if (xray && cam.inspect.some((w) => w.keep)) keep = new Set(cam.inspect.find((w) => w.keep).keep);   // between two points
     }
     const soft = seq.isStep && model.steps[pos].camera && model.steps[pos].camera.highlight === 'soft';   // v2.3
     const sel = this.selection ? this.selection.partSet : null;
@@ -1001,7 +1030,7 @@ class App {
       else if (seq.isStep) {
         if (s !== null && s > pos) st = STATE.HIDDEN;
         else if (active.has(id)) st = soft ? STATE.SOFT : STATE.ACTIVE;
-        else if (xray && this.opts.ghost) st = STATE.GHOST;
+        else if (xray && this.opts.ghost && !(keep && keep.has(id))) st = STATE.GHOST;
       }
       if (sel && st !== STATE.HIDDEN) {
         if (sel.has(id)) st = STATE.SELECTED;
@@ -1033,15 +1062,17 @@ class App {
 
   // ---------------------------------------------------------- tutorial switch (v2.0)
   #initTutorialSwitch() {
+    // v4.0: the switch offers the two unit-installation sections — Training and Production (Parts Assembly is no longer offered)
     const box = $('tutorial-switch');
     if (!box) return;
-    box.innerHTML = Object.entries(CONFIG.tutorials).filter(([k]) => k !== 'default')
-      .map(([k, t]) => `<button type="button" role="radio" data-tutorial="${k}" aria-checked="${k === this.tutorial}" class="${k === this.tutorial ? 'is-on' : ''}">${t.label}</button>`).join('');
+    const cur = this.unit ? this.mode : null;
+    box.setAttribute('aria-label', 'Section');
+    box.innerHTML = Object.entries(CONFIG.modes).map(([k, t]) => `<button type="button" role="radio" data-mode="${k}" aria-checked="${k === cur}" class="${k === cur ? 'is-on' : ''}">${t.label}</button>`).join('');
     box.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-tutorial]');
-      if (!b || b.dataset.tutorial === this.tutorial) return;
-      try { localStorage.setItem('mf550.tutorial', b.dataset.tutorial); } catch { /* storage unavailable */ }
-      const q = new URLSearchParams(location.search); q.set('tutorial', b.dataset.tutorial);
+      const b = e.target.closest('[data-mode]');
+      if (!b || b.dataset.mode === cur) return;
+      try { localStorage.setItem('mf550.mode', b.dataset.mode); localStorage.setItem('mf550.tutorial', 'unit'); } catch { /* storage unavailable */ }
+      const q = new URLSearchParams(location.search); q.set('mode', b.dataset.mode); q.delete('tutorial');
       location.href = `${location.pathname}?${q}`;
     });
   }

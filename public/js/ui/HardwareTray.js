@@ -57,7 +57,8 @@ export class HardwareTray {
         + (item.spec ? `<div class="hw-id">${esc(item.spec)}</div>` : '')
         + (isNew && rows.length === kinds ? '' : `<div class="hw-use">${esc(use)}</div>`)   // v3.1: the location when an item goes to several
         + `<dl class="hw-buy"><dt>Supplier</dt><dd${b.provided ? '' : ' class="hwp-missing"'}>${b.provided ? `${esc(b.supplier)}${b.number != null ? ` <span class="hwp-num">#${esc(b.number)}</span>` : ''}` : NOT_PROVIDED}</dd>`
-        + `<dt>Vendor P/N</dt><dd class="${b.provided ? 'mono' : 'hwp-missing'}">${b.provided ? esc(b.pn) : NOT_PROVIDED}</dd></dl>`
+        + `<dt>Vendor P/N</dt><dd class="${b.provided ? (b.inHouse && !b.number ? '' : 'mono') : 'hwp-missing'}">${b.provided ? esc(b.pn) : NOT_PROVIDED}</dd>`
+        + (b.withItem ? `<dt>Note</dt><dd>Provided with the ${esc(b.withItem.toLowerCase())}</dd>` : '') + '</dl>'
         + '</article>';
     }).join('');
   }

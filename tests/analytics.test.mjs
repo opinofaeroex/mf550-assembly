@@ -145,14 +145,15 @@ check(cyc.cycle === 10800 && sC.total_target_duration_sec === 10800 && sC.total_
   && sBoth.total_target_duration_sec === 10800 && sBoth.steps_target_total_sec === 60 * N && bad1.cycle === null && bad1.invalid.includes('cycle_target_sec') && bad2.cycle === null,
   `13 target cycle time 10 800 s: total target of every run (variance ${sD.total_variance_sec} s = +10 min), steps keep their own targets (none), Σ step targets never overrides it, invalid values reported`);
 
-// 14 v2.9 the shipped targets file: the 45-minute cycle plan — a planned time for EVERY step, adding up to exactly 45:00
+// 14 v2.9 the shipped targets file: the 45-minute cycle plan — a planned time for EVERY step; v4.0: adding up to 43:45, within 45:00
+//    (the merged step 15 carries the planned times of the two v3.2 steps, the removed tapping step's 1:15 is not reallocated)
 const shippedJson = JSON.parse(readFileSync(new URL('../public/assets/unit/step-targets.json', import.meta.url)));
 const shipped = readTargets(shippedJson, steps);
 const shippedVals = [...shipped.byName.values()];
 const basisAll = steps.every((x) => typeof (shippedJson.basis || {})[x.step_name] === 'string' && shippedJson.basis[x.step_name].length > 10);
-check(shipped.cycle === 2700 && shipped.set === N && shipped.stepsTotal === 2700 && !shipped.invalid.length && !shipped.unknown.length
+check(shipped.cycle === 2700 && shipped.set === N && shipped.stepsTotal === 2625 && shipped.stepsTotal <= shipped.cycle && !shipped.invalid.length && !shipped.unknown.length
   && shippedVals.every((v) => v >= 30 && v % 15 === 0) && basisAll,
-  `14 shipped step-targets.json: cycle_target_sec 2 700 s (45:00), ${shipped.set}/${N} steps planned (${clock(Math.min(...shippedVals))}–${clock(Math.max(...shippedVals))}, whole 15 s), Σ = ${clock(shipped.stepsTotal)} exactly, a documented basis for each step, nothing ignored`);
+  `14 shipped step-targets.json: cycle_target_sec 2 700 s (45:00), ${shipped.set}/${N} steps planned (${clock(Math.min(...shippedVals))}–${clock(Math.max(...shippedVals))}, whole 15 s), Σ = ${clock(shipped.stepsTotal)} ≤ 45:00 (v4.0: 1:15 slack, nothing reallocated), a documented basis for each step, nothing ignored`);
 
 // 15 minutes for display only (seconds stay the canonical unit)
 const mm = [fmtMin(180), fmtMin(90), fmtMin(45), fmtMin(3600), fmtMin(10800), fmtMinSigned(-60), fmtMinSigned(270), fmtMinSigned(0)].join(' | ');
@@ -163,7 +164,7 @@ check(mm === '3.0 min | 1.5 min | 0.8 min | 60.0 min | 180.0 min | −1.0 min | 
 {
   const cl = [clock(2700), clock(75), clock(45), clock(5), clock(3600), clock(3725), clock(-42, { signed: true }), clock(31, { signed: true }), clock(0, { signed: true }), clock(null)].join(' | ');
   const win = planWindows(steps, shipped);
-  const okWin = win && win.length === N && win[0].start_sec === 0 && win.at(-1).end_sec === 2700 && win.every((w, i) => !i || w.start_sec === win[i - 1].end_sec);
+  const okWin = win && win.length === N && win[0].start_sec === 0 && win.at(-1).end_sec === shipped.stepsTotal && win.every((w, i) => !i || w.start_sec === win[i - 1].end_sec);
   const noWin = planWindows(steps, noTargets);
   // a unit in progress: steps 1–10 completed at 110 % of their plan, step 11 open (60 s so far)
   const secs = steps.map((x, i) => (i < 10 ? Math.round(shipped.byName.get(x.step_name) * 1.1) : null));
@@ -176,12 +177,13 @@ check(mm === '3.0 min | 1.5 min | 0.8 min | 60.0 min | 180.0 min | −1.0 min | 
   const none = summarize(run('plan-none', { secs: full(60) }), steps, noTargets, { tz }).plan;
   const fresh = planOf(steps.map((x) => ({ step_number: x.step_number, target_duration_sec: shipped.byName.get(x.step_name), actual_duration_sec: null, recorded_sec: null, status: STATUS.PENDING })), { cycle: 2700, status: 'in_progress' });
   check(cl === '45:00 | 1:15 | 0:45 | 0:05 | 1:00:00 | 1:02:05 | −0:42 | +0:31 | ±0:00 | —' && okWin && noWin === null,
-    `17a m:ss display (${cl}); plan windows: ${N} consecutive steps from 0:00 to 45:00 (none without a complete plan)`);
-  check(pL.state === 'behind' && pL.cycle_sec === 2700 && pL.planned_matches_cycle && Math.abs(pL.elapsed_sec - (done10 + 60)) < 0.11 && Math.abs(pL.remaining_sec - (2700 - done10 - 60)) < 0.11
+    `17a m:ss display (${cl}); plan windows: ${N} consecutive steps from 0:00 to ${clock(shipped.stepsTotal)} (none without a complete plan)`);
+  check(pL.state === 'behind' && pL.cycle_sec === 2700 && !pL.planned_matches_cycle && pL.planned_total_sec === shipped.stepsTotal && Math.abs(pL.elapsed_sec - (done10 + 60)) < 0.11 && Math.abs(pL.remaining_sec - (2700 - done10 - 60)) < 0.11
     && Math.abs(pL.earned_plan_sec - plan10) < 0.11 && Math.abs(pL.schedule_variance_sec - (done10 - plan10)) < 0.11 && pL.current && pL.current.step_number === 11 && pL.current.recorded_sec === 60
-    && pL.steps_completed === 10 && Math.abs(pL.progress_pct - Math.round((plan10 / 2700) * 1000) / 10) < 0.051,
+    && pL.steps_completed === 10 && Math.abs(pL.progress_pct - Math.round((plan10 / shipped.stepsTotal) * 1000) / 10) < 0.051,
     `17b unit in progress (10 steps at 110 %, step 11 open 1:00): elapsed ${clock(pL.elapsed_sec)}, remaining ${clock(pL.remaining_sec)}, ${clock(pL.schedule_variance_sec)} behind, ${pL.progress_pct}% of the plan, state "${pL.state}"`);
-  check(fast.state === 'completed_on_target' && fast.remaining_sec === 270 && slow.state === 'completed_over_target' && slow.remaining_sec === -600 && slow.schedule_variance_sec === 600
+  check(fast.state === 'completed_on_target' && Math.abs(fast.remaining_sec - (2700 - shipped.stepsTotal * 0.9)) < 0.11 && slow.state === 'completed_over_target'
+    && Math.abs(slow.remaining_sec - (2700 - shipped.stepsTotal - 600)) < 0.11 && slow.schedule_variance_sec === 600
     && fresh.state === 'not_started' && fresh.elapsed_sec === 0 && fresh.remaining_sec === 2700 && none.state === 'no_plan' && none.remaining_sec === null,
     `17c completed within the plan (${clock(fast.remaining_sec)} left) / over it (${clock(slow.remaining_sec, { signed: true })}); a unit not started; no plan without planned times`);
 }

@@ -28,7 +28,7 @@ The same object seen in several photographs is modelled once.
 | # | Station | Contents (modelled, v3.2) |
 |---|---|---|
 | 1 | Power tools and charging | 13 drill / drivers standing on their batteries (supplied drill model, light copy, no socket, photographed yellow-green), drill with tap (location to confirm), 2 chargers on the board, duplex outlet, 12-outlet power bar, hand vacuum, tub with tools, extension cord on the left upright, heat gun |
-| 2 | Hardware bins and clip-nut preparation | Two louvered panels with 54 hanging bins + 5 yellow and 4 large blue bins on the bench (63, transcribed bin by bin from WorkArea3; contents not identifiable), REV D T-Bolts / Door Handles labels, cable ties (representative), **clip-nut preparation tray** (14 clip nuts, real CAD geometry, by location — all for step 2: 8 base flange, 4 impeller bracket supports, 2 upper door flange — a preparation layout, not in the photographs) |
+| 2 | Hardware bins and clip-nut preparation | Two louvered panels with 54 hanging bins + 5 yellow and 4 large blue bins on the bench (63, transcribed bin by bin from WorkArea3; contents not identifiable), REV D T-Bolts / Door Handles labels, cable ties (representative), **clip-nut preparation tray** (14 clip nuts, real CAD geometry, counted out together in one compartment for step 2 (v4.0: one item, one position) — a preparation layout, not in the photographs) |
 | 3 | Hand tools (board) | Two torque wrenches with extensions, 3/8 in ratchet, 9-piece ratcheting combination wrench set, two adjustable wrenches, screwdrivers / T-handle key / awl, diagonal and side cutters, lineman's and long-nose pliers, automatic wire stripper, crimper, hand riveter, markers basket, snips / shears / scissors, bottle brush, paint brush, cut-off wheel, squeegee, putty knife, tape measure |
 | 4 | Labels, decals and documents | Three label rolls on a rod with their strips, AEROEX / MIST-FIT decal sheets, black data tags, the documents (private-label list, staples list, unit drawing, motor-to-unit list, logistics sheet, box-sticker sheet, drawings), calendar, tape dispenser |
 | 5 | Sealing and finishing | Cartridge gun by the end of the air hose, blue cylindrical tool (unidentified), isopropyl alcohol, second bottle, paper towels, gloves, flattened boxes, white parts boxes and a small yellow bin, face shield and two respirators, wall file holder with manuals |
@@ -37,22 +37,22 @@ The same object seen in several photographs is modelled once.
 Fixtures (not in the tour): the pallet-rack bay, bench top, backboard and end boards, the painted marks, the coiled air hose and
 the cords, the LED strip, the anti-fatigue mat.
 
-## 3. Tools and the steps that use them (computed, 39 steps)
+## 3. Tools and the steps that use them (computed, 37 steps — v4.0)
 
 | Tool | Station | Steps | Model in the view |
 |---|---|---|---|
-| Cordless drill + socket | 1 | 13, 18, 19, 21, 25, 30, 33 | light copy of `drill.glb` (×13, no socket, photographed colours) |
-| Drill with tap | 1 | 28, 32 | light copy of `tapdrill.glb` |
+| Cordless drill + socket | 1 | 13, 17, 18, 20, 24, 28, 31 | light copy of `drill.glb` (×13, no socket, photographed colours) |
+| Drill with tap | 1 | 30 (the clamp bolt brackets come tapped since v4.0) | light copy of `tapdrill.glb` |
 | Torque wrench + 10 mm socket | 3 | 7 | light copy of `torquewrench.glb` + second torque wrench and extensions (simple shapes) |
 | 3/8 in ratchet + deep socket | 3 | 4 | light copy of `ratchet.glb` |
-| Adjustable wrench | 3 | 30, 33 | light copy of `wrench.glb` (×2) |
-| Phillips screwdriver | 3 | 16, 17 | light copy of `screwdriver.glb` + simple shapes |
-| Side cutter | 3 | 10, 31 | simple shapes (the tutorial's cutter is generic) |
+| Adjustable wrench | 3 | 28, 31 | light copy of `wrench.glb` (×2) |
+| Phillips screwdriver | 3 | 15, 16 | light copy of `screwdriver.glb` + simple shapes |
+| Side cutter | 3 | 10, 29 | simple shapes (the tutorial's cutter is generic) |
 | Wire cutter / stripper | 3 | 15 | simple shapes: the automatic stripper of the photographs (the tutorial's model is GENERIC) |
 | Ratchet crimping pliers | 3 | — (not used since v3.0) | light copy of `crimper.glb` |
-| Rivet gun | 3 | 27 | simple shapes: the hand riveter of the photographs (the tutorial animates the supplied cordless model — to confirm) |
+| Rivet gun | 3 | 26 | simple shapes: the hand riveter of the photographs (the tutorial animates the supplied cordless model — to confirm) |
 | Marker | 3 | 8 | light copy of `marker.glb` (×2) + pens |
-| Caulking gun | 5 | 3, 24 | light copy of `caulking.glb` |
+| Caulking gun | 5 | 3, 23 | light copy of `caulking.glb` |
 
 ## 4. Reused and new models
 

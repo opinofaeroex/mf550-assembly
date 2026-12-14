@@ -82,7 +82,7 @@ def main():
     # ---------------------------------------------------------------- stations, tools, hardware
     STATIONS = [   # v3.2: camera targets on the measured positions
         ("power", "Power tools and charging", "Cordless drill / drivers lined up on the bench, chargers and power bar on the board.", (-1.48, 1.18, -0.05), (-1.10, 1.58, 1.40)),
-        ("hardware", "Hardware bins and clip-nut preparation", "Fasteners in the bin wall; the clip nuts of the unit counted out and separated by location on the bench in front.", (-1.02, 1.15, -0.05), (-0.80, 1.52, 1.40)),
+        ("hardware", "Hardware bins and clip-nut preparation", "Fasteners in the bin wall; the clip nuts of the unit counted out together on one tray on the bench in front.", (-1.02, 1.15, -0.05), (-0.80, 1.52, 1.40)),
         ("handtools", "Hand tools (pegboard)", "Torque wrench, ratchet, wrenches, screwdrivers, pliers, strippers, crimper and rivet gun on the pegboard.", (0.12, 1.33, -0.32), (0.22, 1.52, 1.20)),
         ("labels", "Labels, decals and documents", "Label rolls, the front decal sheets, the data tags and the work documents.", (0.80, 1.42, -0.30), (0.85, 1.58, 1.20)),
         ("sealing", "Sealing and finishing (right end)", "Caulking gun, cleaning alcohol, boxed hardware and protective equipment.", (1.50, 1.25, -0.15), (1.00, 1.62, 1.25)),
@@ -157,6 +157,11 @@ def _steps_words(steps):
     return "steps " + ", ".join(str(x) for x in steps[:-1]) + f" and {steps[-1]}"
 
 
+def _num_word(n):
+    words = "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen".split()
+    return words[n] if 0 <= n < len(words) else str(n)
+
+
 def work_area_narration(stations, tools, prep, objects):
     """v3.1: spoken introduction of each work-area section (WorkArea.js plays one per section, tools/narration records them).
     Every sentence comes from the work-area data, the step data or docs/work-area.md — what the photographs do not show is said
@@ -165,8 +170,9 @@ def work_area_narration(stations, tools, prep, objects):
     def tool_line(tid, what):
         t = T[tid]; return f"{what} {_steps_words(t['steps'])}." if t["steps"] else ""
     groups = prep["groups"]
-    loc = ", ".join(f"{g['qty']} for the {g['location'].lower()}" for g in groups[:-1]) + f", and {groups[-1]['qty']} for the {groups[-1]['location'].lower()}"
     step_of_prep = ", ".join(sorted({str(g["step"]) for g in groups}))
+    # v4.0: the clip nuts are one item in one position (all installed together in step 2)
+    together = f"the {_num_word(prep['total'])} clip nuts of one unit, counted out together on one tray"
     st = {}
     st["power"] = " ".join(x for x in [
         "Station one: power tools and charging.",
@@ -178,7 +184,7 @@ def work_area_narration(stations, tools, prep, objects):
     st["hardware"] = " ".join(x for x in [
         "Station two: hardware bins and clip nut preparation.",
         "The fasteners of the unit are kept in the bin wall. Which bin holds which fastener is not readable in the photographs, so check the bin labels.",
-        f"In front of the bins, the {prep['total']} clip nuts of one unit are counted out by location: {loc}.",
+        f"In front of the bins lie {together}.",
         f"All of them are installed together in step {step_of_prep}, before the rest of the assembly.",
     ] if x)
     st["handtools"] = " ".join(x for x in [
@@ -215,7 +221,7 @@ def work_area_narration(stations, tools, prep, objects):
         overview=("This is the Mist-Fit five fifty assembly bench. From left to right: the power tools, the hardware bins, the hand tools on the "
                   "pegboard, the labels and documents, and the sealing and finishing end. Packaging is kept above and motor stock below. "
                   "Play the tour, or select a station."),
-        prep=(f"Before you start, count out the {prep['total']} clip nuts of one unit and separate them by location: {loc}. "
+        prep=(f"Before you start, count out the {_num_word(prep['total'])} clip nuts of one unit and keep them together on the tray. "
               f"This only prepares them. All of them are installed together in step {step_of_prep}."),
         review=(f"Every tool is at its place, the hardware is within reach, and the clip nuts are counted out for step {step_of_prep}. "
                 "Start the unit installation when you are ready."),

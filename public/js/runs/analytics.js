@@ -104,7 +104,7 @@ export function localTime(iso, tz) {
 /** A run record is usable when it has the fields the calculations rely on. */
 export function validRun(run) {
   return !!(run && typeof run.id === 'string' && run.id && run.workflow && Array.isArray(run.steps) && run.started_at
-    && ['in_progress', 'completed', 'abandoned'].includes(run.status));
+    && ['in_progress', 'completed', 'abandoned', 'incomplete'].includes(run.status));   // v4.0: 'incomplete' = a production session finished early
 }
 
 /**
@@ -146,6 +146,7 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
   return {
     id: run.id, workflow: run.workflow, workflow_version: run.workflow_version || null,
     unit_serial_number: run.unit_serial_number || null, status: run.status,
+    mode: run.mode || 'training', production: run.production || null, finished_at: run.finished_at || null,   // v4.0
     started_at: run.started_at, completed_at: run.status === 'completed' ? run.completed_at || null : null,
     assembly_date: localDate(run.status === 'completed' && run.completed_at ? run.completed_at : run.started_at, tz),
     completed_time: run.status === 'completed' ? localTime(run.completed_at, tz) : null,
@@ -194,6 +195,7 @@ export function planOf(rows, { cycle = null, status = 'in_progress' } = {}) {
   const schedule = done.length && known ? r1(sum(done.map((r) => r.actual_duration_sec)) - earned) : done.length ? null : 0;
   const remaining = r1(ref - elapsed);
   const state = status === 'completed' ? (elapsed <= ref ? 'completed_on_target' : 'completed_over_target')
+    : status === 'incomplete' ? 'incomplete'                  // v4.0: a production session finished before its last step
     : elapsed <= 0 ? 'not_started'
       : remaining < 0 ? 'over_target'
         : schedule !== null && schedule > 0 ? 'behind' : 'on_schedule';
@@ -245,20 +247,20 @@ export function analytics(runs, steps, targets, { tz = 'UTC', recent = 200 } = {
   const completed = uniq.filter((r) => r.status === 'completed' && r.completed_at).sort((a, b) => a.completed_at.localeCompare(b.completed_at));
   const sums = completed.map((r) => summarize(r, steps, targets, { tz }));
   const listed = uniq.filter((r) => r.status !== 'abandoned')
-    .sort((a, b) => (b.status === 'in_progress') - (a.status === 'in_progress') || (b.completed_at || b.started_at).localeCompare(a.completed_at || a.started_at))
+    .sort((a, b) => (b.status === 'in_progress') - (a.status === 'in_progress') || (b.completed_at || b.finished_at || b.started_at).localeCompare(a.completed_at || a.finished_at || a.started_at))
     .slice(0, recent);
   return {
     workflow: WORKFLOW, time_zone: tz, cycle_target_sec: targets.cycle ?? null,
     steps: steps.map((s) => ({ step_number: s.step_number, step_name: s.step_name, phase: s.phase, phase_title: s.phase_title,
       target_duration_sec: targets.byName.get(s.step_name) ?? null })),
     runs: sums.map((s) => ({
-      id: s.id, unit_serial_number: s.unit_serial_number, status: s.status, started_at: s.started_at, completed_at: s.completed_at,
+      id: s.id, unit_serial_number: s.unit_serial_number, status: s.status, mode: s.mode, started_at: s.started_at, completed_at: s.completed_at,
       assembly_date: s.assembly_date, completed_time: s.completed_time, total_duration_sec: s.total_duration_sec,
       steps_completed: s.steps_completed, steps_total: s.steps_total,
       steps: s.steps.map((x) => ({ step_number: x.step_number, actual_duration_sec: x.actual_duration_sec })),
     })),
-    recent_runs: listed.map((r) => ({ id: r.id, unit_serial_number: r.unit_serial_number || null, status: r.status,
-      started_at: r.started_at, completed_at: r.status === 'completed' ? r.completed_at || null : null })),
+    recent_runs: listed.map((r) => ({ id: r.id, unit_serial_number: r.unit_serial_number || null, status: r.status, mode: r.mode || 'training',
+      started_at: r.started_at, completed_at: r.status === 'completed' ? r.completed_at || null : null, finished_at: r.finished_at || null })),
   };
 }
 

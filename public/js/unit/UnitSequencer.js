@@ -54,6 +54,10 @@ export class UnitSequencer extends EventTarget {
   get canPrev() { return this.pos > this.first; }
   get canNext() { return this.pos < this.last; }
   get duration() { return this.isStep ? this.model.steps[this.pos].duration : 0; }
+  /** v4.0: playback rate of the current step (step clock per real second at speed 1). */
+  get rate() { return this.isStep ? this.model.steps[this.pos].rate || 1 : 1; }
+  /** v4.0: real seconds one pass of the current step takes at speed 1. */
+  get realDuration() { return this.duration / this.rate; }
 
   goTo(pos, { animate = true } = {}) {
     pos = Math.max(this.first, Math.min(this.last, Math.round(pos)));
@@ -78,7 +82,7 @@ export class UnitSequencer extends EventTarget {
   update(dt) {
     if (!this.isStep || this.paused) return;
     const dur = this.duration;
-    this.t += dt * this.speed;
+    this.t += dt * this.speed * this.rate;      // v4.0: a step may play faster than real time (assembly.json steps[].rate, step 15: 2x)
     if (this.t >= dur && this.animating) {
       this.#setAnimating(false);
       this.#emit('idle');                         // never advances: navigation is manual

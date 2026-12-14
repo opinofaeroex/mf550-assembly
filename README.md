@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 3.0** (hardware panel with supplier and vendor part numbers, clip-nut preparation, WORK AREA view of the assembly bench, steps 15 / 16 / 20 / 21 / 25 corrected — see [§ 0.v30](#0v30-whats-new-in-version-30); v2.9: 45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 4.0** (Unit Installation Training and **Unit Installation Production** with a 45:00 timer and planned-time playback, caulking inspection, step 15 locks each terminal at once, female ILME connector, AEROEX in-house hardware, 37 steps — see [§ 0.v40](#0v40-whats-new-in-version-40); v3.2: [§ 0.v32](#0v32-whats-new-in-version-32); v3.1: [§ 0.v31](#0v31-whats-new-in-version-31); v3.0: hardware panel with supplier and vendor part numbers, clip-nut preparation, WORK AREA view of the assembly bench, steps 15 / 16 / 20 / 21 / 25 corrected — see [§ 0.v30](#0v30-whats-new-in-version-30); v2.9: 45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -26,6 +26,47 @@ mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v40 What's new in version 4.0
+
+**Two sections — Unit Installation Training and Unit Installation Production — and a refined, 37-step sequence.**
+
+* **Unit Installation Production** (header switch, or `?mode=production`): a bar under the header with **Start**, the
+  timer (elapsed, remaining of the **45:00** target, *over target* once exceeded — it keeps counting), the current step
+  and its planned time, and **Finish**. Start opens a new production run and plays step 1; every step plays its existing
+  animation for exactly its **planned time from the dashboard's cycle plan** (`assets/unit/step-targets.json` — the only
+  source): the animation is repeated a whole number of times at the speed that fills the planned time (step 1: one pass at
+  0.84×, step 15: 14 passes at 1.01×), then the session moves on by itself (no NEXT). Pause stops the step clock, not the
+  session timer. A step without a planned time is reported and never timed automatically (NEXT moves on). Finish saves
+  the run through the same RunRecorder, store and dashboard as every unit (`mode: 'production'` and the session: start,
+  finish, wall-clock time, target, exceeded): **completed** when the last step is reached with every step before it done,
+  otherwise **incomplete** (*finished early* — never shown as completed). A reload resumes the session (its own mode only),
+  the timer continuing from Start. Code: `public/js/production/ProductionSession.js`.
+* **Unit Installation Training** is the former *Unit installation* (unchanged; it still times its own runs). **Parts
+  Assembly is no longer offered** (no switch, never from a saved choice); its code stays only for the regression tests of
+  the shared viewer features. The header no longer shows the steps / phases indicators.
+* **Step 1 — caulking inspection.** After the outside orbit the camera goes inside the main body: the caulked joints read
+  on *Caulking_Reference1 / 2* (filter base to both side walls and to the front panel round the front bracket foot; the
+  gauge box enclosure on the front panel) are lit as orange tubes on the CAD edges at five inspection points (overview,
+  left + gauge box, front + bracket, right, criteria); the joined walls stay solid, the rest is x-rayed. Criteria exactly
+  as supplied: smooth and properly applied, dry, free of imperfections such as scalps or irregularities, continuous.
+* **Step 15** inserts each terminal's conductors and locks that terminal **at once** (button pressed down; GND: PE screw
+  tightened) — the former step 16 is merged; the step plays at **2×** (`steps[].rate`, also in AR Quick Look and the
+  narration cues).
+* **Step 16** (former 17): after the insert screws the **female ILME connector** (supply side) is brought up from below and
+  pushed on, its two levers closed; then the WARNING label on the female half and the 230/3/60 electrical configuration
+  label across both halves (*FemaleConnector_MistFit550_UnitAssembly*). The connector is a representative model built
+  from the supplied TMAV hood geometry (flagged); it stays on the hood in every later step.
+* **Step 19** (former 20): the plate assembly waits on the worktable in view while the unit turns, then is carried slowly
+  (9 s) to the front opening and into the turned-over unit. **Step 20** (former 21) uses the **step-13 tool** (cordless
+  drill, 3/8 in socket, 6 in extension) with its movement.
+* **Hardware:** the 8 components developed and manufactured by AEROEX show **"Developed by AEROEX Manufacturing"**; the
+  motor information sticker carries the motorized impeller's supplier and vendor P/N (provided with the motor); the
+  14 clip nuts are one item (×14) in step 2 and one position on the work-area tray; the female connector is listed
+  (supplier "Not provided").
+* **Tapping removed:** the filter clamp bolt brackets come tapped — the tapping step is deleted (37 steps). The plan keeps
+  every other planned time: step 15 = 3:30 + 3:00 = 6:30, total **43:45** within the 45:00 target.
+* Tests: section [20] (`ONLY=v40`).
 
 ## 0.v32 What's new in version 3.2
 
@@ -1214,7 +1255,7 @@ has no speech voices, so the Web Speech API (fallback voice) is replaced by a de
 logs every speak / start / end / cancel (the app code is unchanged). Headless Chromium renders in software, which
 the app would detect as *Low performance*; sections 1–12 therefore pin the *High quality* profile (full model,
 v1.4 visuals) and section 13 tests the profiles. Section 14 tests the unit tutorial (v2.0, extended in v2.1, v2.2,
-v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8, v2.9), section 16 the unit installation in AR (v2.9: WebXR emulation and a simulated iPhone with Quick Look), section 17 the v3.0 hardware identification, purchasing data, clip-nut preparation, unit turn-over and work area (`ONLY=v30`), and `tests/analytics.test.mjs` runs 22 calculation checks first. **276 checks in v3.0** (22 + 254; v3.0 adds the 13 checks of section 17 — hardware tray and purchasing rows for every hardware step, *Not provided* for missing data, the clip-nut preparation entry, the step 15 / 16 texts without crimping, the unit turned over in steps 20–21 and upright again, the silicone-only gasket, the WORK AREA guided tour and its controls, the step filter — and updates the unit checks for the new step titles). 263 checks in v2.9 (22 + 241; v2.9 adds: the 45:00 plan file and m:ss display, plan / elapsed / remaining / schedule calculations, ✋ palm-up classifier, 0.6 s trigger and pause / resume end to end with exact frame, Space / Resume and the swap option, unit pause with the run clock running, terminology / thread texts, the planned time and smaller type on the step card, collapse, the plan panel, Delete unit — confirmation, cancel / Escape, double click, in-progress run stopped, failure, API mode — and the 11 AR checks). 234 checks in v2.8 (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
+v2.3, v2.4, v2.5 and v2.6); section 15 tests the run timing and dashboard (v2.7, v2.8, v2.9), section 16 the unit installation in AR (v2.9: WebXR emulation and a simulated iPhone with Quick Look), section 17 the v3.0 hardware identification, purchasing data, clip-nut preparation, unit turn-over and work area (`ONLY=v30`), section 18 the v3.1 changes (`ONLY=v31`), section 19 the v3.2 work area (`ONLY=v32`), section 20 the v4.0 changes (`ONLY=v40`), and `tests/analytics.test.mjs` runs 22 calculation checks first. **317 checks in v4.0** (22 + 295; v4.0 adds the 21 checks of section 20 — caulking inspection points, joints and criteria, step 15 lock order and 2× playback, the female connector and the label order of step 16, the plate carried from the worktable, the step-13 drill in step 20, in-house / provided-with hardware data, the clip nuts as one item, the tapping step removed and the 43:45 plan, the header and section switch, and Unit Installation Production end to end: Start, automatic advance at the planned times, planned-time playback, pause, over target, Finish (completed / incomplete), reload resume, the dashboard, a step without a planned time — and updates sections 14–19 for the 37 steps). **276 checks in v3.0** (22 + 254; v3.0 adds the 13 checks of section 17 — hardware tray and purchasing rows for every hardware step, *Not provided* for missing data, the clip-nut preparation entry, the step 15 / 16 texts without crimping, the unit turned over in steps 20–21 and upright again, the silicone-only gasket, the WORK AREA guided tour and its controls, the step filter — and updates the unit checks for the new step titles). 263 checks in v2.9 (22 + 241; v2.9 adds: the 45:00 plan file and m:ss display, plan / elapsed / remaining / schedule calculations, ✋ palm-up classifier, 0.6 s trigger and pause / resume end to end with exact frame, Space / Resume and the swap option, unit pause with the run clock running, terminology / thread texts, the planned time and smaller type on the step card, collapse, the plan panel, Delete unit — confirmation, cancel / Escape, double click, in-progress run stopped, failure, API mode — and the 11 AR checks). 234 checks in v2.8 (19 + 215; v2.8 adds: cycle target, the brief's bottleneck example, minutes, recorder completion rules, left hand, both hands, opposite gestures, ☝ replay, gestures on the camera overlay with one camera, the Step 40 finish flow, minutes in the dashboard, the new charts, the footer). 221 checks in v2.7 (14 + 207). 187 checks in v2.6 (v2.6 adds: the inspection orbit and its highlights, voice cues of
 steps 1 and 17, the impeller guard screws and drill, the anchored step label, the step-16 reference view, the calls to
 action). 180 checks in v2.5 (v2.5 adds: marker, GND insulation, insulated ferrules, terminal numbers
 one at a time, step 17 views, bellmouth machine screws, rivet-gun roll, coil and cable ties, level sticker and gauge
@@ -1346,6 +1387,13 @@ classifier returns *thumbs up* for it. A live webcam test needs a person in fron
 
 ## Changelog
 
+* **4.0** — Unit Installation Training and Production (see § 0.v40): production bar (Start, 45:00 timer, planned-time
+  playback and automatic advance, Finish saved as completed / incomplete through the RunRecorder, resume after reload,
+  dashboard mode and status); Parts Assembly no longer offered, header without steps / phases; step 1 caulking
+  inspection; step 15 locks each terminal at once and plays at 2× (former step 16 merged); step 16 female ILME connector
+  and its labels; step 19 plate from the worktable in view; step 20 step-13 tool; AEROEX in-house supplier, motor sticker
+  provided with the motor, clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20].
+* **3.2** — Work area measured on the six bench photographs (see § 0.v32). Tests: section [19].
 * **3.1** — Work-area camera and narration, clip nuts in one step, hardware panel on the left (see § 0.v31): all 14 clip
   nuts installed in step 2 (39 steps), WorkAreaPerspective camera with a glide entry and per-section natural-voice
   narration with controls, hardware panel below the step card, step 16 reference view and push arrows, steps 19–20 solid

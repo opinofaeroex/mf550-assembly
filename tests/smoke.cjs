@@ -136,7 +136,8 @@ async function launch() {
 const pinProfile = (id) => `try { localStorage.setItem('mf550.perf.profile', '${id}'); } catch (e) {}`;
 
 /** v2.0: sections [1]–[13] test the original parts tutorial; section [14] the unit tutorial. */
-const pinTutorial = (id) => `try { localStorage.setItem('mf550.tutorial', '${id}'); localStorage.removeItem('mf550.panel.collapsed'); } catch (e) {}`;
+// v4.0: the Parts Assembly process is no longer offered to operators — the regression tests open it through the developer flag
+const pinTutorial = (id) => `try { localStorage.setItem('mf550.tutorial', '${id}'); localStorage.removeItem('mf550.panel.collapsed'); ${id === 'parts' ? "localStorage.setItem('mf550.dev', '1');" : "localStorage.removeItem('mf550.dev');"} } catch (e) {}`;
 
 async function openApp(browser, init, viewport = { width: 1280, height: 800 }, { setup, audio, profile = 'high', query = '', tutorial = 'parts' } = {}) {
   const page = await browser.newPage({ viewport });
@@ -1019,7 +1020,7 @@ async function testUnitAR(browser) {
   if (!ip) { console.log('  – skipped: run `npm install` to get iwer and @iwer/sem (devDependencies)'); return; }
   const { page, errors } = ip;
   await page.waitForFunction(() => document.getElementById('loader').style.display === 'none', null, { timeout: 120000 });
-  await page.evaluate(() => app.seq.goTo(17));
+  await page.evaluate(() => app.seq.goTo(16));   // v4.0: the impeller guard is step 17
   await page.evaluate(() => window.xrDevice.quaternion.set(-0.5, 0, 0, 0.866));
   const caps = await page.evaluate(() => ({ mode: app.arCaps.mode, state: app.arCaps.state }));
   await page.click('#btn-ar');
@@ -1027,14 +1028,14 @@ async function testUnitAR(browser) {
   await page.evaluate(async () => { const c = window.xrDevice.controllers.right; c.updateButtonValue('trigger', 1); await new Promise((r) => setTimeout(r, 300)); c.updateButtonValue('trigger', 0); });
   await waitFor(page, () => !app.xr.placing, null, 10000);
   const a0 = await page.evaluate(() => {
-    const $ = (id) => document.getElementById(id), s = app.model.steps[17];
+    const $ = (id) => document.getElementById(id), s = app.model.steps[16];
     return { presenting: app.viewer.renderer.xr.isPresenting, placed: !app.xr.placing && app.viewer.stage.visible, scale: app.viewer.stage.scale.x, cam: app.cameraCtl.mode,
       badge: $('ar-step-badge').textContent, title: $('ar-step-title').textContent, text: $('ar-step-text').textContent === s.text, body: !$('ar-step-body').hidden,
       specs: $('ar-step-specs').textContent, plan: $('ar-step-plan').textContent, controls: !$('ar-controls').hidden, replay: !$('ar-replay').disabled };
   });
-  check(caps.mode === 'webxr' && caps.state === 'supported' && a0.presenting && a0.placed && a0.scale === 1 && a0.cam === 'ar' && a0.badge === 'Step 18 / 39' && a0.title === 'Install the impeller guard'
+  check(caps.mode === 'webxr' && caps.state === 'supported' && a0.presenting && a0.placed && a0.scale === 1 && a0.cam === 'ar' && a0.badge === 'Step 17 / 37' && a0.title === 'Install the impeller guard'
     && a0.text && a0.body && /Impeller Guard Sheet Metal Screw/.test(a0.specs) && /Tools: Cordless drill/.test(a0.specs) && a0.plan === 'Planned time 1:15 of the 45:00 cycle' && a0.controls && a0.replay,
-    `WebXR (unit tutorial): step 18 placed on the detected floor at 1:1, the device camera takes over; the AR panel shows "${a0.badge}", the title, the instruction, components / tools and "${a0.plan}"`);
+    `WebXR (unit tutorial): step 17 placed on the detected floor at 1:1, the device camera takes over; the AR panel shows "${a0.badge}", the title, the instruction, components / tools and "${a0.plan}"`);
   const all = await page.evaluate(() => {
     const bad = [];
     for (let k = 0; k < app.model.stepCount; k++) {
@@ -1044,7 +1045,7 @@ async function testUnitAR(browser) {
     }
     return { n: app.model.stepCount, bad };
   });
-  check(all.n === 39 && all.bad.length === 0, `every step is reachable inside AR: ${all.n} of ${all.n} steps show their own number, instruction and scene without leaving the session ${all.bad.join(',')}`);
+  check(all.n === 37 && all.bad.length === 0, `every step is reachable inside AR: ${all.n} of ${all.n} steps show their own number, instruction and scene without leaving the session ${all.bad.join(',')}`);
   const a1 = await page.evaluate(async () => {
     const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
     app.seq.goTo(17); await wait(300);
@@ -1102,7 +1103,7 @@ async function testUnitAR(browser) {
   const q = await ios.newPage(); const qerr = []; q.on('pageerror', (e) => qerr.push(e.message));
   await q.goto(`${BASE}/`);
   await q.waitForFunction(() => window.app && app.arCaps && document.getElementById('loader').style.display === 'none', null, { timeout: 120000 });
-  await q.evaluate(() => app.seq.goTo(17));
+  await q.evaluate(() => app.seq.goTo(16));   // v4.0: the impeller guard is step 17
   await q.click('#btn-ar');
   await q.waitForSelector('#ql-step');
   const d0 = await q.evaluate(() => ({ mode: app.arCaps.mode, text: document.getElementById('ar-dialog-body').innerText, btn: document.getElementById('ql-step').textContent }));
@@ -1116,10 +1117,10 @@ async function testUnitAR(browser) {
     return { status: document.getElementById('ql-status').textContent, btn: b.textContent, mb: buf.length / 1e6, zip: buf[0] === 0x50 && buf[1] === 0x4b,
       info: app.quickLook.info, anim: /endTimeCode = [1-9]/.test(head) && /timeCodesPerSecond = 30/.test(head), plane: /planeAnchoring:alignment = "horizontal"/.test(txt) };
   });
-  check(d0.mode === 'quicklook' && /Prepare step 18/.test(d0.btn) && /real size on your floor/.test(d0.text) && /NEXT STEP/.test(d0.text),
+  check(d0.mode === 'quicklook' && /Prepare step 17/.test(d0.btn) && /real size on your floor/.test(d0.text) && /NEXT STEP/.test(d0.text),
     'iPhone / iPad (Safari, no WebXR): the AR window offers AR Quick Look for the current step and says how to go on (back in Safari, NEXT STEP)');
-  check(d1.zip && d1.anim && d1.plane && /Open step 18 in AR/.test(d1.btn) && d1.info.samples > 100 && d1.info.animated >= 5 && d1.info.parts >= 5 && d1.info.partsAtCad === d1.info.parts,
-    `USDZ of step 18 generated on the device (${d1.mb.toFixed(1)} MB, floor-anchored): ${d1.info.animated} moving objects sampled ${d1.info.samples}× over ${d1.info.duration} s from the same tracks; all ${d1.info.parts} moving parts end at their CAD pose${process.env.AR_DEBUG ? JSON.stringify({ ...d1, info: d1.info }) : ''}`);
+  check(d1.zip && d1.anim && d1.plane && /Open step 17 in AR/.test(d1.btn) && d1.info.samples > 100 && d1.info.animated >= 5 && d1.info.parts >= 5 && d1.info.partsAtCad === d1.info.parts,
+    `USDZ of step 17 generated on the device (${d1.mb.toFixed(1)} MB, floor-anchored): ${d1.info.animated} moving objects sampled ${d1.info.samples}× over ${d1.info.duration} s from the same tracks; all ${d1.info.parts} moving parts end at their CAD pose${process.env.AR_DEBUG ? JSON.stringify({ ...d1, info: d1.info }) : ''}`);
   check(qerr.length === 0, `no page errors on the simulated iPhone ${qerr.length ? JSON.stringify(qerr.slice(0, 3)) : ''}`);
   await ios.close();
 }
@@ -1788,7 +1789,7 @@ async function testUnit(browser) {
     return { nParts: parts.length, loose, N: m.stepCount, tab: app.bom.tab, once, exactlyOnce, worstT, worstQ, worstA, handoff, mod, qtyOk, cad, inst, specOk, clear, checks: checks.length, unclearFlagged,
       toolSteps, socketSizes, line: document.querySelector('#tutorial-switch [aria-checked="true"]').textContent };
   });
-  check(d.N >= 23 && d.tab === 'steps' && d.line === 'Unit installation' && errors.length === 0,
+  check(d.N >= 23 && d.tab === 'steps' && d.line === 'Unit Installation Training' && errors.length === 0,
     `unit tutorial loads: ${d.N} steps, side panel opens on Steps, tutorial switch "${d.line}"`);
   check(d.once && d.exactlyOnce && d.nParts === 231 && d.loose.join() === 'Filter Clamp,Filter Clamp Knob,Filter Clamp Knob (1)',
     `every one of the ${d.nParts - d.loose.length} fitted CAD components (of ${d.nParts}, v2.6: + 4 impeller guard screws) is installed in exactly one step; v2.5: ${d.loose.length} packed separately (${d.loose.join(', ')}) — components view only`);
@@ -1881,7 +1882,7 @@ async function testUnit(browser) {
     // drill: no socket / adapter / chuck rotation channels, body fixed while the arrow shows; one arrow per drilled fastener
     let rotCh = 0, bodyTurn = 0, arrows = 0;
     for (const s of m.steps) for (const tr of s.tracks.tools.filter((t) => t.tool === 'drill')) {
-      if (s.title !== 'Fasten the bellmouth plate and turn the unit upright') rotCh += ['socket', 'adapter', 'chuck'].filter((c) => tr.sub && tr.sub[c]).length;   // v3.1: step 21 shows the chuck turning
+      rotCh += ['socket', 'adapter', 'chuck'].filter((c) => tr.sub && tr.sub[c]).length;   // v4.0: step 20 uses the step-13 tool again — no turning sub-parts anywhere
       for (const f of s.tracks.fx.filter((x) => x.type === 'spinArrow')) {
         const ks = tr.keys.filter((k) => k[0] >= f.t[0] - 1e-6 && k[0] <= f.t[1] + 1e-6);
         for (let i = 1; i < ks.length; i++) bodyTurn = Math.max(bodyTurn, 1 - Math.abs(ks[i][4] * ks[0][4] + ks[i][5] * ks[0][5] + ks[i][6] * ks[0][6] + ks[i][7] * ks[0][7]));
@@ -1922,10 +1923,10 @@ async function testUnit(browser) {
   const p3want = ['Set the motorized impeller on the worktable', 'Install the motorized impeller in the motor mounting bracket', 'Tighten the motor mounting bolts',
     'Mark the motor mounting bolts', 'Apply the rotation arrow sticker', 'Tie the motor cable to the bracket tab', 'Install the motor assembly in the unit',
     'Route the motor cable through the L-connector', 'Fasten the motor mounting bracket', 'Fit the connector hood and cut back the outer jacket',
-    'Prepare the motor leads and insert them into the insert', 'Lock the connector insert terminals', 'Fit the connector hood over the insert'];
+    'Prepare the motor leads, insert and lock each terminal', 'Fit the connector hood and mate the female connector'];          // v4.0: insert + lock in one step
   check(JSON.stringify(v21.p3) === JSON.stringify(p3want), `Phase 3 order: ${v21.p3.join(' → ')}`);
   check(v21.rotCh === 0 && v21.bodyTurn < 1e-5 && v21.arrows >= 20 && !v21.arrowVis[0] && v21.arrowVis[1] && !v21.arrowVis[2] && v21.arrowColour === 'ff7a1a',
-    `drill body never rotates (chuck and socket turn only in step 21, v3.1); ${v21.arrows} orange (#${v21.arrowColour}) rotation arrows, each shown only while its fastener is tightened`);
+    `drill body never rotates and no chuck / socket turns (v4.0: step 20 as step 13); ${v21.arrows} orange (#${v21.arrowColour}) rotation arrows, each shown only while its fastener is tightened`);
   check(v21.toolPathsClear >= v21.toolPaths.length - 1 && v21.unclearTools.every((w) => /tapdrill/.test(w)) && v21.tapFlagged && v21.clipClear === v21.clipChecks.length,
     `collision-free: ${v21.toolPathsClear}/${v21.toolPaths.length} tool paths and ${v21.clipClear}/${v21.clipChecks.length} clip-nut slides (sheet not tolerated)${v21.unclear.length ? '; still flagged (CAD): ' + v21.unclear.join(', ') : ''}`);
   check(v21.shotSteps === v21.N && v21.uniqueShotSets === v21.N && v21.rMin >= 0.034 && v21.inside === 0 && v21.occluded / v21.shots < 0.02,
@@ -2041,8 +2042,8 @@ async function testUnit(browser) {
     const jk = fxOf(kr, 'cable');
     out.jacket = jk.length === 1 && jk[0].group === 'jacket' && Math.abs(jk[0].diameter - 0.008) < 1e-6 && jk[0].colour === '#1a1b1e' && jk[0].growFrom > 0 && jk[0].grow[1] > jk[0].grow[0];
     out.order = kr < kf && kr === kl + 1;
-    const kh = T('Fit the connector hood and cut back the outer jacket'), ks = T('Prepare the motor leads and insert them into the insert');
-    const kc = ks, kw = T('Lock the connector insert terminals'), khf = T('Fit the connector hood over the insert');
+    const kh = T('Fit the connector hood and cut back the outer jacket'), ks = T('Prepare the motor leads, insert and lock each terminal');
+    const kc = ks, kw = ks, khf = T('Fit the connector hood and mate the female connector');          // v4.0: the locks are in step 15
     const jh = fxOf(kh, 'cable').find((f) => f.group === 'jacket');
     const d15 = fxOf(kh, 'dims');
     out.strip = !!jh && jh.trim && Math.abs(jh.trim[jh.trim.length - 1][1] - 0.0381) < 1e-6 && fxOf(kh, 'cable').filter((f) => f.group === 'leads').every((f) => f.show > 0)
@@ -2079,24 +2080,19 @@ async function testUnit(browser) {
       && ls.every((f) => { const e = f.end.at(-1), w = lw.find((x) => x.id === f.id).end.at(-1); return Math.hypot(e[1] - w[1], e[2] - w[2], e[3] - w[3]) < 1e-9; });   // step 16 starts where 15 ended
     out.cableChecks = [kr, kc, T('Coil the motor cable and secure it with two cable ties')].every((k) => m.steps[k].checks.filter((c) => /motor (cable|leads)/.test(c.what)).every((c) => c.clear));
     out.wiringFlag = m.steps[ks].flags.some((f) => /230\/3\/60/.test(f) && /Black\+Grey → 1/.test(f) && /Orange\+Brown → 3/.test(f));
-    out.wiringText = /Black \+ Grey → 1/.test(m.steps[ks].text) && /button 4/.test(m.steps[kw].text) && /PE clamp screw/.test(m.steps[kw].text);
-    out.callout = m.steps[kw].camera.callout === 'outside';
+    out.wiringText = /Black \+ Grey → 1/.test(m.steps[ks].text) && /button 4/.test(m.steps[kw].text) && /PE clamp/.test(m.steps[kw].text) && /lock that terminal at once/.test(m.steps[kw].text);
     // v2.4: actuator buttons supplied lifted (staged with the insert in step 15), pressed down one by one in step 16
     const ins = m.steps[ks].tracks.parts.find((tr) => tr.node === id('CSHM 06 Connector Insert'));
     const insEnd = ins.keys.at(-1).slice(1, 4);
     out.buttons = m.node(id('CSHM 06 Connector Insert')).step === ks && [1, 2, 3, 4, 5, 6].every((k) => {
       const tr = m.steps[kw].tracks.parts.find((x) => x.node === id(`Actuator Button ${k}`)); if (!tr || m.node(id(`Actuator Button ${k}`)).step !== ks) return false;
       const lifted = tr.keys.some((q) => Math.abs(q[2] - insEnd[1] - 0.0025) < 1e-6 && Math.abs(q[1] - insEnd[0]) < 1e-6);
-      const s15 = m.steps[ks].tracks.parts.find((x) => x.node === id(`Actuator Button ${k}`));
-      const up15 = s15 && Math.abs(s15.keys.at(-1)[2] - insEnd[1] - 0.0025) < 1e-6;                       // still lifted at the end of step 15
-      const e = tr.keys.at(-1); return lifted && up15 && Math.hypot(e[1] - insEnd[0], e[2] - insEnd[1], e[3] - insEnd[2]) < 1e-6;
+      const e = tr.keys.at(-1); return lifted && Math.hypot(e[1] - insEnd[0], e[2] - insEnd[1], e[3] - insEnd[2]) < 1e-6;   // v4.0: lifted, then seated in the same step
     });
     const pins = fxOf(kw, 'dims').filter((f) => f.attach === id('CSHM 06 Connector Insert'));
     const pins15 = fxOf(ks, 'dims').filter((f) => f.attach === id('CSHM 06 Connector Insert'));
-    out.pins = pins.map((f) => f.labels[0].text).sort().join(',') === '1,2,3,4,5,6,PE' && pins15.map((f) => f.labels[0].text).sort().join(',') === '1,2,3,5,6,PE';
-    const cd = m.steps[kw].camera.dir; out.topView = cd[1] / Math.hypot(...cd) > 0.8;
-    out.peScrew = m.steps[kw].tracks.tools.some((t) => t.tool === 'screwdriver' && t.sub && t.sub.driver) && m.steps[kw].checks.some((c) => /screwdriver on PE/.test(c.what) && c.clear)
-      && !m.steps[ks].tracks.tools.some((t) => t.tool === 'screwdriver');
+    out.pins = pins.map((f) => f.labels[0].text).sort().join(',') === '1,2,3,4,5,6,PE' && pins15.length === pins.length;
+    out.peScrew = m.steps[kw].tracks.tools.some((t) => t.tool === 'screwdriver' && t.sub && t.sub.driver) && m.steps[kw].checks.some((c) => /screwdriver on PE/.test(c.what) && c.clear);
     out.hood = ['Connector Hood', 'M20 Cable Gland Body', 'M20 Cable Gland Nut'].every((n) => m.node(id(n)).step === kh && m.steps[khf].tracks.parts.some((tr) => tr.node === id(n)));
     out.insertScrews = m.steps[khf].checks.filter((c) => /screwdriver on insert screw/.test(c.what) && c.clear).length === 4
       && fxOf(khf, 'spinArrow').length === 4 && m.steps[khf].checks.some((c) => /hood over the insert/.test(c.what) && c.clear);
@@ -2165,10 +2161,11 @@ async function testUnit(browser) {
     const kdc = T('Apply the front panel decals');
     const dims = fxOf(kdc, 'dims');
     out.dims = dims.length === 3 && dims.every((f) => f.labels.length === 2 && f.labels.every((l) => / in$/.test(l.text)) && f.refs.length === 1);
+    // v4.0: the brackets come tapped — no tapping step; they are picked up from the worktable and fitted directly
     const ktp = T('Tap the filter clamp bolt brackets'), kpb = T('Position the filter clamp bolt brackets');
-    const trb = m.steps[ktp].tracks.parts.find((tr) => tr.node === id('Filter Clamp Bolt Bracket'));
-    out.tap = m.steps[ktp].tracks.tools.filter((t) => t.tool === 'tapdrill').length === 2 && fxOf(ktp, 'spinArrow').length === 8
-      && trb.keys.every((k) => k[3] > 0.25) && kpb === ktp + 1 && m.steps[ktp].checks.every((c) => c.clear);
+    const trb = m.steps[kpb].tracks.parts.find((tr) => tr.node === id('Filter Clamp Bolt Bracket'));
+    out.tap = ktp < 0 && !m.steps.some((st) => st.tracks.tools.some((t) => t.tool === 'tapdrill') && /bracket/i.test(st.title)) && !!trb && trb.keys[0][3] > 0.25
+      && m.node(id('Filter Clamp Bolt Bracket')).step === kpb && m.steps[kpb].checks.every((c) => c.clear) && /tapped/.test(m.steps[kpb].text);
     const kc2 = T('Fasten the filter clamp bolt brackets');
     const wr = m.steps[kc2].tracks.tools.filter((t) => t.tool === 'wrench');
     const nutArrows = fxOf(kc2, 'spinArrow').slice(-2);
@@ -2233,7 +2230,7 @@ async function testUnit(browser) {
     'v3.0 cable end: hood threaded on, jacket cut back 1.5 in (dimension), factory ends cut off (not GND) and leads stripped 1/4 in with the generic cutter / stripper, pairs twisted — no ferrules, no splices, no crimping anywhere');
   check(v22.insertAfterPrep && v22.pairGap.every((d) => Math.abs(d - 0.0017) < 0.0002) && v22.wiringFlag && v22.wiringText && v22.cableChecks,
     'v3.0 step 15: after stripping and twisting, every bare conductor goes into its terminal (1, 2, 3, 5, 6, PE; 4 empty; pairs side by side), step 16 starts from there; 230/3/60; cable collision-checked');
-  check(v22.callout && v22.buttons && v22.pins && v22.topView && v22.peScrew, 'v3.0 step 16: insert staged with its buttons lifted in step 15 (numbers 1, 2, 3, 5, 6, PE while the conductors go in); step 16: top view, numbers 1–6 + PE, each orange button pressed down to lock, PE screw with the screwdriver; label beside the model');
+  check(v22.buttons && v22.pins && v22.peScrew, 'v4.0 step 15: insert staged with its buttons lifted; terminal by terminal the number is shown (1–6 + PE), the conductors go in and its orange button is pressed down to lock it; the PE screw with the screwdriver');
   check(v22.hood && v22.insertScrews && v22.plugLabels, 'hood (TMAV 06 L25 + M20 gland) slid down over the insert, four insert screws tightened with the screwdriver (arrows), WARNING and 230/3/60 labels on the hood');
   check(v22.coil && v22.coilSync, 'cable coiled on the back panel (two turns) with two cable ties; the connector moves with the cable end (same eased motion as the jacket), leads and jacket with it, collision-checked');
   check(v22.stickers.length === 2 && v22.stickers.every((x) => x[2]) && v22.stickerKit && v22.soft && v22.softState,
@@ -2241,7 +2238,7 @@ async function testUnit(browser) {
   check(v22.filterDims, 'stage filter label measurements stay visible until each filter is fully installed');
   check(v22.doorKit && v22.gaugeCoverKit && v22.clips.join() === 'Clip Nut (12),Clip Nut (5)', 'components view: door clear of the filters, gauge box cover exploded; the upper door clip nuts Clip Nut (12) / (5) are installed in the clip-nut step (v3.1)');
   check(v22.tape && v22.gasketFollows && v22.washerLabel && v22.beadOutside, 'v3.0 door: the rubber gasket tape (4 strips, 1 in × .187 in) is already on the cover from the start (never laid), only the black silicone bead is applied along its inner edge — outside the Door Frame, nozzle clear of it — both following the door; Bonded Sealed Washer naming');
-  check(v22.dims && v22.tap && v22.hold, 'decal positions in inches; bracket holes tapped on the worktable before the brackets go on the body; clamp bolt held by the wrench while the drill drives its nut');
+  check(v22.dims && v22.tap && v22.hold, 'decal positions in inches; v4.0: the clamp bolt brackets come tapped (no tapping step) and are fitted from the worktable; clamp bolt held by the wrench while the drill drives its nut');
   check(v22.gauge && v22.airflow && v22.listen && !v22.hepa && v22.fbf, 'gauge hole tapped, gauge + box cover installed, gauge check (look icon) BEFORE the electrical verification; air path + rotation arrow; listening check (icon); Fibre Bed Filter');
   check(v22.bellmouth && v22.liftFirst && v22.backLabels && v22.noTableAtEnd, 'bellmouth on its plate with six sheet metal screws (v2.9 terminology; drill + arrows, no nuts); v3.0: the plate assembly waits on the table while the unit turns over, then is lifted straight up without turning; data tag riveted + labels; worktable never in the finished machine');
 
@@ -2259,7 +2256,7 @@ async function testUnit(browser) {
       return (d[0] * r[0] + d[1] * r[1]) / Math.hypot(...d) / Math.hypot(...r) > 0.95; });
     // terminal table read from the insert drawing (insert frame, mm): x along the row, y across
     const TERM = { 1: [64.0, 23.93], 2: [57.3, 23.93], 3: [50.6, 23.93], 4: [64.0, 33.43], 5: [57.3, 33.43], 6: [50.6, 33.43], PE: [70.8, 28.68] };
-    const kw = T('Lock the connector insert terminals');
+    const kw = T('Prepare the motor leads, insert and lock each terminal');          // v4.0: numbers, conductors and locks in step 15
     const pins = m.steps[kw].tracks.fx.filter((f) => f.type === 'dims' && f.attach === id('CSHM 06 Connector Insert'));
     const off = pins.map((f) => { const a = f.segments[0][0], t = TERM[f.labels[0].text]; return [a[0] - t[1] / 1000, a[2] - t[0] / 1000]; });
     out.pinPos = pins.length === 7 && off.every((o) => Math.hypot(o[0] - off[0][0], o[1] - off[0][1]) < 2e-5);
@@ -2307,7 +2304,7 @@ async function testUnit(browser) {
     for (let i = 0; i < col.count; i++) { const r = col.getX(i), g = col.getY(i), b = col.getZ(i); if (Math.abs(r - O.r) + Math.abs(g - O.g) + Math.abs(b - O.b) < 0.02) orange++; else if (r + g + b < 0.2) dark++; }
     out.marker = mk.length === 1 && mk[0].material.vertexColors && orange > col.count * 0.8 && dark > 0 && mk[0].material.roughness >= 0.5;
     // 2-3 GND insulated until it is stripped; v3.0: bare conductors (no ferrule mesh on any lead)
-    const ks = T('Prepare the motor leads and insert them into the insert'), kh = T('Fit the connector hood and cut back the outer jacket');
+    const ks = T('Prepare the motor leads, insert and lock each terminal'), kh = T('Fit the connector hood and cut back the outer jacket');
     const g14 = fxOf(kh, 'cable').find((f) => f.id === 'GND'), g15 = fxOf(ks, 'cable').find((f) => f.id === 'GND');
     out.gnd = g14.core.show > 1e5 && g15.core.show > 0 && g15.core.show < 1e5 && !g15.cut && m.steps[ks].checks.some((c) => /stripper \(strip\) on GND/.test(c.what) && c.clear)
       && !g15.ferrule && /GND included/.test(m.steps[ks].text);
@@ -2316,7 +2313,7 @@ async function testUnit(browser) {
     out.collar = leads.length === 9 && leads.every((o) => !o.userData.ferrule);
     out.collarMesh = leads.every((o) => o.userData.core);
     // 5 step 17: the CameraViewStep17 view (from below, looking up at the insert face) while screwing, then one view per label face
-    const k17 = T('Fit the connector hood over the insert'), c17 = m.steps[k17].camera;
+    const k17 = T('Fit the connector hood and mate the female connector'), c17 = m.steps[k17].camera;   // v4.0: step 16
     const drv = m.steps[k17].tracks.tools.filter((t) => t.tool === 'screwdriver');
     const t0 = drv[0].keys[0][0], t1 = drv.at(-1).keys.at(-1)[0];
     const under = c17.shots.filter((sh) => sh[0] >= t0 - 0.5 && sh[0] <= t1);
@@ -2356,7 +2353,7 @@ async function testUnit(browser) {
     // 11-12 order: gauge check -> FBF in -> electrical test -> FBF out (onto the worktable) -> final check -> storage
     const kf = T('Install the Fibre Bed Filter'), kr = T('Remove the Fibre Bed Filter'), kfin = T('Final assembly overview'), kst = T('Move the unit to workshop storage');
     const fbf = m.partIds.filter((i) => m.node(m.node(i).parent).name === 'HepaFilter');
-    out.order = m.stepCount === 39 && kf === k35 + 1 && kv === kf + 1 && kr === kv + 1 && kfin === kr + 1 && kst === kfin + 1 && kst === m.stepCount - 1
+    out.order = m.stepCount === 37 && kf === k35 + 1 && kv === kf + 1 && kr === kv + 1 && kfin === kr + 1 && kst === kfin + 1 && kst === m.stepCount - 1
       && !m.steps.some((s) => /^Install the filter clamp$/i.test(s.title)) && fbf.every((i) => m.node(i).step === kf && m.node(i).removed === kr)
       && fxOf(kr, 'prop').length === 1 && m.steps[kr].checks.every((c) => c.clear) && !m.steps[kr].nodes.length
       && m.steps[kr].tracks.parts.length === fbf.length && fxOf(kr, 'needle').length === 1 && fxOf(kr, 'needle')[0].keys.every((k) => k[1] === 0);
@@ -2401,15 +2398,16 @@ async function testUnit(browser) {
     const man = app.narrator.recorded.manifest.entries; const delay = 0.15;      // CONFIG.narration.startDelayMs
     const out = {};
     // 1 inspection orbit: four faces in turn (glide shots), bends + rivets of the face in view highlighted, voice on cue
-    const c1 = m.steps[0].camera, ins = c1.inspect, fi = fxOf(0, 'inspect')[0];
+    // v4.0: the orbit is followed by the caulking inspection inside the unit (its windows carry `keep`, its glides follow the orbit's 5)
+    const c1 = m.steps[0].camera, ins = c1.inspect.filter((w) => !w.keep), fi = fxOf(0, 'inspect')[0];
     const glides = c1.shots.filter((sh) => sh[8] === 1);
     const azim = glides.slice(0, 4).map((sh) => Math.atan2(sh[6], sh[4]) * 180 / Math.PI);
     const turns = azim.slice(1).map((a, i) => ((a - azim[i]) % 360 + 360) % 360);
     const rivets = m.steps[0].nodes.filter((i) => /Closed-End Rivet/.test(m.node(i).name));
     const lit = new Set(ins.flatMap((w) => w.parts));
-    out.orbit = ins.length === 4 && glides.length === 5 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4
+    out.orbit = ins.length === 4 && glides.length === 11 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4
       && fi.faces.every((f, k) => f.bends.length >= 4 && f.rings.length === ins[k].parts.length) && rivets.length === 38
-      && rivets.every((i) => lit.has(i)) && m.steps[0].duration <= 32 && /bends and rivet/.test(m.steps[0].action);
+      && rivets.every((i) => lit.has(i)) && glides[4][0] <= 30 && /bends and rivet/.test(m.steps[0].action);
     seq.goTo(0); seq.speed = 0;
     const stateAt = (t) => { seq.t = t; rig.apply(0, t); app.viewer.onUpdate.forEach((f) => f(0)); const o = (rig.fx.get(0) || []).find((x) => x.userData.fx.type === 'inspect');
       return { lit: o.userData.faces.map((x) => x.visible), act: rivets.filter((i) => app.appearance.get(i) === 2).length,
@@ -2421,7 +2419,10 @@ async function testUnit(browser) {
     const sync = (key, step) => { const cs = man[key].cueStarts || [], cues = m.steps[step].speechCues || [];
       return cs.length === cues.length && cues.every(([p, t], i) => cs[i][0].startsWith(p.slice(0, 20)) && Math.abs(cs[i][1] + delay - t) < 0.06); };
     // the glide to the next face starts (at the previous shot's time) only once the face's sentence has been spoken
-    out.voice1 = sync('unit-step-01', 0) && glides.slice(1).every((sh, k) => c1.shots[c1.shots.indexOf(sh) - 1][0] >= man['unit-step-01'].cueStarts[k][2] + delay - 0.05);
+    // (v4.0: the 6th glide moves into the unit after the orbit; every other glide follows a sentence — 4 faces + 5 caulking points)
+    const follow = [...glides.slice(1, 5), ...glides.slice(6)];
+    out.voice1 = sync('unit-step-01', 0) && follow.length === man['unit-step-01'].cueStarts.length
+      && follow.every((sh, k) => c1.shots[c1.shots.indexOf(sh) - 1][0] >= man['unit-step-01'].cueStarts[k][2] + delay - 0.05);
     // 2/4 step 18: guard positioned and aligned first, then four machine screws at its corners, each tightened with the drill
     const k18 = T('Install the impeller guard'), s18 = m.steps[k18];
     const gs = [...byName.keys()].filter((n) => /^Impeller Guard Machine Screw/.test(n));
@@ -2442,12 +2443,14 @@ async function testUnit(browser) {
     out.label = m.steps[kv].camera.callout === 'fixed' && L.every((x) => x === L[0]) && /none/.test(L[0]) && /,1$/.test(L[0]);
     seq.speed = 1;
     // 5 step 17: each label stays in view until its sentence has been spoken (voice on cue)
-    const k17 = T('Fit the connector hood over the insert'), c17 = m.steps[k17].camera, cs17 = man['unit-step-17'].cueStarts;
-    out.labels = sync('unit-step-17', k17) && cs17.length === 2 && m.steps[k17].speechCues.every(([p, t], i) => {
-      const end = cs17[i][2] + delay, nx = c17.shots.find((sh) => sh[0] > t + 0.5); const prev = c17.shots[c17.shots.indexOf(nx) - 1];
-      return nx && nx[0] - Math.min(0.9, (nx[0] - prev[0]) * 0.7) >= end - 0.05; });
+    // v4.0: step 16 (female connector sentence first, then the two label sentences)
+    const k17 = T('Fit the connector hood and mate the female connector'), c17 = m.steps[k17].camera, cs17 = man['unit-step-16'].cueStarts;
+    out.labels = sync('unit-step-16', k17) && cs17.length === 3 && m.steps[k17].speechCues.every(([p, t], i) => {
+      if (!/label/.test(p)) return true;
+      const end = cs17[i][2] + delay, nx = c17.shots.find((sh) => sh[0] > t + 0.5); const prev = nx ? c17.shots[c17.shots.indexOf(nx) - 1] : null;
+      return !nx || nx[0] - Math.min(0.9, (nx[0] - prev[0]) * 0.7) >= end - 0.05; });
     // 7 step 16: one steady reference view for terminals 4-6 (front row towards the camera, PE end left), numbers facing it
-    const k16 = T('Lock the connector insert terminals'), c16 = m.steps[k16].camera;
+    const k16 = T('Prepare the motor leads, insert and lock each terminal'), c16 = m.steps[k16].camera;   // v4.0: terminals wired and locked in step 15
     const ref = c16.shots.filter((sh) => Math.abs(sh[4] - 0.75) < 0.05 && Math.abs(sh[5] - 0.5) < 0.05 && Math.abs(sh[6] - 0.433) < 0.05);
     const nums = fxOf(k16, 'dims').filter((f) => ['4', '5', '6'].includes(f.labels[0].text));
     const pe = fxOf(k16, 'dims').find((f) => f.labels[0].text === 'PE');
@@ -2463,19 +2466,19 @@ async function testUnit(browser) {
   check(v26.voice1, 'v2.6 step 1: each face\'s sentence starts as the camera arrives (recording cues ±0.06 s) and the camera stays until it has been spoken');
   check(v26.guard, 'v2.6 step 18: impeller guard positioned and aligned first, then four sheet metal screws (v2.9 terminology) at its corner holes, each tightened with the drill (bit, rotation arrow), collision-free');
   check(v26.label, 'v2.6 electrical verification: the step label stays anchored on screen while the impeller spins (no leader to the moving parts)');
-  check(v26.labels, 'v2.6 step 17: each connector label stays in view until its sentence (what the label says) has been spoken; voice on cue');
-  check(v26.view16, 'v2.6 step 16: terminals 4, 5 and 6 are wired in one steady reference view (perspectiveElectricalConnector), their numbers facing it');
+  check(v26.labels, 'v2.6 step 16 (v4.0 numbering): each connector label stays in view until its sentence (what the label says) has been spoken; voice on cue');
+  check(v26.view16, 'v2.6 step 15 (v4.0: wired and locked there): terminals 4, 5 and 6 in one steady reference view (perspectiveElectricalConnector), their numbers facing it');
   check(v26.actions, 'v2.6 step list: a short call to action under every step title (imperative, one line, unique)');
 
   // v2.9: terminology (sheet metal screws; #8-32 UNC; 1/4 in NPT), the step card's planned time, smaller type, collapse
   const v29 = await page.evaluate(async () => {
     const m = app.model, S = (n) => m.steps[n - 1], txt = (n) => JSON.stringify([S(n).text, S(n).speech, S(n).action, S(n).hardware, S(n).tools]);
     const out = {};
-    out.sms = [18, 19, 21].every((n) => /sheet metal screw/i.test(S(n).text) && /sheet metal screw/i.test(S(n).speech || S(n).text) && !/machine screw/i.test(S(n).text + ' ' + (S(n).speech || ''))
+    out.sms = [17, 18, 20].every((n) => /sheet metal screw/i.test(S(n).text) && /sheet metal screw/i.test(S(n).speech || S(n).text) && !/machine screw/i.test(S(n).text + ' ' + (S(n).speech || ''))
       && (S(n).hardware || []).filter((h) => /screw/i.test(h.name)).every((h) => /Sheet Metal Screw/.test(h.name) && /sheet metal screw/i.test(h.type)));
-    out.unc = /#8-32 UNC/.test(S(28).text) && /#8-32 UNC/.test(S(28).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(28));   // v3.1: steps 29 / 33 → 28 / 32
-    out.npt = /1\/4 in NPT/.test(S(32).text) && /1\/4 in NPT/.test(S(32).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(32));
-    app.seq.goTo(16); await new Promise((r) => setTimeout(r, 300));
+    out.unc = /#8-32 UNC/.test(S(27).text) && /tapped/.test(S(27).text) && !/thread to confirm/.test(txt(27));   // v4.0: brackets supplied tapped (step 27)
+    out.npt = /1\/4 in NPT/.test(S(30).text) && /1\/4 in NPT/.test(S(30).tools.map((t) => t.label).join()) && !/thread to confirm/.test(txt(30));   // v4.0: step 30
+    app.seq.goTo(15); await new Promise((r) => setTimeout(r, 300));          // v4.0: step 16 (2:00)
     const card = document.getElementById('step-card'), cs = (id) => parseFloat(getComputedStyle(document.getElementById(id)).fontSize);
     out.target = document.getElementById('step-target').textContent;
     out.fonts = { title: cs('step-title'), desc: cs('step-desc') };
@@ -2488,19 +2491,19 @@ async function testUnit(browser) {
       play: getComputedStyle(document.getElementById('nar-play')).display !== 'none' && document.getElementById('nar-play').getBoundingClientRect().height > 0,
       mini: document.getElementById('step-mini').textContent, stored: localStorage.getItem('mf550.stepcard.collapsed'), insets: { ...app.viewer.insets },
       tray: !document.getElementById('hw-tray').hidden, trayRight: document.getElementById('hw-tray').getBoundingClientRect().right - document.getElementById('viewport').getBoundingClientRect().left };
-    app.seq.goTo(17); await new Promise((r) => setTimeout(r, 200));
-    out.miniNext = document.getElementById('step-mini').textContent === m.steps[17].title && card.classList.contains('is-collapsed');
+    app.seq.goTo(16); await new Promise((r) => setTimeout(r, 200));
+    out.miniNext = document.getElementById('step-mini').textContent === m.steps[16].title && card.classList.contains('is-collapsed');
     document.getElementById('step-card-toggle').click();
     for (let k = 0; k < 150 && card.getBoundingClientRect().height <= 200; k++) await new Promise((r) => setTimeout(r, 100));
     out.expanded = !card.classList.contains('is-collapsed') && Math.round(card.getBoundingClientRect().height) > 200 && !document.getElementById('step-card-body').inert
       && localStorage.getItem('mf550.stepcard.collapsed') === 'false';
     return out;
   });
-  check(v29.sms && v29.unc && v29.npt, 'v2.9 terminology: steps 18, 19, 21 say sheet metal screws (text, narration, hardware, no machine screws); step 28 #8-32 UNC and step 32 1/4 in NPT in the text and the tap label');
+  check(v29.sms && v29.unc && v29.npt, 'v2.9 terminology: steps 17, 18, 20 say sheet metal screws (text, narration, hardware, no machine screws); step 27 brackets supplied tapped #8-32 UNC and step 30 1/4 in NPT in the text and the tap label');
   check(/^Planned time 2:00 · plan \d+:\d{2} → \d+:\d{2} of the 45:00 cycle$/.test(v29.target) && v29.fonts.title <= 15 && v29.fonts.desc <= 12.5,
     `v2.9 step card: "${v29.target}"; smaller type (title ${v29.fonts.title} px, text ${v29.fonts.desc} px)`);
   const vc = v29.collapsed;
-  check(vc.cls && vc.aria === 'false' && vc.inert && vc.play && vc.w <= 340 && vc.h < 130 && vc.h < vc.h0 / 2 && vc.mini === 'Fit the connector hood over the insert' && vc.stored === 'true'
+  check(vc.cls && vc.aria === 'false' && vc.inert && vc.play && vc.w <= 340 && vc.h < 130 && vc.h < vc.h0 / 2 && vc.mini === 'Fit the connector hood and mate the female connector' && vc.stored === 'true'
     && (vc.tray ? Math.abs(vc.insets.left - (vc.trayRight + 8)) < 2 && vc.insets.top === 0 : vc.insets.left === 0 && vc.insets.top > 0) && v29.miniNext && v29.expanded,
     `v2.9 collapse: ${vc.w0}×${vc.h0} → ${vc.w}×${vc.h} px (step number + title + voice / pause controls stay; hidden text inert; the 3D view gets the full width — v3.1: right of the hardware panel when it is shown), remembered, follows the steps, expands again`);
 
@@ -2665,7 +2668,7 @@ async function testDashboard(browser) {
     const r = await app.runs.completeRun(); return { id: r.id, n: r.steps.filter((x) => x.completed_at).length };
   }, adv);
   const canRestartAfter = await page.evaluate(() => { app.narrator.stop(); return app.seq.canRestart(); });
-  check(r4.n === 39 && canRestartAfter, `a second run completed through all ${r4.n} steps; with no run in progress the automatic restart is allowed again`);
+  check(r4.n === 37 && canRestartAfter, `a second run completed through all ${r4.n} steps; with no run in progress the automatic restart is allowed again`);
   // ------------------------------------------------------------- the dashboard (same device: same IndexedDB)
   const steps = await page.evaluate(() => app.model.steps.map((s) => s.title));
   const dash = await ctx.newPage(); const derr = []; dash.on('pageerror', (e) => derr.push(e.message));
@@ -2690,9 +2693,9 @@ async function testDashboard(browser) {
     const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone; return A.completedOn(await st.all(), A.localDate(new Date().toISOString(), tz), tz);
   });
-  check(d1.opts.length === 2 && d1.opts.some((o) => /TEST-0002 · Completed/.test(o)) && d1.opts.some((o) => /No serial · Completed/.test(o)) && !d1.opts.some((o) => /Abandoned/.test(o)),
-    `unit selector: the completed runs (serial or "No serial"), never the abandoned one (${d1.opts.length} runs)`);
-  check(d1.rows === 39 && /Completed/.test(d1.foot) && /TOTAL/.test(d1.foot) && d1.source === 'Data: this device',
+  check(d1.opts.length === 2 && d1.opts.some((o) => /TEST-0002 · Training · Completed/.test(o)) && d1.opts.some((o) => /No serial · Training · Completed/.test(o)) && !d1.opts.some((o) => /Abandoned/.test(o)),
+    `unit selector: the completed runs (serial or "No serial", v4.0: with their mode), never the abandoned one (${d1.opts.length} runs)`);
+  check(d1.rows === 37 && /Completed/.test(d1.foot) && /TOTAL/.test(d1.foot) && d1.source === 'Data: this device',
     `summary table: one row per workflow step (${d1.rows}), TOTAL row with the completion time; source "this device"`);
   const bottExpected = await dash.evaluate(async () => {                               // longest completed step of the selected run, from the record
     const A = await import('./js/runs/analytics.js'); const st = new (await import('./js/runs/RunStore.js')).RunStore();
@@ -2705,9 +2708,9 @@ async function testDashboard(browser) {
     && d1.bott.startsWith(`Step ${bottExpected}: `) && /actual, the longest step/.test(d1.bottSub) && d1.units === `${builtToday} Built` && builtToday >= 1 && /Planned \(m:ss\).*Actual \(m:ss\).*Variance \(m:ss\)/.test(d1.head),
     `KPIs in minutes:seconds (v2.9): last build ${d1.build}, target ${d1.target} (45 min, authoritative over Σ planned step times ${planSum}), bottleneck = the longest step "${d1.bott.slice(0, 40)}" (${d1.bottSub.slice(0, 40)}), units ${d1.units}`);
   check(d1.ptitle === 'Cycle plan vs actual' && d1.plan.length === 5 && /^PLANNED CYCLE 45:00/i.test(d1.plan[0]) && /^ACTUAL ELAPSED \d+:\d{2}/i.test(d1.plan[1]) && /^REMAINING \d+:\d{2}/i.test(d1.plan[2])
-    && /^SCHEDULE (COMPLETED WITHIN TARGET|COMPLETED OVER TARGET)/i.test(d1.plan[3]) && /^PROGRESS 39 \/ 39 steps/i.test(d1.plan[4]) && d1.pseg === 39 && d1.aseg === 39 && d1.pline === 1,
+    && /^SCHEDULE (COMPLETED WITHIN TARGET|COMPLETED OVER TARGET)/i.test(d1.plan[3]) && /^PROGRESS 37 \/ 37 steps/i.test(d1.plan[4]) && d1.pseg === 37 && d1.aseg === 37 && d1.pline === 1,
     `CYCLE PLAN VS ACTUAL (v2.9): ${d1.plan.join(' · ')}; timeline ${d1.pseg} planned + ${d1.aseg} actual segments, dashed cycle target`);
-  check(d1.titles.join('|') === 'Step duration by unit|Units developed vs time per unit' && d1.groups === 39 && d1.bars >= 40 && d1.dots === 2 && d1.cbars >= 1 && d1.tline >= 1,
+  check(d1.titles.join('|') === 'Step duration by unit|Units developed vs time per unit' && d1.groups === 37 && d1.bars >= 38 && d1.dots === 2 && d1.cbars >= 1 && d1.tline >= 1,
     `charts: STEP DURATION BY UNIT (${d1.groups} step groups, ${d1.bars} unit bars) and UNITS DEVELOPED VS TIME PER UNIT (${d1.dots} unit dots, ${d1.cbars} day bar(s), dashed 45:00 target)`);
   check(!/Targets:|Step time:|step-targets\.json|idle over/.test(d1.dfoot) && new RegExp(`Version: ${require('../package.json').version.replace(/\./g, '\\.')}`).test(d1.dfoot), `footer without technical details: "${d1.dfoot.trim()}"`);
   // bar click -> selected unit synchronised (selector, table, KPIs); unit legend toggles; step view (phase)
@@ -2790,9 +2793,9 @@ async function testDashboard(browser) {
     table: document.getElementById('sum-table').hidden, bars: document.querySelectorAll('#chart-bars .ubar').length, chart: document.getElementById('chart-bars').textContent,
     bott: document.querySelector('#kpi-bottleneck [data-v]').textContent, tsub: document.querySelector('#kpi-target [data-s]').textContent,
     plan: [...document.querySelectorAll('#plan-stats .pstat')].map((d) => d.innerText.replace(/\s+/g, ' ').trim()), pseg: document.querySelectorAll('#plan-line .pseg').length, aseg: document.querySelectorAll('#plan-line .aseg').length }));
-  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '45:00' && /39 planned step times add up to 45:00/.test(em.tsub) && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart)
-    && /^PLANNED CYCLE 45:00/i.test(em.plan[0]) && /^ACTUAL ELAPSED —/i.test(em.plan[1]) && em.pseg === 39 && em.aseg === 0,
-    'empty state: no runs recorded → clear message, no figures invented (build "—"); the shipped 45:00 cycle plan (39 planned step times adding up to 45:00) shown alone, no actual segments, no bars');
+  check(/No assembly runs recorded on this device/.test(em.banner) && em.build === '—' && em.target === '45:00' && /planned step times add up to 43:45/.test(em.tsub) && em.units === '0 Built' && em.bott === '—' && em.table && em.bars === 0 && /No completed units/.test(em.chart)
+    && /^PLANNED CYCLE 45:00/i.test(em.plan[0]) && /37 steps · planned times add up to 43:45/i.test(em.plan[0]) && /^ACTUAL ELAPSED —/i.test(em.plan[1]) && em.pseg === 37 && em.aseg === 0,
+    'empty state: no runs recorded → clear message, no figures invented (build "—"); the shipped 45:00 cycle target with its plan (v4.0: 37 planned step times adding up to 43:45) shown alone, no actual segments, no bars');
   const e2 = await c2.newPage(); await e2.addInitScript(() => { window.__MF550_API_BASE__ = 'http://127.0.0.1:9'; });
   await e2.goto(`${BASE}/dashboard.html`);
   await waitFor(e2, () => document.getElementById('dash').getAttribute('aria-busy') === 'false', null, 30000);
@@ -2819,7 +2822,7 @@ async function testDashboard(browser) {
     rows: document.querySelectorAll('#sum-body tr:not(.phase-row)').length, done: document.getElementById('sum-foot').textContent }));
   check(sent.length === 1 && sent[0].status === 'completed' && sent[0].unit_serial_number === 'API-0001' && api.log.some((l) => /^PUT \/api\/assemblies\//.test(l)),
     `API mode: the recorder sends the run to PUT /api/assemblies/:id (kept locally as well) — ${api.log.filter((l) => l.startsWith('PUT')).length} PUT request(s)`);
-  check(ap.source === 'Data: assembly API' && ap.opts.length === 1 && /API-0001/.test(ap.opts[0]) && ap.rows === 39 && /3 of 39 steps completed/.test(ap.done)
+  check(ap.source === 'Data: assembly API' && ap.opts.length === 1 && /API-0001/.test(ap.opts[0]) && ap.rows === 37 && /3 of 37 steps completed/.test(ap.done)
     && api.log.some((l) => l === 'GET /api/assemblies/analytics') && api.log.some((l) => /^GET \/api\/assemblies\/.+\/summary$/.test(l)),
     'API mode: the dashboard reads GET /api/assemblies/analytics and GET /api/assemblies/:id/summary (contract shapes from analytics.js)');
   // v2.9: Delete unit in API mode → DELETE /api/assemblies/:id (a refused request removes nothing)
@@ -2846,16 +2849,22 @@ async function testV30(browser) {
     for (let i = 0; i < l.length; i++) { const c = l[i]; if (q) { if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; } else if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; }
     out.push(cur); return out; });
   const byKey = new Map(rows.map((r) => [r[0], r]));
-  const mism = H.items.filter((it) => { const r = byKey.get(it.purchasingKey); if (!r) return true;
+  const IH = 'Developed by AEROEX Manufacturing';
+  const mism = H.items.filter((it) => { const r = byKey.get(it.purchasingKey);
+    if (!r) return !(it.id === 'connector-female' && it.purchasing === null);      // v4.0: the female ILME connector — no purchasing record supplied
+    if (it.purchasing && it.purchasing.inHouse) return r[3] !== 'Not in ERP' || it.purchasing.supplier !== IH || it.purchasing.vendorPartNumber !== null;   // v4.0: the 8 in-house components
+    if (it.purchasing && it.purchasing.providedWith) { const w = H.items.find((i) => i.id === it.purchasing.providedWith);   // v4.0: provided with the motorized impeller
+      return !w || ['supplier', 'supplierNumber', 'vendorPartNumber', 'erpStock'].some((k) => it.purchasing[k] !== w.purchasing[k]); }
     if (r[3] === 'Not in ERP') return it.purchasing !== null;
     return !it.purchasing || it.purchasing.supplier !== r[3] || String(it.purchasing.supplierNumber) !== r[2] || it.purchasing.vendorPartNumber !== r[4] || it.purchasing.erpStock !== r[5]; });
   const clip = H.items.find((i) => i.id === 'clip-nut');
-  check(H.items.length === 51 && new Set(H.items.map((i) => i.id)).size === 51 && mism.length === 0 && H.items.filter((i) => i.purchasing).length === 38
-    && H.steps.length === 39 && H.steps.every((s) => s.items.every((x) => H.items.some((i) => i.id === x.id))),
-    `hardware data: 51 items, one record each; supplier, supplier # and vendor P/N equal the purchasing list for all 38 provided, 13 null (shown "Not provided")${mism.length ? ' — mismatch: ' + mism.map((i) => i.id).join(', ') : ''}`);
-  check(clip.quantityPerUnit === 14 && JSON.stringify(H.prep.groups.map((g) => [g.step, g.qty])) === '[[2,8],[2,4],[2,2]]' && clip.purchasing.vendorPartNumber === '55518704'
-    && !H.steps[14].items.some((x) => /ferrule/.test(x.id)) && H.steps[23].items.find((x) => x.id === 'gasket-tape').isNew === false,
-    'clip nuts 14 per unit = 8 + 4 + 2, all in step 2 (v3.1, three locations); no ferrules (v3.0); the gasket tape is not kitted (already on the cover)');
+  const nIH = H.items.filter((i) => i.purchasing && i.purchasing.inHouse).length, nProv = H.items.filter((i) => i.purchasing && !i.purchasing.inHouse).length;
+  check(H.items.length === 52 && new Set(H.items.map((i) => i.id)).size === 52 && mism.length === 0 && nProv === 39 && nIH === 8 && H.items.filter((i) => !i.purchasing).length === 5
+    && H.steps.length === 37 && H.steps.every((s) => s.items.every((x) => H.items.some((i) => i.id === x.id))),
+    `hardware data: 52 items, one record each; supplier, supplier # and vendor P/N equal the purchasing list for all ${nProv} provided (the motor sticker from the motorized impeller), ${nIH} "Developed by AEROEX Manufacturing", 5 null (shown "Not provided")${mism.length ? ' — mismatch: ' + mism.map((i) => i.id).join(', ') : ''}`);
+  check(clip.quantityPerUnit === 14 && JSON.stringify(H.prep.groups.map((g) => [g.step, g.qty])) === '[[2,14]]' && clip.purchasing.vendorPartNumber === '55518704'
+    && !H.steps[14].items.some((x) => /ferrule/.test(x.id)) && H.steps[22].items.find((x) => x.id === 'gasket-tape').isNew === false,
+    'clip nuts 14 per unit, all in step 2 as one item (v4.0: counted out together); no ferrules (v3.0); the gasket tape is not kitted (already on the cover)');
   // 2 hardware tray: context-aware, persistent through loops / pause / camera moves, hidden without hardware
   const tray = await page.evaluate(async () => {
     const a = window.app, el = document.getElementById('hw-tray'), snap = () => [el.hidden, el.dataset.step, document.getElementById('hw-cards').innerHTML];
@@ -2863,7 +2872,7 @@ async function testV30(browser) {
     a.seq.goTo(1); await new Promise((r) => setTimeout(r, 300));
     for (let k = 0; k < 50; k++) { const im = document.querySelector('#hw-cards .hw-card img'); if (im && im.complete && im.naturalWidth) break; await new Promise((r) => setTimeout(r, 100)); }   // the picture may still be loading
     const cards = [...document.querySelectorAll('#hw-cards .hw-card')];
-    out.s2 = !el.hidden && cards.length === 3 && /×8/.test(cards[0].textContent) && /×4/.test(cards[1].textContent) && /×2/.test(cards[2].textContent) && /WHITECAP/.test(cards[0].textContent) && /55518704/.test(cards[0].textContent)
+    out.s2 = !el.hidden && cards.length === 1 && /×14/.test(cards[0].textContent) && /WHITECAP/.test(cards[0].textContent) && /55518704/.test(cards[0].textContent)   // v4.0: one item
       && cards[0].querySelector('img').complete && cards[0].querySelector('img').naturalWidth > 0;
     const s0 = JSON.stringify(snap());
     a.seq.update(a.seq.duration + 3); a.seq.update(a.seq.duration + 3);          // the animation loops
@@ -2871,32 +2880,33 @@ async function testV30(browser) {
     a.viewer.camera.position.multiplyScalar(1.3); a.cameraCtl.pauseByUser(); a.viewer.controls.update();
     out.persist = JSON.stringify(snap()) === s0;
     a.seq.goTo(11); await new Promise((r) => setTimeout(r, 200)); out.none = el.hidden;          // step 12: no hardware
-    a.seq.goTo(26); await new Promise((r) => setTimeout(r, 200));
+    a.seq.goTo(25); await new Promise((r) => setTimeout(r, 200));          // v4.0: step 26 (data tag and back-panel labels)
     const c28 = [...document.querySelectorAll('#hw-cards .hw-card')];
-    out.s28 = !el.hidden && el.classList.contains('is-compact') && c28.length === 5 && c28.filter((c) => /Not provided/.test(c.textContent)).length === 2;
+    out.s28 = !el.hidden && el.classList.contains('is-compact') && c28.length === 5 && c28.filter((c) => /Not provided/.test(c.textContent)).length === 1
+      && c28.some((c) => /Provided with the motorized impeller/i.test(c.textContent));
     const card = document.getElementById('step-components');
     out.card28 = /Hardware & purchasing/i.test(card.textContent) && /DPM #22/.test(card.textContent) && /Black-Metal-Tags-Large/.test(card.textContent) && /Not provided/.test(card.textContent);
-    a.seq.goTo(20); await new Promise((r) => setTimeout(r, 200));
+    a.seq.goTo(19); await new Promise((r) => setTimeout(r, 200));          // v4.0: step 20
     out.card21 = /8 ×/.test(document.getElementById('step-components').textContent) && /55516042/.test(document.getElementById('step-components').textContent);
     // a card selects the item's parts in 3D
     document.querySelector('#hw-cards .hw-card').click(); await new Promise((r) => setTimeout(r, 200));
-    out.select = !!a.selection && a.selection.partSet.size === 8 && /Vendor P\/N/.test(document.getElementById('details-grid').textContent);
+    out.select = !!a.selection && a.selection.partSet.size === 8 && /Vendor P\/N/.test(document.getElementById('details-grid').textContent);   // step 20: the 8 plate screws
     // v3.1: the panel floats on the left, directly below the step card, clear of the view tools and inside the view (settles in a few frames)
     for (let k = 0; k < 40; k++) { await new Promise((res) => setTimeout(res, 150)); const t = el.getBoundingClientRect(), c = document.getElementById('step-card').getBoundingClientRect(); if (t.top >= c.bottom - 1 && t.bottom <= document.getElementById('viewport').getBoundingClientRect().bottom + 1) break; }
     const r = el.getBoundingClientRect(), tools = document.querySelector('.viewport-tools').getBoundingClientRect(), sc = document.getElementById('step-card').getBoundingClientRect(), vp = document.getElementById('viewport').getBoundingClientRect();
     out.layout = Math.abs(r.left - sc.left) <= 1 && r.top >= sc.bottom - 1 && r.top - sc.bottom <= 12 && r.right <= tools.left + 1 && r.bottom <= vp.bottom + 1;
     return out;
   });
-  check(tray.s2 && tray.none && tray.s28 && tray.select && tray.layout,
-    'hardware panel: step 2 shows the clip nut at its three locations (×8, ×4, ×2; picture, WHITECAP, 55518704); step 12 none (hidden); step 27 five items, compact, two "Not provided"; a card selects its 8 parts; on the left directly below the step card, inside the view');
+  check(tray.s2 && tray.none && tray.s28 && tray.select && tray.layout, (tray.s2 && tray.none && tray.s28 && tray.select && tray.layout ? '' : JSON.stringify(tray) + ' ') +
+    'hardware panel: step 2 shows the clip nut once (×14; picture, WHITECAP, 55518704); step 12 none (hidden); step 26 five items, compact, one "Not provided", the motor sticker provided with the motorized impeller; a card selects its 8 parts (step 20 screws); on the left directly below the step card, inside the view');
   check(tray.persist, 'hardware tray stays exactly as it is through animation loops, pause / resume and user camera moves (it depends on the step only)');
-  check(tray.card28 && tray.card21, 'step card: "Hardware & purchasing" section — quantity, item, supplier with its number, vendor P/N (DPM #22 Black-Metal-Tags-Large; 8 × 55516042 in step 21), "Not provided" where missing');
+  check(tray.card28 && tray.card21, 'step card: "Hardware & purchasing" section — quantity, item, supplier with its number, vendor P/N (DPM #22 Black-Metal-Tags-Large; 8 × 55516042 in step 20), "Not provided" where missing');
   // 3 before you start: the clip-nut preparation is not a numbered step and installs nothing
   const prep = await page.evaluate(async () => {
     const a = window.app; a.seq.goTo(-2); await new Promise((r) => setTimeout(r, 300));
     const box = document.getElementById('step-prep');
-    const out = { box: !box.hidden && /14 clip nuts/.test(box.textContent) && /for step 2, separated by location: 8 base flange, 4 impeller bracket supports, 2 upper door flange/.test(box.textContent) };
-    out.list = !!document.querySelector('#steps-list li[data-prep]') && document.querySelectorAll('#steps-list li[data-step]').length === 39
+    const out = { box: !box.hidden && /14 clip nuts/.test(box.textContent) && /together for step 2\./.test(box.textContent) && !/separated by location/.test(box.textContent) };   // v4.0: one item
+    out.list = !!document.querySelector('#steps-list li[data-prep]') && document.querySelectorAll('#steps-list li[data-step]').length === 37
       && document.querySelector('#steps-list li[data-step="0"] .sn').textContent === '01';
     const before = JSON.stringify(a.model.steps[1].tracks.parts.map((t) => t.keys.at(-1)));
     document.getElementById('prep-clipnuts').click();
@@ -2904,20 +2914,20 @@ async function testV30(browser) {
     await new Promise((r) => setTimeout(r, 400));
     const st = a.workArea.stageInfo;
     out.prep = st.type === 'prep' && !st.playing && a.viewer.suspended === true && /step 2/i.test(document.getElementById('wa-info').textContent)
-      && /Impeller bracket supports/.test(document.getElementById('wa-info').textContent) && /Upper door flange/.test(document.getElementById('wa-info').textContent);
+      && /keep them together in one place/.test(document.getElementById('wa-info').textContent) && document.querySelectorAll('#wa-info .wa-prep li').length === 1;   // v4.0: one position
     let nuts = 0; a.workArea.objects.get('clip-nut-prep').g.traverse((x) => { if (x.isMesh && x.parent && x.parent.type === 'Group' && x.parent.parent && x.parent.parent.name === 'clip-nut-prep') nuts++; });
-    out.nuts = a.workArea.data.prep.slots.length === 14;
+    out.nuts = a.workArea.data.prep.slots.length === 14 && new Set(a.workArea.data.prep.slots.map((x) => x.location)).size === 1;
     out.nothingInstalled = a.seq.pos === -2 && JSON.stringify(a.model.steps[1].tracks.parts.map((t) => t.keys.at(-1))) === before;
     return out;
   });
-  check(prep.box && prep.list, 'before you start: the overview card offers the work-area tour and the clip-nut preparation (14 = 8 + 4 + 2, by location for step 2); an unnumbered row heads the step list, steps 01–39');
-  check(prep.prep && prep.nuts && prep.nothingInstalled, 'clip-nut preparation opens in the work area: 14 clip nuts on the tray, separated by location (base flange, bracket supports, upper door flange — all for step 2); nothing is installed (still at the overview, step 2 unchanged)');
+  check(prep.box && prep.list, 'before you start: the overview card offers the work-area tour and the clip-nut preparation (v4.0: the 14 counted out together for step 2); an unnumbered row heads the step list, steps 01–37');
+  check(prep.prep && prep.nuts && prep.nothingInstalled, 'clip-nut preparation opens in the work area: 14 clip nuts together in one compartment of the tray (v4.0, all for step 2); nothing is installed (still at the overview, step 2 unchanged)');
   // 4 work area: stations, tour controls, tools with their steps, step highlight, exit
   const wa = await page.evaluate(async () => {
     const a = window.app, W = a.workArea, $ = (id) => document.getElementById(id), out = {};
     out.stations = W.data.stations.length === 6 && W.stages[0].type === 'overview' && W.stages.at(-1).type === 'review' && W.stages.filter((s) => s.type === 'station').length === 6;
     const drill = W.data.tools.find((t) => t.id === 'drill'), crimper = W.data.tools.find((t) => t.id === 'crimper');
-    out.tools = drill.steps.join() === '13,18,19,21,25,30,33' && drill.station === 'power' && crimper.steps.length === 0 && W.data.tools.every((t) => W.objects.has(t.object));
+    out.tools = drill.steps.join() === '13,17,18,20,24,28,31' && drill.station === 'power' && crimper.steps.length === 0 && W.data.tools.every((t) => W.objects.has(t.object));
     const meshes = []; W.objects.get('drills').g.traverse((x) => x.isMesh && meshes.push(x)); out.reuse = meshes.length > 0;     // the tutorial's drill model
     W.narrator.setMuted(true);                         // v3.1: the tour waits for a section's narration — muted here to test the timing alone
     $('wa-overview').click(); $('wa-play').click(); out.playing = W.playing;
@@ -2941,7 +2951,7 @@ async function testV30(browser) {
     out.goto = $('work-area').hidden && a.seq.pos === 6 && a.viewer.suspended === false;
     return out;
   });
-  check(wa.stations && wa.tools && wa.reuse, 'work area: overview, 6 stations from the photographs, review; tools at their stations with the steps that use them (drill 13, 18, 19, 21, 25, 30, 33; crimper none since v3.0), tutorial tool models reused');
+  check(wa.stations && wa.tools && wa.reuse, 'work area: overview, 6 stations from the photographs, review; tools at their stations with the steps that use them (v4.0 drill 13, 17, 18, 20, 24, 28, 31; crimper none since v3.0), tutorial tool models reused');
   check(wa.playing && wa.advanced && wa.paused && wa.next && wa.prev && wa.replay, 'work-area tour: play, automatic advance, pause, next / previous station, replay');
   check(wa.filter && wa.item && wa.goto, 'work area ↔ steps: "Highlight a step" marks its tools and hardware (step 13: drills, bins, hex flange bolts with TRY HARD); a tool shows its steps; a step chip opens that step and closes the work area');
   // 5 step 20 / 21: the whole unit turned over, the plate assembly waits on the table, lowered in afterwards; upright again after 21
@@ -2981,15 +2991,15 @@ async function testV30(browser) {
     return out;
   });
   check(flip.keys && flip.order && flip.waits && flip.turns && flip.table && flip.checks,
-    'step 20: the whole unit turns 180° about its front-back axis first (lifted clear of the floor, checked) while the plate assembly waits on the static worktable; it is installed only after the turn');
+    'step 19 (v4.0 numbering): the whole unit turns 180° about its front-back axis first (lifted clear of the floor, checked) while the plate assembly waits on the static worktable; it is installed only after the turn');
   check(flip.endFlipped && flip.start21 && flip.top && flip.end21 && flip.next,
-    'step 21: the unit stays upside down, the eight sheet metal screws go in from the top (views from above, rotation arrows), then the unit is turned upright again — step 22 starts upright');
+    'step 20: the unit stays upside down, the eight sheet metal screws go in from the top (views from above, rotation arrows), then the unit is turned upright again — step 21 starts upright');
   check(!errors.length, `no page errors in the v3.0 checks${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
   await page.close();
 }
 
 async function testV31(browser) {
-  console.log('\n[18] v3.1 clip nuts in one step, hardware panel on the left, step 16 view and locks, step 19 supports, step 21 drill, work area');
+  console.log('\n[18] v3.1 clip nuts in one step, hardware panel on the left, terminal locks and PE view (step 15 since v4.0), plate supports, plate drill, work area');
   const ROOT = path.join(__dirname, '..');
   const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
   const H = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/hardware.json'), 'utf8'));
@@ -3004,47 +3014,47 @@ async function testV31(browser) {
   const fitted = clipNodes.filter((n) => n.step === k2), pre = clipNodes.filter((n) => n.step === 0);
   const clipChecks = s2.checks.filter((c) => /^clip /.test(c.what));
   check(k2 === 1 && fitted.length === 14 && pre.length === 4 && clipNodes.every((n) => n.step === k2 || n.step === 0) && clipChecks.length === 14 && clipChecks.every((c) => c.clear)
-    && !A.steps.some((x) => /^Install the (base|access door) clip nuts$/.test(x.title)) && A.steps.length === 39,
-    `clip nuts: step 2 installs all 14 (8 base flange + 4 bracket supports + 2 upper door flange, 14 slide checks clear); the 4 delivered with the main body stay in step 1; no other step installs one; 39 steps`);
+    && !A.steps.some((x) => /^Install the (base|access door) clip nuts$/.test(x.title)) && A.steps.length === 37,
+    `clip nuts: step 2 installs all 14 (8 base flange + 4 bracket supports + 2 upper door flange, 14 slide checks clear); the 4 delivered with the main body stay in step 1; no other step installs one; 37 steps (v4.0)`);
   const h2 = H.steps[k2].items.filter((x) => x.id === 'clip-nut'), h11 = H.steps[T('Install the motor assembly in the unit')].items;
-  check(JSON.stringify(h2.map((x) => x.qty)) === '[8,4,2]' && h2.every((x) => x.isNew) && h11.length === 1 && h11[0].id === 'clip-nut' && !h11[0].isNew
+  check(JSON.stringify(h2.map((x) => x.qty)) === '[14]' && h2.every((x) => x.isNew) && h11.length === 1 && h11[0].id === 'clip-nut' && !h11[0].isNew
     && !A.steps[T('Install the motor assembly in the unit')].tracks.parts.some((tr) => /^Clip Nut/.test(byId.get(tr.node).name) && tr.keys.length > 1)
-    && Object.keys(TG.targets).length === 39 && Object.values(TG.targets).reduce((a, b) => a + b, 0) === TG.cycle_target_sec && TG.targets['Install the clip nuts'] === 75,
-    'hardware and plan: step 2 lists the clip nut once per location (8, 4, 2 — new); step 11 shows its 4 as already installed (in use, no motion); 39 planned times still add up to 45:00 (step 2 = 1:15)');
+    && Object.keys(TG.targets).length === 37 && Object.values(TG.targets).reduce((a, b) => a + b, 0) <= TG.cycle_target_sec && TG.targets['Install the clip nuts'] === 75,
+    'hardware and plan: step 2 lists the clip nut as one item (v4.0: ×14, new); step 11 shows its 4 as already installed (in use, no motion); 37 planned times within the 45:00 target (step 2 = 1:15)');
   const cue = NM.entries['unit-step-02'] && NM.entries['unit-step-02'].cueStarts;
   check(!!s2.camera.xrayFrom && s2.camera.xrayUntil > s2.camera.xrayFrom && s2.speechCues.length === 2 && !!cue && cue.every((c, i) => Math.abs(c[1] + 0.15 - s2.speechCues[i][1]) < 0.25)
     && NM.entries['unit-step-02'].duration <= s2.duration + 0.5,
     `step 2 voice and picture in step: the bracket-support and door sentences start when their clip nuts are shown (cues ${s2.speechCues.map((c) => c[1]).join(' / ')} s; x-ray only for the supports), the step lasts as long as its narration`);
-  // 2 step 16: phase 2 glides into the Connector_cameraPerspective view (distance-limited), locks pressed to their seated (CAD) pose
-  const k16 = T('Lock the connector insert terminals'), c16 = A.steps[k16].camera;
-  const gl = c16.shots.findIndex((sh) => sh[8] === 1), d = gl >= 0 ? c16.shots[gl].slice(4, 7) : [0, 0, 0], ref = [0.727, 0.515, 0.454], rn = Math.hypot(...ref);
-  const dot = d.reduce((a, v, i) => a + v * ref[i] / rn, 0);
-  const tool16 = c16.shotKinds.indexOf('tool');
-  check(gl > 1 && dot > 0.9995 && c16.shotMax && c16.shotMax[gl] > 0.15 && c16.shotMax[gl] < 0.3 && tool16 > gl && c16.shots[tool16].slice(4, 7).reduce((a, v, i) => a + v * ref[i] / rn, 0) > 0.9995
-    && c16.shots.slice(1, gl - 1).every((sh) => Math.abs(sh[5] - 0.88) < 0.01) && c16.shotBlocked.every((b) => b === 0),
-    `step 16: phase 1 (terminals 1-3) keeps its top view; phase 2 glides into the reference view (azimuth 32°, elevation 31°, camera limited to ${(c16.shotMax[gl] || 0).toFixed(3)} m so it stays outside the back panel) and keeps it for the PE screw`);
+  // 2 v4.0: the terminals are wired and locked one by one in step 15 (the separate lock step is gone); the PE screw in the Connector_cameraPerspective view (distance-limited)
+  const k16 = T('Prepare the motor leads, insert and lock each terminal'), c16 = A.steps[k16].camera;
+  const ref = [0.727, 0.515, 0.454], rn = Math.hypot(...ref), dotR = (sh) => sh.slice(4, 7).reduce((a, v, i) => a + v * ref[i] / rn, 0);
+  const tool16 = c16.shotKinds.indexOf('tool'), top16 = c16.shots.filter((sh) => Math.abs(sh[5] - 0.88) < 0.01);
+  check(T('Lock the connector insert terminals') < 0 && tool16 > 0 && dotR(c16.shots[tool16]) > 0.9995 && c16.shotMax && c16.shotMax[tool16] > 0.15 && c16.shotMax[tool16] < 0.3
+    && top16.length >= 3 && top16[0][0] < c16.shots[tool16][0] && c16.shotBlocked.every((b) => b === 0),
+    `step 15 (v4.0): terminals 1-3 in the top view; the PE screw in the reference view (azimuth 32°, elevation 31°, camera limited to ${(c16.shotMax[tool16] || 0).toFixed(3)} m so it stays outside the back panel); no view blocked`);
   const ins = A.nodes.find((n) => n.name === 'CSHM 06 Connector Insert'), btns = A.nodes.filter((n) => /^Actuator Button \d$/.test(n.name));
   const trOf = (k, id) => A.steps[k].tracks.parts.find((tr) => tr.node === id);
   const insT = trOf(k16, ins.id).keys.at(-1).slice(1, 4);
-  const seated = btns.every((b) => { const tr = trOf(k16, b.id); const L = tr.keys.at(-1).slice(1, 4); const F = tr.keys[0].slice(1, 4); return L.every((v, i) => Math.abs(v - insT[i]) < 1e-6) && Math.abs((F[1] - L[1]) - 0.0025) < 1e-6; });
+  const seated = btns.every((b) => { const tr = trOf(k16, b.id); const L = tr.keys.at(-1).slice(1, 4);
+    return L.every((v, i) => Math.abs(v - insT[i]) < 1e-6) && tr.keys.some((q) => Math.abs(q[2] - L[1] - 0.0025) < 1e-6 && Math.abs(q[1] - L[0]) < 1e-6); });   // lifted by the stroke, then seated
   const pa = A.steps[k16].tracks.fx.filter((f) => f.type === 'pressArrow');
   check(btns.length === 6 && seated && pa.length === 6 && pa.every((f) => f.press[1] > f.press[0] && f.t[0] < f.press[0] && f.t[1] > f.press[1] && Math.abs(f.stroke - 0.0025) < 1e-9),
-    'step 16 locks: each actuator button travels its whole stroke to the seated CAD pose relative to the insert (the supplied model has no lower position: the legs bear on the wire face) with an orange push arrow over it during the press');
+    'step 15 locks (v4.0): each actuator button travels its whole stroke to the seated CAD pose relative to the insert (the supplied model has no lower position: the legs bear on the wire face) with an orange push arrow over it during the press');
   // 3 step 19: the wooden supports stand under the measured plate underside; table and supports are solid obstacles (all clear)
   const k19 = T('Assemble the inlet bellmouth on its mounting plate'), sup = A.steps[k19].tracks.fx.find((f) => f.type === 'prop' && f.label === 'wooden supports');
   const k20 = T('Turn the unit over and install the bellmouth plate assembly');
   check(!!sup && sup.boxes.every((b) => Math.abs(b.max[1] - 0.00836) < 2e-5) && A.steps[k19].checks.every((c) => c.clear) && A.steps[k20].checks.every((c) => c.clear)
     && A.steps[k19].checks.some((c) => /plate laid upside down/.test(c.what)) && A.steps[k20].checks.some((c) => /plate assembly into the turned-over unit/.test(c.what)),
     'steps 19-20: the supports stop 0.5 mm under the plate (measured underside); plate, bellmouth, screws and drill checked against the worktable and the supports (also in the turned-over frame of step 20) — all clear');
-  // 4 step 21: the drill drives the screws it can reach (chuck and bit turning), the rest turn in by hand (flagged)
+  // 4 step 20 (v4.0): the drill drives the screws it can reach with the step-13 tool (no turning sub-parts), the rest turn in by hand (flagged)
   const k21 = T('Fasten the bellmouth plate and turn the unit upright'), s21 = A.steps[k21];
   const dr = s21.tracks.tools.find((tr) => tr.tool === 'drill');
-  const spun = dr && ['chuck', 'socket', 'bit'].every((c) => dr.sub[c] && dr.sub[c].at(-1)[1] < -6.28 * 4 * 3.9);
+  const spun = dr && !['chuck', 'socket', 'bit'].some((c) => dr.sub && dr.sub[c]);
   const drilled = s21.checks.filter((c) => /^drill on /.test(c.what));
   check(!!dr && spun && dr.extension > 0.1 && drilled.length === 4 && drilled.every((c) => c.clear) && s21.checks.some((c) => /^drill path/.test(c.what) && c.clear)
-    && s21.camera.shotKinds.filter((k) => k === 'tool').length === 4 && s21.camera.shots.filter((sh, i) => s21.camera.shotKinds[i] === 'tool').every((sh) => sh[7] > 0.15)
+    && s21.camera.shotKinds.filter((k) => k === 'tool').length === 4 && s21.camera.shots.filter((sh, i) => s21.camera.shotKinds[i] === 'tool').every((sh) => sh[7] >= 0.12 - 1e-6)   // v4.0: framed as in step 13
     && s21.tracks.fx.filter((f) => f.type === 'spinArrow').length === 8 && s21.flags.some((f) => /right-angle/.test(f)) && /cordless drill/.test(s21.text),
-    'step 21: the cordless drill (6 in extension, collision-checked) approaches, engages and turns 4 screws home with its chuck and bit turning, framed with its body; 4 screws under the back panel flange / spring nut angle turn in by hand (flagged)');
+    'step 20: the cordless drill (step-13 tool: 3/8 in socket, 6 in extension, collision-checked) approaches, engages and drives 4 screws home, framed with its body; 4 screws under the back panel flange / spring nut angle turn in by hand (flagged)');
   // 5 work area: reference camera, narration per section, voice controls
   const { page, errors } = await openApp(browser, speechMock(), { width: 1500, height: 860 }, { tutorial: 'unit' });
   await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.hwTray, null, 60000);
@@ -3101,6 +3111,249 @@ async function testV31(browser) {
     check(l.in && l.card && l.tools && (kind === 'landscape tablet' ? l.below : l.bottom), `hardware panel on a ${kind} (${vw}×${vh}): inside the view, clear of the step card and the view tools${kind === 'landscape tablet' ? ', below the card' : ', a strip along the bottom'}`);
   }
   await page.close();
+}
+
+
+async function testV40(browser) {
+  console.log('\n[20] v4.0 caulking inspection, step 15 locks, female connector, plate from the table, step-13 drill, in-house hardware, tapping removed, header, Unit Installation Production');
+  const ROOT = path.join(__dirname, '..');
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
+  const H = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/hardware.json'), 'utf8'));
+  const TG = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/step-targets.json'), 'utf8'));
+  const WA = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/workarea/workarea.json'), 'utf8'));
+  const NM = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/narration/manifest.json'), 'utf8'));
+  const byName = new Map(A.nodes.map((n) => [n.name, n])), byId = new Map(A.nodes.map((n) => [n.id, n]));
+  const T = (title) => A.steps.findIndex((x) => x.title === title);
+  const near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
+
+  // 1 step 1: caulking inspection inside the unit — joints lit per inspection point, walls solid, the rest ghosted, criteria spoken
+  const s1 = A.steps[0], cam1 = s1.camera;
+  const caulkWins = (cam1.inspect || []).filter((w) => w.keep && w.keep.length);
+  const keepNames = caulkWins.length ? caulkWins[0].keep.map((id) => byId.get(id).name) : [];
+  const fxI = s1.tracks.fx.filter((f) => f.type === 'inspect'), caulkFx = fxI.find((f) => f.faces.every((x) => !x.rings.length));
+  const tubes = caulkFx ? caulkFx.faces.map((f) => f.bends.length) : [];
+  check(caulkWins.length === 5 && ['Unit Body', 'Filter Base', 'Impeller Bracket Support (1)', 'Gauge Box Enclosure'].every((n) => keepNames.includes(n)) && !keepNames.includes('Back Panel')
+    && cam1.xray && cam1.xrayFrom > 20 && cam1.xrayUntil > cam1.xrayFrom && caulkFx && tubes.length === 5 && tubes[0] === 11 && tubes[4] === 11 && Math.min(...tubes) >= 1
+    && caulkWins.every((w, i) => !i || w.t[0] >= caulkWins[i - 1].t[0]) && caulkWins.every((w) => w.t[0] >= cam1.xrayFrom - 1 && w.t[1] <= cam1.xrayUntil + 1),
+    `step 1 caulking: 5 inspection points after the outside orbit (overview, left + gauge box, front + bracket foot, right, criteria), ${tubes.join('/')} caulked joints lit per point (orange tubes on the CAD edges), the joined walls and parts solid (${keepNames.length}), the rest ghosted (x-ray ${cam1.xrayFrom.toFixed(1)}–${cam1.xrayUntil.toFixed(1)} s)`);
+  check(/smooth and properly applied, dry, continuous over the whole edge, and free of imperfections such as scalps or irregularities/.test(s1.speech) && /caulking inside the unit/.test(s1.text)
+    && s1.speechCues.some((c) => c[0] === 'Every caulked joint') && NM.entries['unit-step-01'] && NM.entries['unit-step-01'].cueStarts.some((c) => /^Every caulked joint/.test(c[0])),
+    'step 1 caulking criteria exactly as supplied (smooth and properly applied, dry, no imperfections — scalps or irregularities —, continuous), in the step text and the natural voice, spoken while every joint is lit');
+
+  // 2 step 15: each terminal locked at once after its conductors are in; the step plays at 2x
+  const k15 = T('Prepare the motor leads, insert and lock each terminal'), s15 = A.steps[k15];
+  const btn = ['1', '2', '3', '4', '5', '6'].map((t) => byName.get(`Actuator Button ${t}`));
+  const press = s15.tracks.fx.filter((f) => f.type === 'pressArrow').map((f) => f.press);
+  const leads = s15.tracks.fx.filter((f) => f.type === 'cable' && f.end && /lead$/.test(f.label || ''));
+  const seatT = (label) => { const L = leads.find((f) => f.label === label); return L ? L.end.at(-1)[0] : null; };
+  const pairs = [['Black lead', 0], ['Grey lead', 0], ['Red lead', 1], ['Blue lead', 1], ['Orange lead', 2], ['Brown lead', 2], ['White 5 lead', 4], ['White 6 lead', 5]];
+  const lockAfter = pairs.every(([l, i]) => { const t = seatT(l); return t !== null && press[i][0] >= t && press[i][0] - t < 1.0; });
+  const nextLead = [['Red lead', 0], ['Orange lead', 1], ['White 5 lead', 3]].every(([l, i]) => { const L = leads.find((f) => f.label === l); return L && press[i][1] <= L.end.find((k) => k[0] > (press[i][0] - 3))[0] + 2; });
+  const old15 = 44.9;
+  check(k15 === 14 && s15.rate >= 2 && press.length === 6 && press.every((p, i) => !i || p[0] > press[i - 1][1]) && lockAfter && T('Lock the connector insert terminals') < 0
+    && btn.every((b) => s15.tracks.parts.some((tr) => tr.node === b.id)) && s15.tools.some((t) => t.id === 'screwdriver'),
+    `step 15: each terminal is locked right after its conductors are seated (button pressed ≤ 1 s later, in terminal order 1-2-3-4-5-6, then the PE screw) — the former step 16 is merged; plays at ${s15.rate}x: ${(s15.duration / s15.rate).toFixed(1)} s real for insertion + locking (v3.2 insertion alone ${old15} s)`);
+
+  // 3 step 16: hood screwed, then the female connector mated (levers closed), then the WARNING and the 230/3/60 labels
+  const k16 = T('Fit the connector hood and mate the female connector'), s16 = A.steps[k16];
+  const cpl = s16.tracks.fx.find((f) => f.type === 'coupler'), dec = s16.tracks.fx.filter((f) => f.type === 'decal');
+  const warn = dec.find((d) => d.id === 'plug-warning'), cfg = dec.find((d) => d.id === 'plug-prewired');
+  const hood = byName.get('Connector Hood');
+  const screwsEnd = Math.max(...s16.tracks.tools.filter((t) => t.tool === 'screwdriver').map((t) => t.keys.at(-1)[0]));
+  check(!!cpl && cpl.attach === hood.id && cpl.keys.at(-1)[1] === 0 && cpl.keys[0][1] < -0.05 && cpl.lever.at(-1)[1] === 0 && cpl.lever[0][1] > 0.5 && cpl.levers.length === 2 && cpl.src.length === 3
+    && cpl.keys[0][0] >= screwsEnd - 0.5 && warn && cfg && warn.keys[1][0] > cpl.lever.at(-1)[0] && cfg.keys[1][0] > warn.keys[1][0] && warn.attach === hood.id && cfg.attach === hood.id
+    && Math.abs(cfg.centre[1] - (-0.204)) < 0.002 && warn.centre[1] < -0.204 && s16.flags.some((f) => /REPRESENTATIVE/.test(f)),
+    'step 16: insert screws → female ILME connector brought up from below and pushed on, both levers closed → WARNING label on the female half → 230/3/60 label across both halves (representative connector from the TMAV hood geometry, flagged; attached to the hood)');
+
+  // 4 step 19: the plate assembly starts on the worktable, both in view, carried slowly into the turned-over unit
+  const k19 = T('Turn the unit over and install the bellmouth plate assembly'), s19 = A.steps[k19];
+  const plate = byName.get('Bellmouth Mounting Plate'), trP = s19.tracks.parts.find((tr) => tr.node === plate.id);
+  const stageShots = s19.camera.shots.filter((sh, i) => s19.camera.shotKinds[i] !== 'result').length;
+  check(!!trP && trP.stageUntil > 0 && s19.checks.every((c) => c.clear) && s19.camera.xrayFrom > trP.stageUntil + 3 && s19.duration > 15
+    && s19.camera.shots[0][3] > 0.2 && stageShots >= 4,
+    `step 19: the unit is turned over first; the plate assembly waits on the worktable (table and unit framed together from the start, x-ray only once it reaches the opening at ${s19.camera.xrayFrom.toFixed(1)} s) and is carried slowly (9 s) into the unit — path clear`);
+
+  // 5 step 20: the step-13 tool (drill, 3/8 in socket, extension) and its movement — no turning sub-parts
+  const k20 = T('Fasten the bellmouth plate and turn the unit upright'), s20 = A.steps[k20];
+  const d13 = A.steps[T('Fasten the motor mounting bracket')].tracks.tools.find((t) => t.tool === 'drill'), d20 = s20.tracks.tools.find((t) => t.tool === 'drill');
+  check(!!d13 && !!d20 && !d20.sub && !d13.sub && d20.extension === d13.extension && d20.socketAF === d13.socketAF && !d20.bit
+    && s20.checks.filter((c) => /^drill on /.test(c.what)).every((c) => c.clear) && /step 13/.test(s20.text),
+    `step 20: the same tool as step 13 — cordless drill, ${d13.socketAF} mm (3/8 in) socket, ${(d13.extension * 1000).toFixed(0)} mm extension — with the same movement (no separately turning chuck / bit parts); collision checks clear`);
+
+  // 6 hardware: AEROEX in-house parts, the motor sticker provided with the motor, one clip-nut item, the female connector
+  const inHouse = H.items.filter((i) => i.purchasing && i.purchasing.inHouse).map((i) => i.id).sort();
+  const sticker = H.items.find((i) => i.id === 'label-motor-info'), motor = H.items.find((i) => i.id === 'motorized-impeller');
+  const notProv = H.items.filter((i) => !i.purchasing).map((i) => i.id).sort();
+  check(JSON.stringify(inHouse) === JSON.stringify(['bellmouth-plate', 'clamp-bracket', 'filter-clamp', 'filter-cover', 'gauge-box-cover', 'impeller-guard', 'motor-bracket', 'stage-filter-1'])
+    && H.items.filter((i) => i.purchasing && i.purchasing.inHouse).every((i) => i.purchasing.supplier === 'Developed by AEROEX Manufacturing' && i.purchasing.supplierNumber === null)
+    && sticker.purchasing && sticker.purchasing.supplier === motor.purchasing.supplier && sticker.purchasing.vendorPartNumber === motor.purchasing.vendorPartNumber && sticker.purchasing.providedWith === 'motorized-impeller'
+    && JSON.stringify(notProv) === JSON.stringify(['connector-female', 'label-230', 'label-f001', 'label-f002', 'label-warning-orange']),
+    `hardware data: 8 AEROEX in-house components (supplier "Developed by AEROEX Manufacturing"); the motor information sticker carries the motorized impeller's supplier and vendor P/N (${sticker.purchasing.supplier} / ${sticker.purchasing.vendorPartNumber}, provided with the motor); the 4 labels and the female connector without data stay "Not provided"`);
+  const h2 = H.steps[1].items;
+  check(h2.length === 1 && h2[0].id === 'clip-nut' && h2[0].qty === 14 && H.prep.groups.length === 1 && H.prep.groups[0].qty === 14 && A.steps[1].hardware.length === 1 && A.steps[1].hardware[0].qty === 14
+    && WA.prep.groups.length === 1 && WA.prep.slots.length === 14,
+    'clip nuts: one hardware item ×14 in step 2 (hardware panel, step card, step list) and one position of 14 on the work-area preparation tray');
+
+  // 7 tapping removed: 37 steps, no tapping of the brackets, the brackets come from the worktable; plan 43:45 within 45:00
+  const kpb = T('Position the filter clamp bolt brackets'), br = byName.get('Filter Clamp Bolt Bracket');
+  const trB = A.steps[kpb].tracks.parts.find((tr) => tr.node === br.id);
+  const tot = Object.values(TG.targets).reduce((a, b) => a + b, 0);
+  check(A.steps.length === 37 && T('Tap the filter clamp bolt brackets') < 0 && !A.steps.some((s) => /Tap the filter clamp/.test(s.title)) && br.step === kpb && trB && Math.hypot(...trB.keys[0].slice(1, 4)) > 0.1
+    && Object.keys(TG.targets).length === 37 && tot === 2625 && TG.cycle_target_sec === 2700 && TG.targets['Prepare the motor leads, insert and lock each terminal'] === 390
+    && A.steps.every((s, i) => TG.targets[s.title] > 0) && Object.keys(NM.entries).filter((k) => /^unit-step-/.test(k)).length === 37,
+    `37 steps: the tapping step is removed (brackets supplied tapped, picked up from the worktable in step ${kpb + 1}); the plan keeps every other planned time — step 15 = 3:30 + 3:00 = 6:30, total ${Math.floor(tot / 60)}:${String(tot % 60).padStart(2, '0')} within the 45:00 target; 37 step recordings`);
+
+  // 8 header and sections; the hardware panel shows the new supplier data
+  const { page, errors } = await openApp(browser, speechMock(), { width: 1440, height: 900 }, { tutorial: 'unit' });
+  await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.hwTray, null, 60000);
+  const hd = await page.evaluate(async () => {
+    const a = window.app, out = {};
+    out.chips = document.getElementById('meta-chips').innerText;
+    out.sw = [...document.querySelectorAll('#tutorial-switch button')].map((b) => b.textContent);
+    out.on = document.querySelector('#tutorial-switch .is-on') && document.querySelector('#tutorial-switch .is-on').textContent;
+    out.parts = /Parts assembly/i.test(document.querySelector('.topbar').innerText);
+    out.prodHidden = document.getElementById('prod-bar').hidden;
+    const tray = async (k) => { a.seq.goTo(k); await new Promise((r) => setTimeout(r, 400)); return document.getElementById('hw-cards').innerText; };
+    out.t6 = await tray(5); out.t26 = await tray(25); out.t16 = await tray(15);
+    out.card6 = document.getElementById('step-hw') ? document.getElementById('step-hw').innerText : '';
+    a.seq.goTo(5); await new Promise((r) => setTimeout(r, 300));
+    out.card6 = document.querySelector('.hwp') ? document.querySelector('.hwp').innerText : '';
+    // at a caulking point: the walls solid, the back panel ghosted, the joints lit
+    a.seq.goTo(0); a.seq.pause(); const w = a.model.steps[0].camera.inspect.find((x) => x.keep);
+    a.seq.t = (w.t[0] + w.t[1]) / 2; a.rig.apply(0, a.seq.t); a.seq.resume(); a.seq.pause(); await new Promise((r) => setTimeout(r, 300));
+    const st = (n) => a.appearance.get(a.model.partIds.find((id) => a.model.node(id).name === n));
+    out.body = st('Unit Body'); out.back = st('Back Panel'); out.fb = st('Filter Base');
+    return out;
+  });
+  check(hd.chips.trim() === '231 components' && !/steps|phases/i.test(hd.chips) && JSON.stringify(hd.sw) === JSON.stringify(['Unit Installation Training', 'Unit Installation Production'])
+    && hd.on === 'Unit Installation Training' && !hd.parts && hd.prodHidden,
+    `header: only "${hd.chips.trim()}" (no steps / phases indicators); the section switch offers Unit Installation Training (on) and Unit Installation Production — Parts Assembly is no longer offered`);
+  check(/Developed by AEROEX Manufacturing/.test(hd.t6) && /In-house part/.test(hd.t6) && /Developed by AEROEX Manufacturing/.test(hd.card6)
+    && /CFM/.test(hd.t26) && /RO-TMK250-2-34/.test(hd.t26) && /Provided with the motorized impeller/i.test(hd.t26) && /Not provided/.test(hd.t26)
+    && /Female ILME connector/.test(hd.t16),
+    'hardware panel and step card: the motor mounting bracket (step 6) shows "Developed by AEROEX Manufacturing" / In-house part; step 26 shows the motor sticker with CFM / RO-TMK250-2-34, provided with the motorized impeller (the orange WARNING sticker still "Not provided"); step 16 lists the female ILME connector');
+  check(hd.body === 0 && hd.fb === 0 && hd.back === 1,
+    `caulking point in the app: the Unit Body and the Filter Base stay solid (normal), the Back Panel is ghosted (x-ray) — the joints inside are seen through it`);
+  // a saved "parts" choice no longer opens Parts Assembly (only the developer flag of the tests does)
+  const pp = await browser.newPage({ viewport: { width: 1000, height: 700 } });
+  await pp.addInitScript(() => { try { localStorage.setItem('mf550.tutorial', 'parts'); localStorage.removeItem('mf550.dev'); localStorage.setItem('mf550.narration.muted', 'true'); } catch (e) {} });
+  await pp.addInitScript(speechMock());
+  await pp.goto(`${BASE}/`);
+  await waitFor(pp, () => window.app && window.app.model, null, 120000);
+  const tut = await pp.evaluate(() => window.app.tutorial);
+  check(tut === 'unit', `a saved "Parts assembly" choice opens the unit installation (${tut}): Parts Assembly is not available to operators`);
+  await pp.close();
+  await page.close();
+
+  // 9 Unit Installation Production: Start, timer, planned-time playback and automatic advance, Finish, dashboard
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(pinProfile('high')); await ctx.addInitScript(pinTutorial('unit')); await ctx.addInitScript(speechMock()); await ctx.addInitScript(RUN_CLOCK);
+  const pg = await ctx.newPage(); const perr = []; pg.on('pageerror', (e) => perr.push(e.message));
+  await pg.goto(`${BASE}/?mode=production`);
+  await waitFor(pg, () => window.app && app.productionSession && document.getElementById('loader').style.display === 'none', null, 120000);
+  const p1 = await pg.evaluate(async () => {
+    const a = app, P = a.productionSession, out = {};
+    const bar = () => document.getElementById('prod-bar').innerText.replace(/\s+/g, ' ');
+    out.ready = bar(); out.sw = document.querySelector('#tutorial-switch .is-on').textContent; out.runChip = getComputedStyle(document.getElementById('run-ctl')).display;
+    out.noRun = !a.runs.run;
+    a.seq.goTo(0); await new Promise((r) => setTimeout(r, 200)); out.noAuto = !a.runs.run;       // navigation alone never starts a run
+    a.seq.goTo(-2);
+    document.querySelector('#prod-bar [data-act="start"]').click(); await new Promise((r) => setTimeout(r, 400));
+    out.started = { pos: a.seq.pos, run: a.runs.run && a.runs.run.mode, planned: P.planned, speed: a.seq.speed, passes: P.passes, pass: (a.seq.duration + a.seq.hold) / a.seq.rate, bar: bar() };
+    // the step's animation fills exactly its planned time: whole passes at the fitted speed
+    out.fit = Math.abs(P.passes * out.started.pass / a.seq.speed - P.planned) < 0.01;
+    const tick = (s) => { for (let k = 0; k < s; k++) { window.__T += 1000; P.tick(); } };
+    const tickBig = (n) => { for (let k = 0; k < n; k++) { window.__T += 15000; P.tick(); } };   // fast time (15 s per tick)
+    tick(74); out.at74 = a.seq.pos; tick(2); out.at76 = a.seq.pos;
+    out.step2 = { planned: P.planned, passes: P.passes, fit: Math.abs(P.passes * ((a.seq.duration + a.seq.hold) / a.seq.rate) / a.seq.speed - P.planned) < 0.01 };
+    // step 15 (planned 6:30, played at 2x): many passes, each near natural speed — reached by the automatic advance
+    let guard = 0; while (a.seq.pos < 14 && guard++ < 400) tickBig(1);
+    out.s15 = { pos: a.seq.pos, planned: P.planned, passes: P.passes, speed: a.seq.speed, rate: a.seq.rate };
+    // pause: the step clock stops, the session timer does not
+    const c0 = P.stepClock, e0 = P.elapsed; a.seq.pause(); tick(10); out.pausedStep = P.stepClock - c0; out.pausedSession = P.elapsed - e0; a.seq.resume();
+    // the rest of the session in fast time: every step advances by itself at its planned time, the last waits for Finish
+    guard = 0; while (a.seq.pos < a.seq.last && guard++ < 600) tickBig(1);
+    tickBig(30); out.last = a.seq.pos; out.state = P.state; out.elapsed = Math.round(P.elapsed); out.over = document.getElementById('prod-bar').classList.contains('is-over');
+    out.barOver = bar();
+    document.querySelector('#prod-bar [data-act="finish"]').click();
+    for (let k = 0; k < 900 && P.state === 'saving'; k++) await new Promise((r) => setTimeout(r, 200));   // the save waits for the queued heartbeats (fast test clock)
+    out.finished = P.state; out.result = bar();
+    const recs = await a.runs.store.all();
+    out.rec = recs.map((r) => ({ status: r.status, mode: r.mode, completed: r.steps.filter((x) => x.completed_at).length, prod: r.production }));
+    return out;
+  });
+  check(/Not started/.test(p1.ready) && /Start/.test(p1.ready) && /45:00/.test(p1.ready) && p1.sw === 'Unit Installation Production' && p1.runChip === 'none' && p1.noRun && p1.noAuto,
+    `production section: its own bar (title, Start, 45:00 target, current step); navigating alone starts nothing — a session starts only with Start`);
+  check(p1.started.pos === 0 && p1.started.run === 'production' && p1.started.planned === 75 && p1.fit && /Step 1 \/ 37/.test(p1.started.bar) && /Planned 1:15/.test(p1.started.bar)
+    && p1.at74 === 0 && p1.at76 === 1 && p1.step2.planned === TG.targets['Install the clip nuts'] && p1.step2.fit,
+    `Start: new production run, step 1 plays at once for its planned 1:15 (${p1.started.passes} pass at ${p1.started.speed.toFixed(2)}x of its ${p1.started.pass.toFixed(1)} s animation) and the session moves to step 2 by itself at 1:15 — no NEXT needed; step 2 likewise fits its plan`);
+  check(p1.s15.pos === 14 && p1.s15.planned === 390 && p1.s15.passes >= 10 && p1.s15.speed > 0.8 && p1.s15.speed < 1.3 && p1.s15.rate === 2 && p1.pausedStep === 0 && p1.pausedSession === 10,
+    `planned-time playback: step 15 (6:30) repeats its ${p1.s15.passes} passes at ${p1.s15.speed.toFixed(2)}x (never a frozen slow motion); Pause stops the step clock (0 s) while the session timer goes on (10 s)`);
+  check(p1.last === 36 && p1.state === 'done' && p1.elapsed > 2700 && p1.over && /Over target/i.test(p1.barOver) && p1.finished === 'finished' && /Completed in/.test(p1.result) && /exceeded by/.test(p1.result)
+    && p1.rec.length === 1 && p1.rec[0].status === 'completed' && p1.rec[0].mode === 'production' && p1.rec[0].completed === 37 && p1.rec[0].prod.target_sec === 2700 && p1.rec[0].prod.exceeded === true
+    && p1.rec[0].prod.completion === 'completed' && Math.abs(p1.rec[0].prod.elapsed_sec - p1.elapsed) <= 1,
+    `the whole session: 37 steps advanced at their planned times; the last step waits for Finish; the timer keeps counting past 45:00 (shown as over target); Finish saves ONE completed production record (37 steps, ${Math.floor(p1.elapsed / 60)}:${String(p1.elapsed % 60).padStart(2, '0')}, target exceeded) through the existing recorder`);
+  // finished early → incomplete (never completed); a reload resumes a session in progress with its timer
+  const p2 = await pg.evaluate(async () => {
+    const a = app, P = a.productionSession, out = {};
+    document.querySelector('#prod-bar [data-act="start"]').click(); await new Promise((r) => setTimeout(r, 300));
+    for (let k = 0; k < 16; k++) { window.__T += 10000; P.tick(); }
+    out.pos = a.seq.pos; out.id = a.runs.run.id; out.t = window.__T;
+    return out;
+  });
+  await pg.evaluate(() => app.runs.flush());
+  await pg.evaluate((t) => sessionStorage.setItem('T', String(t + 30000)), p2.t);
+  await pg.addInitScript(() => { const t = sessionStorage.getItem('T'); if (t) window.__T = +t; });
+  await pg.reload();
+  await waitFor(pg, () => window.app && app.productionSession && app.productionSession.state === 'running' && app.seq.isStep, null, 120000);
+  const p3 = await pg.evaluate(async () => {
+    const a = app, P = a.productionSession, out = {};
+    await new Promise((r) => setTimeout(r, 400));
+    out.pos = a.seq.pos; out.id = a.runs.run && a.runs.run.id; out.elapsed = Math.round(P.elapsed); out.msg = document.getElementById('prod-bar').innerText;
+    document.querySelector('#prod-bar [data-act="finish"]').click(); await new Promise((r) => setTimeout(r, 200));
+    out.confirm = P.state; out.confirmText = document.getElementById('prod-bar').innerText.replace(/\s+/g, ' ');
+    document.querySelector('#prod-bar [data-act="finish"]').click();
+    for (let k = 0; k < 900 && P.state === 'saving'; k++) await new Promise((r) => setTimeout(r, 200));
+    const recs = await a.runs.store.all();
+    out.rec = recs.filter((r) => r.id === out.id).map((r) => ({ status: r.status, completed_at: r.completed_at, finished_at: r.finished_at, prod: r.production }))[0];
+    return out;
+  });
+  check(p3.id === p2.id && p3.pos === p2.pos && p3.elapsed >= 190 && /resumed/i.test(p3.msg) && p3.confirm === 'confirm' && /saved as incomplete/.test(p3.confirmText)
+    && p3.rec && p3.rec.status === 'incomplete' && !p3.rec.completed_at && !!p3.rec.finished_at && p3.rec.prod.completion === 'finished_early' && p3.rec.prod.exceeded === false,
+    `reload during a session: the same run resumes at step ${p3.pos + 1} (the first not completed) and the timer continues from the start (${p3.elapsed} s, the reload gap included); Finish before the last step asks first and saves it as INCOMPLETE (finished early), never as completed`);
+  // dashboard: both production records with their status
+  const dash = await ctx.newPage();
+  await dash.goto(`${BASE}/dashboard.html`);
+  await waitFor(dash, () => document.querySelectorAll('#sel-unit option').length >= 2, null, 60000);
+  const dd = await dash.evaluate(() => ({ opts: [...document.querySelectorAll('#sel-unit option')].map((o) => o.textContent) }));
+  check(dd.opts.filter((o) => /Production/.test(o)).length === 2 && dd.opts.some((o) => /Finished early/.test(o)) && dd.opts.some((o) => /Completed/.test(o)),
+    `dashboard: the production sessions appear with the other units (${dd.opts.length} listed: ${dd.opts.map((o) => o.split(' · ').slice(1, 3).join(' ')).join(' | ')})`);
+  await dash.close();
+  // a step without a planned time is reported and never timed automatically
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctx2.addInitScript(pinProfile('high')); await ctx2.addInitScript(pinTutorial('unit')); await ctx2.addInitScript(speechMock()); await ctx2.addInitScript(RUN_CLOCK);
+  await ctx2.route('**/assets/unit/step-targets.json*', async (route) => {
+    const res = await route.fetch(); const j = await res.json(); delete j.targets['Install the clip nuts'];
+    route.fulfill({ response: res, body: JSON.stringify(j), headers: { ...res.headers(), 'content-type': 'application/json' } });
+  });
+  const pm = await ctx2.newPage();
+  await pm.goto(`${BASE}/?mode=production`);
+  await waitFor(pm, () => window.app && app.productionSession && document.getElementById('loader').style.display === 'none', null, 120000);
+  const pmo = await pm.evaluate(async () => {
+    const a = app, P = a.productionSession, out = {};
+    document.querySelector('#prod-bar [data-act="start"]').click(); await new Promise((r) => setTimeout(r, 300));
+    out.msg = document.getElementById('prod-bar').innerText;
+    for (let k = 0; k < 8; k++) { window.__T += 10000; P.tick(); }
+    out.pos1 = a.seq.pos; out.planned = P.planned; out.bar = document.getElementById('prod-bar').innerText;
+    for (let k = 0; k < 40; k++) { window.__T += 15000; P.tick(); }
+    out.pos2 = a.seq.pos;
+    return out;
+  });
+  check(/No planned time for step 2/.test(pmo.msg) && pmo.pos1 === 1 && pmo.planned === null && /No planned time/.test(pmo.bar) && pmo.pos2 === 1,
+    'a step without a planned time (step 2 removed from the plan here) is reported at Start and on the step, and is never timed automatically: it waits for NEXT (no fallback time invented)');
+  await ctx2.close();
+  check(!errors.length && !perr.length, `no page errors in the v4.0 checks${errors.concat(perr).length ? ': ' + errors.concat(perr).slice(0, 3).join(' | ') : ''}`);
+  await ctx.close();
 }
 
 
@@ -3188,6 +3441,7 @@ async function testV32(browser) {
     if (run('v30')) await testV30(browser);
     if (run('v31')) await testV31(browser);
     if (run('v32')) await testV32(browser);
+    if (run('v40')) await testV40(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

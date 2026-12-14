@@ -247,6 +247,7 @@ class Step:
         self.shots = []                            # camera shots (build-time), see _shot / to_json
         self.carrier = None                        # v3.0: whole-unit carrier keys (turn_unit), fx 'carrier'
         self.driver_times = []                     # v3.0: (engage, seated, label) per screwdriver target
+        self.rate = 1.0                            # v4.0: playback speed of the step (step clock per real second), e.g. step 15: 2x
 
     def cue(self, prefix, t=None):
         """v2.6: narration sync — the spoken sentence that starts with `prefix` begins at step time t (default: now).
@@ -324,7 +325,7 @@ class Step:
 
     # ---------------------------------------------------------------- generic rigid placement
     def place(self, names, path, tilt=None, dur=None, label=None, allow=(), final_allow=(), ease_last=True, pivot=None, tilt_rate=None,
-              tilt_from=0.0):
+              tilt_from=0.0, shots=True):
         """Rigid group from path[0] (offset from CAD, mm) through path[...] to the CAD position.
         tilt=(axis, deg): extra rotation about the group centre at the start, removed along the path."""
         names = list(names)
@@ -351,10 +352,12 @@ class Step:
         size = float(np.linalg.norm(hi - lo))
         motion = pts[-2] - pts[-1] if len(pts) > 1 else np.zeros(3)
         mid = (lo + hi) / 2 + pts[0] / 2
-        self._shot(self.t, mid, radius=float(np.linalg.norm(pts[0]) / 2 + size / 2), kind="wide",
-                   axis=unit(motion) if np.linalg.norm(motion) > 1 else None, ignore=names)
-        self._shot(self.t + dur * S.PLACE.detail_shot_at, (lo + hi) / 2, radius=max(S.PLACE.detail_min_radius, size / 2 * S.PLACE.detail_pad), kind="detail",
-                   axis=unit(motion) if np.linalg.norm(motion) > 1 else None, ignore=names)
+        if shots:                                     # v4.0: a step may frame the motion itself (step 19: table → unit)
+            self._shot(self.t, mid, radius=float(np.linalg.norm(pts[0]) / 2 + size / 2), kind="wide",
+                       axis=unit(motion) if np.linalg.norm(motion) > 1 else None, ignore=names)
+            self._shot(self.t + dur * S.PLACE.detail_shot_at, (lo + hi) / 2, radius=max(S.PLACE.detail_min_radius, size / 2 * S.PLACE.detail_pad), kind="detail",
+                       axis=unit(motion) if np.linalg.norm(motion) > 1 else None, ignore=names)
+        self.place_times = [self.t + dur * (sum(seg[:k]) / total) for k in range(len(seg) + 1)]   # v4.0: when each path point is reached
         for n in names:
             if self.parts[n]["keys"]:                 # already moving (e.g. impeller onto the shaft first)
                 self._key(n, self.t, T0, q0)
@@ -1673,6 +1676,42 @@ class Step:
                                                for n, ax in zip(w["rivets"], w["axes"])]) for w in wins]))
         return self
 
+    def caulk_inspect(self, points, keep, end):
+        """v4.0 step 1 caulking inspection (Caulking_Reference1 / 2): after the outside orbit the camera looks INSIDE the main body.
+        X-ray from the first glide to the last point (camera.xrayFrom / xrayUntil): the parts in `keep` (the walls and parts the
+        caulking joins) stay solid, every other part is ghosted (camera.inspect[].keep). points = [{dir, target, radius, seams, cue,
+        words}] in inspection order — the camera glides to each point, its sentence starts on arrival, and its caulked joints
+        (seams: [(p0, p1)] mm, tube centres in the inside corners) are lit while it is spoken (fx 'inspect', no rivet rings).
+        A point may light the joints of every point (all=True: the overview and the acceptance criteria). end = the closing
+        view {dir, target, radius} outside the unit."""
+        I = S.CAULK_INSPECT
+        keep_ids = [self.u.ids[n] for n in keep]
+        wins = []
+
+        def shot(t, f, glide=True, kind="wide"):
+            self.shots.append(dict(t=round(t, 3), target=[float(x) for x in f["target"]], dir=[float(x) for x in unit(f["dir"])],
+                                   radius=float(f["radius"]), kind=kind, blocked=[], glide=glide))
+        self.camera["xray"] = True
+        self.camera["xrayFrom"] = round(self.t + I.move * 0.5, 3)     # the walls go transparent while the camera moves in
+        everything = list(dict.fromkeys(tuple(map(tuple, sg)) for p in points for sg in p["seams"]))   # every joint once
+        for p in points:
+            g = self.t; a = g + I.move
+            self.shots.append(dict(self.shots[-1], t=round(g, 3), glide=False))                  # held until the glide starts
+            shot(a, p)
+            c = a - I.cue_before
+            if p.get("cue"): self.cue(p["cue"], c)
+            self.t = max(a + I.hold, c + p.get("words", 0.0) + S.STEP.speech_tail)
+            wins.append(dict(t=[round(a - I.lit_before, 3), round(self.t + I.lit_after, 3)], seams=everything if p.get("all") else p["seams"]))
+        self.camera["xrayUntil"] = round(self.t + I.move * 0.5, 3)
+        self.shots.append(dict(self.shots[-1], t=round(self.t, 3), glide=False))
+        shot(self.t + I.move, end, kind="result"); self.t += I.move + S.INSPECT.end_hold
+        self.camera["result"] = False
+        self.camera.setdefault("inspect", [])
+        self.camera["inspect"] += [dict(t=w["t"], parts=[], keep=keep_ids) for w in wins]
+        self.fx.append(dict(_si=True, type="inspect", colour=S.INSPECT.colour, bendR=I.tube_r * M, ringR=S.INSPECT.ring_r * M, fade=S.INSPECT.fade,
+                            faces=[dict(t=w["t"], bends=[[round(v * M, 6) for v in (*p0, *p1)] for p0, p1 in w["seams"]], rings=[]) for w in wins]))
+        return self
+
     def storage(self, boxes, slots, move, skip):
         """v2.5 workshop storage (fx 'storage'): rack boxes (mm), stored copies of the finished unit at `slots` (offsets, mm), the
         unit carried along `move` ([[t, dx, dy, dz]], mm) — runtime carrier offset; `skip` = interior parts left out of the copies."""
@@ -2030,6 +2069,7 @@ class Step:
                         # v3.1: camera distance limit per shot (m, 0 = none): the camera stays outside the unit whatever the viewport
                         **({"shotMax": [round(s.get("max", 0.0) * M, 4) for s in self.shots]} if any(s.get("max") for s in self.shots) else {})),
             focus=[u.ids[n] for n in (self.focus or self.components)], duration=dur,
+            **({"rate": float(self.rate)} if self.rate != 1.0 else {}),
             checks=self.checks, tracks=dict(parts=parts, tools=tools, fx=fx),
         )
 

@@ -21,14 +21,15 @@ const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const today = () => localDate(new Date().toISOString(), tz);
 const params = new URLSearchParams(location.search);
 const STATUS_TEXT = { on_target: 'On target', over_target: 'Over target', bottleneck: 'Bottleneck !', pending: 'Pending', in_progress: 'In progress', no_target: 'No target' };
-const RUN_STATUS = { in_progress: 'In progress', completed: 'Completed', abandoned: 'Abandoned' };
+const RUN_STATUS = { in_progress: 'In progress', completed: 'Completed', abandoned: 'Abandoned', incomplete: 'Finished early (incomplete)' };
+const MODE_TEXT = { production: 'Production', training: 'Training' };       // v4.0: Unit Installation Production / Training
 const num = (v) => v.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const mins = (sec) => clock(sec);                                            // v2.9: seconds → "m:ss", display only
 const signedMin = (sec) => clock(sec, { signed: true });
 const PLAN_STATE = {
   on_schedule: ['on_target', 'On schedule'], behind: ['bottleneck', 'Behind schedule'], over_target: ['bottleneck', 'Over the cycle target'],
   completed_on_target: ['on_target', 'Completed within target'], completed_over_target: ['bottleneck', 'Completed over target'],
-  not_started: ['pending', 'Not started'], no_plan: ['no_target', 'No plan'],
+  not_started: ['pending', 'Not started'], no_plan: ['no_target', 'No plan'], incomplete: ['incomplete', 'Finished early (incomplete)'],
 };
 const DEFAULT_UNITS = 4;                                     // latest units shown first (up to MAX_UNITS by choice)
 
@@ -160,7 +161,7 @@ function openDelete() {
   const unit = $('del-unit');
   unit.replaceChildren(document.createTextNode(r.unit_serial_number ? `Unit ${r.unit_serial_number}` : 'Unit without serial number'));
   const sm = document.createElement('small');
-  sm.textContent = `${RUN_STATUS[r.status] || r.status} · ${localDate(t, tz)} ${localTime(t, tz)}${s ? ` · ${s.steps_completed} of ${s.steps_total} steps timed` : ''} · ${r.id}`;
+  sm.textContent = `${MODE_TEXT[r.mode] || 'Training'} · ${RUN_STATUS[r.status] || r.status} · ${localDate(t, tz)} ${localTime(t, tz)}${s ? ` · ${s.steps_completed} of ${s.steps_total} steps timed` : ''}${s && s.production ? ` · session ${clock(s.production.elapsed_sec)} of the ${clock(s.production.target_sec)} target${s.production.exceeded ? ' (target exceeded)' : ''}` : ''} · ${r.id}`;
   unit.appendChild(sm);
   $('del-text').textContent = `Its assembly record and step times are removed ${S.ds.mode === 'api' ? 'from the assembly API' : 'from this device'} and the figures and charts are recalculated without it. Only this unit is deleted. This cannot be undone.`
     + (r.status === 'in_progress' ? ' The run is still in progress: its timing in the assembly view stops.' : '');
@@ -245,7 +246,7 @@ function renderSelector() {
   for (const r of runs) {
     const o = document.createElement('option'); o.value = r.id;
     const t = r.completed_at || r.started_at;
-    o.textContent = `${r.unit_serial_number || 'No serial'} · ${RUN_STATUS[r.status]} · ${localDate(t, tz)} ${localTime(t, tz)}`;
+    o.textContent = `${r.unit_serial_number || 'No serial'} · ${MODE_TEXT[r.mode] || 'Training'} · ${RUN_STATUS[r.status]} · ${localDate(t, tz)} ${localTime(t, tz)}`;
     sel.appendChild(o);
   }
   sel.value = S.selectedUnitId || '';
@@ -343,7 +344,10 @@ function renderPlan() {
   } else {
     const live = P.current;
     stat('Actual elapsed', mins(P.elapsed_sec), live ? `In progress · step ${live.step_number}: ${mins(live.recorded_sec)} of ${live.planned_sec !== null ? mins(live.planned_sec) : '—'} planned`
-      : s.status === 'completed' ? `Completed ${s.completed_time}` : 'Production time recorded');
+      : s.status === 'completed' ? `Completed ${s.completed_time}` : s.status === 'incomplete' ? `Finished early · ${s.steps_completed} of ${s.steps_total} steps` : 'Production time recorded');
+    // v4.0: a Unit Installation Production session — its wall-clock session time (Start → Finish) against the 45:00 target
+    if (s.production) stat('Production session', mins(s.production.elapsed_sec), `Start to Finish, target ${mins(s.production.target_sec)}${s.production.exceeded ? ' · target exceeded' : ''}`,
+      s.production.exceeded ? 'over' : 'good');
     if (P.remaining_sec === null) stat('Remaining', '—', 'No cycle target');
     else if (P.remaining_sec >= 0) stat('Remaining', mins(P.remaining_sec), s.status === 'completed' ? 'Left of the cycle target' : `Of the ${mins(P.cycle_sec)} cycle`, s.status === 'completed' ? 'good' : null);
     else stat('Remaining', `Over by ${mins(-P.remaining_sec)}`, `Past the ${mins(P.cycle_sec)} cycle target`, 'over');
@@ -421,7 +425,8 @@ function renderTable() {
   const v = s.total_variance_sec;
   td(ft, v === null ? '—' : signedMin(v), 'num ' + (v === null ? 'muted-val' : v > 0 ? 'var-over' : 'var-under'));
   const last = td(ft, '');
-  last.appendChild(s.status === 'completed' ? badge('completed', `Completed ${s.completed_time}`) : s.status === 'in_progress' ? badge('in_progress', 'In progress') : badge('abandoned', 'Abandoned'));
+  last.appendChild(s.status === 'completed' ? badge('completed', `Completed ${s.completed_time}`) : s.status === 'in_progress' ? badge('in_progress', 'In progress')
+    : s.status === 'incomplete' ? badge('incomplete', 'Finished early · incomplete') : badge('abandoned', 'Abandoned'));
   foot.appendChild(ft);
 }
 

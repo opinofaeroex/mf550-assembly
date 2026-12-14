@@ -4,7 +4,7 @@
 export const CONFIG = {
   /** Product name shown in the interface (the CAD/internal identifier stays MF-550-210-B). */
   productName: 'Mist-Fit 550',
-  version: '3.2.0',
+  version: '4.0.0',
 
   assemblyUrl: 'assets/model/assembly.json',
   modelDir: 'assets/model/',
@@ -16,8 +16,15 @@ export const CONFIG = {
    */
   tutorials: {
     default: 'unit',
-    unit: { label: 'Unit installation', assemblyUrl: 'assets/unit/assembly.json', modelDir: 'assets/unit/' },
-    parts: { label: 'Parts assembly', assemblyUrl: 'assets/model/assembly.json', modelDir: 'assets/model/' },
+    unit: { label: 'Unit Installation Training', assemblyUrl: 'assets/unit/assembly.json', modelDir: 'assets/unit/' },
+    // v4.0: the Parts Assembly process is no longer offered (no switch, never from a saved choice); kept only for the
+    // regression tests of the shared viewer features, opened with ?tutorial=parts
+    parts: { label: 'Parts assembly', assemblyUrl: 'assets/model/assembly.json', modelDir: 'assets/model/', hidden: true },
+  },
+  /** v4.0: the two sections of the unit installation (header switch; URL ?mode= > saved choice > training). */
+  modes: {
+    training: { label: 'Unit Installation Training' },
+    production: { label: 'Unit Installation Production' },
   },
 
   /**

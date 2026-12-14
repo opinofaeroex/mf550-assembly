@@ -10,6 +10,8 @@ import { esc } from '../ui/text.js';
  * and the work-area tour all read the same record; nothing here invents or completes purchasing data.
  */
 export const NOT_PROVIDED = 'Not provided';
+/** v4.0: components developed and manufactured by AEROEX (hardware.json purchasing.inHouse) have no vendor part number. */
+export const IN_HOUSE_PN = 'In-house part';
 
 export class HardwareCatalog {
   static async load(base) {
@@ -42,7 +44,10 @@ export class HardwareCatalog {
   static buy(item) {
     const p = item && item.purchasing;
     if (!p) return { provided: false, supplier: NOT_PROVIDED, number: null, pn: NOT_PROVIDED, stock: null, confirm: false };
-    return { provided: true, supplier: p.supplier, number: p.supplierNumber, pn: p.vendorPartNumber, stock: p.erpStock,
+    // v4.0: AEROEX in-house components (no outside supplier, no supplier number) and items provided with another one
+    // (the motor information sticker comes with the motorized impeller: that item's supplier and vendor P/N)
+    return { provided: true, supplier: p.supplier, number: p.supplierNumber ?? null, pn: p.vendorPartNumber || (p.inHouse ? IN_HOUSE_PN : NOT_PROVIDED),
+      stock: p.erpStock, inHouse: !!p.inHouse, withItem: p.providedWith ? (p.providedWithName || p.providedWith) : null,
       confirm: p.match === 'Medium' || p.match === 'Low', match: p.match, uom: p.uom, qtyPerUom: p.qtyPerUom };
   }
 
@@ -58,7 +63,7 @@ export class HardwareCatalog {
       return `<li class="hwp-item" data-hw="${esc(item.id)}">`
         + `<span class="hwp-name"><b>${qty} ×</b> ${esc(item.name)}${isNew ? '' : ' <span class="hwp-tag">in use</span>'}</span>`
         + (use ? `<span class="hwp-use">${esc(use)}</span>` : '')
-        + `<span class="hwp-buy">Supplier: ${sup} · Vendor P/N: ${pn}${b.stock ? ` · ERP ${esc(b.stock)}` : ''}${b.confirm ? ' · <span class="hwp-conf">ERP match to confirm</span>' : ''}</span>`
+        + `<span class="hwp-buy">Supplier: ${sup} · Vendor P/N: ${pn}${b.stock ? ` · ERP ${esc(b.stock)}` : ''}${b.withItem ? ` · <span class="hwp-with">provided with the ${esc(b.withItem.toLowerCase())} (motor manufacturing)</span>` : ''}${b.confirm ? ' · <span class="hwp-conf">ERP match to confirm</span>' : ''}</span>`
         + '</li>';
     }).join('');
     return `<div class="hwp" aria-label="Hardware and purchasing information"><div class="hwp-head">Hardware &amp; purchasing</div><ul class="hwp-list">${li}</ul></div>${t}`;
