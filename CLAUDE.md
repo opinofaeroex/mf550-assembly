@@ -85,6 +85,18 @@ sessions.
   depends on it). Shapes, printed artwork and procedural surfaces are drawn by `js/workarea/Shapes.js`; tool models in the
   work area are the light copies of `npm run workarea:models` (re-run after changing a tutorial tool GLB). Keep the scene under
   400 meshes / 420 000 triangles on the High profile. Run `ONLY=v32 npm test` after changes to the work area.
+- **v4.0.** 37 steps. Two sections of the unit installation: *Training* (default) and *Production* (`?mode=production`,
+  `js/production/ProductionSession.js`). Production plays each step for exactly its planned time from
+  `assets/unit/step-targets.json` (whole animation passes at a fitted speed) and advances through `App.next` — never a
+  hardcoded or invented duration: a step without a planned time is reported and waits for NEXT. Production runs use the
+  same RunRecorder / store / dashboard (`mode: 'production'`, `production` session fields); a run finished before its last
+  step is saved `incomplete`, never `completed`. The plan may add up to less than `cycle_target_sec` (43:45 of 45:00 —
+  nothing reallocated). Parts Assembly is not offered to operators (`tutorials.parts.hidden`; tests use the `mf550.dev`
+  flag). A step may play faster than real time (`Step.rate`, step 15 = 2×: narration cues, Quick Look and production use
+  step time / rate). In-house AEROEX components and items provided with another one are declared in
+  `build_hardware.py` (`IN_HOUSE`, `PROVIDED_WITH`) — never guessed. Step 1's caulked joints (`caulk_points`) come from
+  Caulking_Reference1/2. The female ILME connector is a representative fx `coupler` (hood geometry mirrored), attached to
+  the hood. Run `ONLY=v40 npm test` after changes to these.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -93,7 +105,7 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18, ONLY=v32: 19, ONLY=v40: 20)
 npm run unit:hardware                                       # v3.0 hardware.json + pictures (after a step or purchasing-list change)
 npm run workarea:build                                      # v3.0 work area data
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps

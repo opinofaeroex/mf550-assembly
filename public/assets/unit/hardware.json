@@ -2,8 +2,8 @@
  "version": 1,
  "generated": "pipeline/unit/build_hardware.py",
  "source": {
-  "purchasing": "pipeline/unit/data/hardware-purchasing.csv — 'Supplier match' of Mist-Fit-550_Hardware-by-Step_with-Suppliers.xlsx (ERP__Suppliers.xlsx, Aeroex, 2026-12-07); authoritative — missing entries are shown as 'Not provided'",
-  "quantities": "CAD node counts and the authored 39-step sequence (assets/unit/assembly.json)"
+  "purchasing": "pipeline/unit/data/hardware-purchasing.csv — 'Supplier match' of Mist-Fit-550_Hardware-by-Step_with-Suppliers.xlsx (ERP__Suppliers.xlsx, Aeroex, 2026-12-07); authoritative — missing entries are shown as 'Not provided'; v4.0: AEROEX in-house components and the motor sticker (provided with the motorized impeller) per engineering 2026-12-14",
+  "quantities": "CAD node counts and the authored 37-step sequence (assets/unit/assembly.json)"
  },
  "items": [
   {
@@ -32,8 +32,6 @@
    "imageKind": "cad",
    "quantityPerUnit": 14,
    "relatedSteps": [
-    2,
-    2,
     2,
     11
    ],
@@ -329,7 +327,19 @@
    "stepQty": {
     "6": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -471,11 +481,11 @@
    "quantityPerUnit": 3,
    "relatedSteps": [
     10,
-    31
+    29
    ],
    "stepQty": {
     "10": 1,
-    "31": 2
+    "29": 2
    },
    "purchasing": {
     "supplier": "AMAZON",
@@ -516,11 +526,11 @@
    "quantityPerUnit": 8,
    "relatedSteps": [
     13,
-    25
+    24
    ],
    "stepQty": {
     "13": 4,
-    "25": 4
+    "24": 4
    },
    "purchasing": {
     "supplier": "TRY HARD",
@@ -557,11 +567,11 @@
    "quantityPerUnit": 1,
    "relatedSteps": [
     14,
-    17
+    16
    ],
    "stepQty": {
     "14": 1,
-    "17": 1
+    "16": 1
    },
    "purchasing": {
     "supplier": "NEDCO",
@@ -598,11 +608,11 @@
    "quantityPerUnit": 1,
    "relatedSteps": [
     14,
-    17
+    16
    ],
    "stepQty": {
     "14": 1,
-    "17": 1
+    "16": 1
    },
    "purchasing": {
     "supplier": "NEDCO",
@@ -683,12 +693,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    15,
-    16
+    15
    ],
    "stepQty": {
-    "15": 1,
-    "16": 1
+    "15": 1
    },
    "purchasing": {
     "supplier": "NEDCO",
@@ -718,6 +726,27 @@
    }
   },
   {
+   "id": "connector-female",
+   "name": "Female ILME connector (supply side)",
+   "category": "Electrical",
+   "purchasingKey": "Female ILME connector (supply side)",
+   "spec": "Mates with the TMAV 06 hood (FemaleConnector_MistFit550_UnitAssembly photograph): grey housing, two locking levers, cable gland — part number not supplied; shown as a representative model",
+   "nodes": [],
+   "image": "assets/unit/hardware/connector-female.jpg",
+   "imageKind": "photo",
+   "quantityPerUnit": 1,
+   "relatedSteps": [
+    16
+   ],
+   "stepQty": {
+    "16": 1
+   },
+   "purchasing": null,
+   "workArea": "hardware",
+   "packedSeparately": false,
+   "render": null
+  },
+  {
    "id": "label-plug-warning",
    "name": "WARNING label — high voltage, do not disconnect the plug",
    "category": "Label / decal",
@@ -728,10 +757,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    17
+    16
    ],
    "stepQty": {
-    "17": 1
+    "16": 1
    },
    "purchasing": {
     "supplier": "EMINENT",
@@ -760,10 +789,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    17
+    16
    ],
    "stepQty": {
-    "17": 1
+    "16": 1
    },
    "purchasing": null,
    "workArea": "labels",
@@ -783,12 +812,24 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    18
+    17
    ],
    "stepQty": {
-    "18": 1
+    "17": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -814,10 +855,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 4,
    "relatedSteps": [
-    18
+    17
    ],
    "stepQty": {
-    "18": 4
+    "17": 4
    },
    "purchasing": {
     "supplier": "WHITECAP",
@@ -853,14 +894,26 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    19,
-    20
+    18,
+    19
    ],
    "stepQty": {
-    "19": 1,
-    "20": 1
+    "18": 1,
+    "19": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -883,12 +936,12 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    19,
-    20
+    18,
+    19
    ],
    "stepQty": {
-    "19": 1,
-    "20": 1
+    "18": 1,
+    "19": 1
    },
    "purchasing": {
     "supplier": "CFM",
@@ -929,10 +982,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 6,
    "relatedSteps": [
-    19
+    18
    ],
    "stepQty": {
-    "19": 6
+    "18": 6
    },
    "purchasing": {
     "supplier": "WHITECAP",
@@ -975,10 +1028,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 8,
    "relatedSteps": [
-    21
+    20
    ],
    "stepQty": {
-    "21": 8
+    "20": 8
    },
    "purchasing": {
     "supplier": "WHITECAP",
@@ -1034,12 +1087,24 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    22
+    21
    ],
    "stepQty": {
-    "22": 1
+    "21": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -1080,10 +1145,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    22
+    21
    ],
    "stepQty": {
-    "22": 1
+    "21": 1
    },
    "purchasing": null,
    "workArea": "labels",
@@ -1125,10 +1190,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    23
+    22
    ],
    "stepQty": {
-    "23": 1
+    "22": 1
    },
    "purchasing": {
     "supplier": "CAMFIL CANADA",
@@ -1184,10 +1249,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    23
+    22
    ],
    "stepQty": {
-    "23": 1
+    "22": 1
    },
    "purchasing": null,
    "workArea": "labels",
@@ -1208,14 +1273,26 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    24,
-    25
+    23,
+    24
    ],
    "stepQty": {
-    "24": 1,
-    "25": 1
+    "23": 1,
+    "24": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -1237,10 +1314,10 @@
    "imageKind": "representative",
    "quantityPerUnit": 0,
    "relatedSteps": [
-    24
+    23
    ],
    "stepQty": {
-    "24": 1
+    "23": 1
    },
    "purchasing": {
     "supplier": "PREMIER GASKETS",
@@ -1271,10 +1348,10 @@
    "imageKind": "representative",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    24
+    23
    ],
    "stepQty": {
-    "24": 1
+    "23": 1
    },
    "purchasing": {
     "supplier": "TRY HARD",
@@ -1310,10 +1387,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 4,
    "relatedSteps": [
-    25
+    24
    ],
    "stepQty": {
-    "25": 4
+    "24": 4
    },
    "purchasing": {
     "supplier": "WHITECAP",
@@ -1347,10 +1424,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    26
+    25
    ],
    "stepQty": {
-    "26": 1
+    "25": 1
    },
    "purchasing": {
     "supplier": "EMINENT",
@@ -1379,10 +1456,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    26
+    25
    ],
    "stepQty": {
-    "26": 1
+    "25": 1
    },
    "purchasing": {
     "supplier": "EMINENT",
@@ -1411,10 +1488,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    26
+    25
    ],
    "stepQty": {
-    "26": 1
+    "25": 1
    },
    "purchasing": {
     "supplier": "EMINENT",
@@ -1445,10 +1522,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    27
+    26
    ],
    "stepQty": {
-    "27": 1
+    "26": 1
    },
    "purchasing": {
     "supplier": "DPM",
@@ -1480,10 +1557,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 2,
    "relatedSteps": [
-    27
+    26
    ],
    "stepQty": {
-    "27": 2
+    "26": 2
    },
    "purchasing": {
     "supplier": "WHITECAP",
@@ -1517,12 +1594,25 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    27
+    26
    ],
    "stepQty": {
-    "27": 1
+    "26": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "CFM",
+    "supplierNumber": 13,
+    "vendorPartNumber": "RO-TMK250-2-34",
+    "erpStock": "CS-122",
+    "erpDescription": "Motorized Impeller TMK250 230/460V",
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": "ACTIVE",
+    "match": "High",
+    "providedWith": "motorized-impeller",
+    "providedWithName": "Motorized impeller",
+    "note": "Provided by the motor manufacturer with the motorized impeller (motor manufacturing): the sticker identifies that motor and is not bought separately"
+   },
    "workArea": "labels",
    "packedSeparately": false,
    "render": null
@@ -1538,10 +1628,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    27
+    26
    ],
    "stepQty": {
-    "27": 1
+    "26": 1
    },
    "purchasing": null,
    "workArea": "labels",
@@ -1559,10 +1649,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    27
+    26
    ],
    "stepQty": {
-    "27": 1
+    "26": 1
    },
    "purchasing": {
     "supplier": "EMINENT",
@@ -1594,14 +1684,24 @@
    "imageKind": "cad",
    "quantityPerUnit": 2,
    "relatedSteps": [
-    28,
-    29
+    27
    ],
    "stepQty": {
-    "28": 2,
-    "29": 2
+    "27": 2
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -1617,17 +1717,24 @@
    "category": "Fastener",
    "purchasingKey": "Pan Head Machine Screw",
    "spec": "Ø4.09 mm · 6.35 mm under head (1/4 in) · recessed head (drive type not modelled)",
-   "nodes": [],
+   "nodes": [
+    "n142",
+    "n143",
+    "n213",
+    "n214",
+    "n215",
+    "n216"
+   ],
    "image": "assets/unit/hardware/pan-head-screw.png",
    "imageKind": "cad",
    "quantityPerUnit": 6,
    "relatedSteps": [
-    30,
-    33
+    28,
+    31
    ],
    "stepQty": {
-    "30": 4,
-    "33": 2
+    "28": 4,
+    "31": 2
    },
    "purchasing": {
     "supplier": "WHITECAP",
@@ -1645,7 +1752,9 @@
    "packedSeparately": false,
    "render": {
     "view": "bolt",
-    "nodes": []
+    "nodes": [
+     "n142"
+    ]
    }
   },
   {
@@ -1662,10 +1771,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 2,
    "relatedSteps": [
-    30
+    28
    ],
    "stepQty": {
-    "30": 2
+    "28": 2
    },
    "purchasing": {
     "supplier": "BOLTS PLUS",
@@ -1702,10 +1811,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 2,
    "relatedSteps": [
-    30
+    28
    ],
    "stepQty": {
-    "30": 2
+    "28": 2
    },
    "purchasing": {
     "supplier": "TRY HARD",
@@ -1733,7 +1842,7 @@
    "name": "Pressure gauge (0–5 in WC, 1/4 in NPT)",
    "category": "Component",
    "purchasingKey": "Pressure Gauge",
-   "spec": "1/4 in NPT entrance thread (step 32)",
+   "spec": "1/4 in NPT entrance thread (step 30)",
    "nodes": [
     "n90"
    ],
@@ -1741,10 +1850,10 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    33
+    31
    ],
    "stepQty": {
-    "33": 1
+    "31": 1
    },
    "purchasing": {
     "supplier": "KODIAK",
@@ -1780,12 +1889,24 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    33
+    31
    ],
    "stepQty": {
-    "33": 1
+    "31": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": false,
    "render": {
@@ -1806,10 +1927,10 @@
    "imageKind": "artwork",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    34
+    32
    ],
    "stepQty": {
-    "34": 1
+    "32": 1
    },
    "purchasing": {
     "supplier": "EMINENT",
@@ -1853,12 +1974,12 @@
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
-    35,
-    37
+    33,
+    35
    ],
    "stepQty": {
-    "35": 1,
-    "37": 1
+    "33": 1,
+    "35": 1
    },
    "purchasing": {
     "supplier": "CAMFIL CANADA",
@@ -1899,7 +2020,7 @@
    "name": "Filter clamp (packed separately)",
    "category": "Component",
    "purchasingKey": "Filter Clamp",
-   "spec": "Packed separately with the unit — not fitted in the 39 steps",
+   "spec": "Packed separately with the unit — not fitted in the 37 steps",
    "nodes": [
     "n165"
    ],
@@ -1908,7 +2029,19 @@
    "quantityPerUnit": 1,
    "relatedSteps": [],
    "stepQty": {},
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "Developed by AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+   },
    "workArea": "components",
    "packedSeparately": true,
    "render": {
@@ -1923,7 +2056,7 @@
    "name": "Filter clamp knob (packed separately)",
    "category": "Component",
    "purchasingKey": "Filter Clamp Knob",
-   "spec": "Packed separately with the unit — not fitted in the 39 steps",
+   "spec": "Packed separately with the unit — not fitted in the 37 steps",
    "nodes": [
     "n102",
     "n103"
@@ -1967,20 +2100,8 @@
    "items": [
     {
      "id": "clip-nut",
-     "qty": 8,
-     "use": "Base flange: snap onto the 8 mounting holes from below, threaded side out",
-     "isNew": true
-    },
-    {
-     "id": "clip-nut",
-     "qty": 4,
-     "use": "Impeller bracket supports: 2 on each support",
-     "isNew": true
-    },
-    {
-     "id": "clip-nut",
-     "qty": 2,
-     "use": "Upper door flange: the 2 upper door bolt holes, threaded side out",
+     "qty": 14,
+     "use": "All 14 at once: base flange 8 (from below, threaded side out), impeller bracket supports 4 (2 each), upper door flange 2 (threaded side out)",
      "isNew": true
     }
    ]
@@ -2166,31 +2287,19 @@
   },
   {
    "step": 15,
-   "title": "Prepare the motor leads and insert them into the insert",
+   "title": "Prepare the motor leads, insert and lock each terminal",
    "items": [
     {
      "id": "cshm-insert",
      "qty": 1,
-     "use": "Bare conductors into the open terminals (buttons up)",
+     "use": "Each bare conductor into its terminal, locked at once (button down; GND: PE screw)",
      "isNew": true
     }
    ]
   },
   {
    "step": 16,
-   "title": "Lock the connector insert terminals",
-   "items": [
-    {
-     "id": "cshm-insert",
-     "qty": 1,
-     "use": "Press each button down to lock; PE screw",
-     "isNew": false
-    }
-   ]
-  },
-  {
-   "step": 17,
-   "title": "Fit the connector hood over the insert",
+   "title": "Fit the connector hood and mate the female connector",
    "items": [
     {
      "id": "connector-hood",
@@ -2205,21 +2314,27 @@
      "isNew": false
     },
     {
+     "id": "connector-female",
+     "qty": 1,
+     "use": "Mated from below, both levers closed",
+     "isNew": true
+    },
+    {
      "id": "label-plug-warning",
      "qty": 1,
-     "use": "On the hood face",
+     "use": "On the female connector face",
      "isNew": true
     },
     {
      "id": "label-230",
      "qty": 1,
-     "use": "On the other hood face",
+     "use": "Across both connector halves",
      "isNew": true
     }
    ]
   },
   {
-   "step": 18,
+   "step": 17,
    "title": "Install the impeller guard",
    "items": [
     {
@@ -2237,7 +2352,7 @@
    ]
   },
   {
-   "step": 19,
+   "step": 18,
    "title": "Assemble the inlet bellmouth on its mounting plate",
    "items": [
     {
@@ -2261,13 +2376,13 @@
    ]
   },
   {
-   "step": 20,
+   "step": 19,
    "title": "Turn the unit over and install the bellmouth plate assembly",
    "items": [
     {
      "id": "bellmouth-plate",
      "qty": 1,
-     "use": "Plate assembly (step 19) into the turned-over unit",
+     "use": "Plate assembly (step 18) from the worktable into the turned-over unit",
      "isNew": false
     },
     {
@@ -2279,19 +2394,19 @@
    ]
   },
   {
-   "step": 21,
+   "step": 20,
    "title": "Fasten the bellmouth plate and turn the unit upright",
    "items": [
     {
      "id": "plate-screw",
      "qty": 8,
-     "use": "From the top of the turned-over unit — drill on a 6 in extension (4), by hand (4)",
+     "use": "From the top of the turned-over unit — drill on a 6 in extension (as in step 13), by hand where it cannot reach",
      "isNew": true
     }
    ]
   },
   {
-   "step": 22,
+   "step": 21,
    "title": "Install Stage Filter 1",
    "items": [
     {
@@ -2309,7 +2424,7 @@
    ]
   },
   {
-   "step": 23,
+   "step": 22,
    "title": "Install Stage Filter 2",
    "items": [
     {
@@ -2327,7 +2442,7 @@
    ]
   },
   {
-   "step": 24,
+   "step": 23,
    "title": "Apply the black silicone to the door gasket",
    "items": [
     {
@@ -2351,13 +2466,13 @@
    ]
   },
   {
-   "step": 25,
+   "step": 24,
    "title": "Install and fasten the filter cover",
    "items": [
     {
      "id": "filter-cover",
      "qty": 1,
-     "use": "Over the filter opening (step 24)",
+     "use": "Over the filter opening (step 23)",
      "isNew": false
     },
     {
@@ -2375,7 +2490,7 @@
    ]
   },
   {
-   "step": 26,
+   "step": 25,
    "title": "Apply the front panel decals",
    "items": [
     {
@@ -2399,7 +2514,7 @@
    ]
   },
   {
-   "step": 27,
+   "step": 26,
    "title": "Rivet the data tag and apply the back-panel labels",
    "items": [
     {
@@ -2435,31 +2550,19 @@
    ]
   },
   {
-   "step": 28,
-   "title": "Tap the filter clamp bolt brackets",
-   "items": [
-    {
-     "id": "clamp-bracket",
-     "qty": 2,
-     "use": "Tap two holes each to #8-32 UNC",
-     "isNew": true
-    }
-   ]
-  },
-  {
-   "step": 29,
+   "step": 27,
    "title": "Position the filter clamp bolt brackets",
    "items": [
     {
      "id": "clamp-bracket",
      "qty": 2,
-     "use": "Position inside the side panels",
-     "isNew": false
+     "use": "Supplied tapped (#8-32 UNC): position inside the side panels",
+     "isNew": true
     }
    ]
   },
   {
-   "step": 30,
+   "step": 28,
    "title": "Fasten the filter clamp bolt brackets",
    "items": [
     {
@@ -2483,7 +2586,7 @@
    ]
   },
   {
-   "step": 31,
+   "step": 29,
    "title": "Coil the motor cable and secure it with two cable ties",
    "items": [
     {
@@ -2495,12 +2598,12 @@
    ]
   },
   {
-   "step": 32,
+   "step": 30,
    "title": "Tap the gauge mounting hole",
    "items": []
   },
   {
-   "step": 33,
+   "step": 31,
    "title": "Install the pressure gauge and its box cover",
    "items": [
     {
@@ -2524,7 +2627,7 @@
    ]
   },
   {
-   "step": 34,
+   "step": 32,
    "title": "Apply the level sticker and check the pressure gauge",
    "items": [
     {
@@ -2536,7 +2639,7 @@
    ]
   },
   {
-   "step": 35,
+   "step": 33,
    "title": "Install the Fibre Bed Filter",
    "items": [
     {
@@ -2548,12 +2651,12 @@
    ]
   },
   {
-   "step": 36,
+   "step": 34,
    "title": "Electrical system verification",
    "items": []
   },
   {
-   "step": 37,
+   "step": 35,
    "title": "Remove the Fibre Bed Filter",
    "items": [
     {
@@ -2565,12 +2668,12 @@
    ]
   },
   {
-   "step": 38,
+   "step": 36,
    "title": "Final assembly overview",
    "items": []
   },
   {
-   "step": 39,
+   "step": 37,
    "title": "Move the unit to workshop storage",
    "items": []
   }
@@ -2591,21 +2694,9 @@
   "groups": [
    {
     "step": 2,
-    "qty": 8,
+    "qty": 14,
     "title": "Install the clip nuts",
-    "location": "Base flange"
-   },
-   {
-    "step": 2,
-    "qty": 4,
-    "title": "Install the clip nuts",
-    "location": "Impeller bracket supports"
-   },
-   {
-    "step": 2,
-    "qty": 2,
-    "title": "Install the clip nuts",
-    "location": "Upper door flange"
+    "location": "Base flange 8 · impeller bracket supports 4 · upper door flange 2"
    }
   ]
  }

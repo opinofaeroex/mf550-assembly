@@ -813,3 +813,30 @@ html.workarea-open .gesture-chip, html.workarea-open .gesture-toast { display: n
   .hw-tray.is-compact .hw-card { flex: 0 0 230px; }
 }
 
+
+/* ---------------------------------------------------------------- v4.0 Unit Installation Production */
+.prod-bar { flex: none; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; padding: 8px 16px; background: #10161d;
+  border-bottom: 1px solid var(--line); color: var(--text); }
+.prod-title { display: flex; flex-direction: column; gap: 2px; min-width: 220px; flex: 1 1 320px; }
+.prod-kicker { font: 700 11px/1.2 var(--sans, inherit); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.prod-step { font-weight: 600; font-size: 14px; }
+.prod-plan { font-size: 12px; color: var(--text-2); }
+.prod-plan b { color: var(--text); }
+.prod-warn { color: #f3c27a; }
+.prod-clock { display: flex; gap: 18px; }
+.prod-clock > div { display: flex; flex-direction: column; align-items: flex-start; }
+.prod-l { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: .06em; }
+.prod-v { font: 700 26px/1.1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+.prod-v.over { color: #ff9a6b; }
+.prod-bar.is-over .prod-v[data-v="elapsed"] { color: #ff9a6b; }
+.prod-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.prod-actions .btn { padding: 9px 18px; font-weight: 700; }
+.prod-start { min-width: 120px; }
+.prod-confirm { font-size: 13px; color: #f3c27a; max-width: 320px; }
+.prod-result { font-size: 13px; padding: 6px 10px; border-radius: 8px; }
+.prod-result.ok { background: rgba(60, 207, 142, .14); color: #7fe0b2; }
+.prod-result.warn { background: rgba(255, 176, 64, .12); color: #f3c27a; }
+.prod-msg { flex-basis: 100%; margin: 0; font-size: 12px; color: #f3c27a; }
+.btn-danger { background: #b3402c; color: #fff; border: 0; }
+html[data-mode="production"] .speed { display: none; }            /* the planned times set the playback speed */
+html[data-mode="production"] #run-ctl { display: none !important; }

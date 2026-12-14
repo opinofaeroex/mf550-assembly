@@ -331,9 +331,10 @@ class PRESS_ARROW:
 
 
 class STEP21:
-    """v3.1 step 21: the eight plate screws driven with the cordless drill (chuck and bit turning) from the top of the turned-over unit."""
-    af = 6.35                     # mm: the 1/4 in hex placeholder bit (as for the guard and bellmouth screws)
-    socket_depth = 1.5            # mm: bit engagement in the recessed pan head
+    """v3.1 step 21 (v4.0: step 20): the eight plate screws driven from the top of the turned-over unit — v4.0 with the step-13 tool
+    (cordless drill, 3/8 in socket, socket extension) and its movement."""
+    af = 9.44                     # v4.0: mm — the step-13 3/8 in socket (same tool model and movement as step 13, engineering)
+    socket_depth = 1.5            # mm: engagement over the pan head
     turns = 4                     # turns shown while the screw runs home (seating turns not specified)
     extensions = (0.0, 76.2, 152.4, 228.6, 304.8)   # mm (0, 3, 6, 9, 12 in): the shortest one that reaches every screw is used
 
@@ -474,3 +475,42 @@ class INSPECT:
     fade = 0.35                   # s fade in / out of a face's highlights
     colour = "#ff7a1a"            # the app's orange highlight (scene/Appearance.js ACTIVE_COLOR)
     min_bend = 40.0               # mm: shorter non-planar strips (holes, notches) are not bends
+
+
+class CAULK_INSPECT:
+    """v4.0 step 1: caulking inspection inside the main body (Caulking_Reference1 / 2): Step.caulk_inspect — x-ray with the
+    joined parts solid, the camera glides to each inspection point, the caulked joints are lit (orange tubes, fx 'inspect')."""
+    move = 1.6                    # s camera glide between inspection points
+    hold = 2.2                    # s minimum dwell on a point (its sentence may lengthen it)
+    cue_before = 0.3              # s the point's sentence starts before the camera has fully arrived
+    lit_before = 0.5              # s the point's joints light up before the arrival …
+    lit_after = 0.2               # … and stay after the next glide has started
+    tube_r = 3.0                  # mm radius of the highlight tube along a caulked joint (centre in the inside corner)
+
+
+class STEP15:
+    """v4.0 step 15: leads inserted and each terminal locked at once (v3.2 steps 15 + 16), played faster."""
+    rate = 2.0                    # playback speed of the step (step clock / real time): at least 2x the v3.2 speed (engineering)
+    lock_after = 0.4              # s (step clock) between the conductors seated and the terminal's button pressed down
+    press_dur = 0.8               # s (step clock) of the button stroke: 0.4 s at 2x, the press arrow travelling down with it
+
+
+class FEMALE:
+    """v4.0 step 16: the female ILME connector (supply side) — representative fx 'coupler' (FemaleConnector_MistFit550_UnitAssembly)."""
+    body_scale = 0.62             # body length / hood length (photographed proportion: the lower housing is shorter than the hood)
+    approach = -95.0              # mm below the mated pose when it is brought up
+    align = -10.0                 # mm: aligned under the hood before it is pushed on
+    lever_open_deg = 40.0         # levers open while it is pushed on, then closed over the hood pegs
+    lever_pivot = 16.0            # mm below the mating face (on the female housing)
+    lever_len = 40.0              # mm
+    lever_w, lever_t = 9.0, 2.5   # mm (stainless steel bar)
+    lever_gap = 3.0               # mm outside the narrow ends
+    peg_y = 18.0                  # mm above the mating face (on the hood)
+    lever_colour = "#c9ccd1"
+    colour = "#8e9399"            # grey thermoplastic housing (photograph)
+    gland_colour = "#1d1f22"      # black cable gland (photograph)
+
+
+class STEP19:
+    """v4.0 step 19 (v3.2 step 20): the bellmouth plate assembly picked up from the worktable and carried into the turned-over unit."""
+    carry_dur = 9.0               # s for the whole path (lift, carry to the front opening, in, down) — slow, steady, easy to follow

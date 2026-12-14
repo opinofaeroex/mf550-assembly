@@ -84,7 +84,9 @@ export class UnitQuickLook {
     const objs = this.#objects(root);
     const savedVis = objs.map((o) => o.visible);
     const isStep = pos >= 0 && pos < model.stepCount;
-    const dur = isStep ? Math.max(0.5, model.steps[pos].duration || 0) : 0;
+    const rate = isStep ? model.steps[pos].rate || 1 : 1;       // v4.0: a faster step (rate) plays in real time in Quick Look too
+    const stepDur = isStep ? model.steps[pos].duration || 0 : 0;
+    const dur = isStep ? Math.max(0.5, stepDur / rate) : 0;
     const fps = this.fps;
     const times = [];
     if (isStep) { for (let i = 0; i * (1 / fps) < dur - 1e-6; i++) times.push(+(i / fps).toFixed(4)); times.push(+dur.toFixed(4)); }
@@ -111,7 +113,7 @@ export class UnitQuickLook {
       const n = times.length;
       for (const o of objs) samples.set(o, { mats: new Float32Array(16 * n), vis: new Uint8Array(n) });
       times.forEach((t, i) => {
-        rig.apply(pos, t);
+        rig.apply(pos, Math.min(stepDur, t * rate));
         for (const o of objs) {
           const s = samples.get(o);
           this.#local(o, m).toArray(s.mats, 16 * i);
@@ -169,7 +171,7 @@ export class UnitQuickLook {
     }
 
     // ---- 3. export: the step's final state for everything static; parts of later steps (ghost / hidden) left out
-    if (isStep) rig.apply(pos, dur);
+    if (isStep) rig.apply(pos, stepDur);
     const lift = Number.isFinite(minY) ? Math.max(0, -minY) : 0;
     const savedY = root.position.y;
     const exporter = new USDZExporter();
@@ -191,7 +193,7 @@ export class UnitQuickLook {
     } finally {
       root.position.y = savedY;
       objs.forEach((o, i) => { o.visible = savedVis[i]; });
-      if (isStep) rig.apply(pos, Math.min(this.seq.t, dur));    // back to what the viewer shows
+      if (isStep) rig.apply(pos, Math.min(this.seq.t, stepDur));    // back to what the viewer shows
       root.updateMatrixWorld(true);
       viewer.requestRender();
     }

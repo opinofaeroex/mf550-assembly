@@ -53,7 +53,8 @@ export class Details {
       const p = hw.purchasing;
       rows.push(['Hardware item', `<dd>${esc(hw.name)} · ${hw.quantityPerUnit} per unit · steps ${hw.relatedSteps.join(', ') || '—'}</dd>`]);
       rows.push(['Supplier', p ? `<dd>${esc(p.supplier)}${p.supplierNumber != null ? ` <span class="muted">#${esc(p.supplierNumber)}</span>` : ''}</dd>` : '<dd class="missing">Not provided</dd>']);
-      rows.push(['Vendor P/N', p ? `<dd class="mono">${esc(p.vendorPartNumber)}${p.erpStock ? ` <span class="muted">· ERP ${esc(p.erpStock)}</span>` : ''}</dd>` : '<dd class="missing">Not provided</dd>']);
+      rows.push(['Vendor P/N', p ? `<dd class="mono">${esc(p.vendorPartNumber || (p.inHouse ? 'In-house part' : 'Not provided'))}${p.erpStock ? ` <span class="muted">· ERP ${esc(p.erpStock)}</span>` : ''}</dd>` : '<dd class="missing">Not provided</dd>']);
+      if (p && p.providedWith) rows.push(['Note', `<dd>Provided with the ${esc((p.providedWithName || p.providedWith).toLowerCase())} (motor manufacturing)</dd>`]);   // v4.0
     }
     if (flag) rows.push(['Geometry note', `<dd>${esc(flag)}</dd>`]);
     this.els.grid.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt>${v}`).join('');

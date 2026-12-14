@@ -22,10 +22,15 @@ import { RUN_SCHEMA, WORKFLOW } from './analytics.js';
  *    operator as a time: the interface shows only that a run is being timed (the green dot).
  */
 export class RunRecorder extends EventTarget {
+  /**
+   * v4.0: `mode` — 'training' (Unit Installation Training: a run starts by itself when step 1 is shown) or 'production' (Unit
+   * Installation Production: `autoStart` false — a run starts only with start(), the Start button). Each mode resumes only its own
+   * run in progress after a refresh; the record carries `mode` (and the production session fields set at the finish).
+   */
   constructor({ store, steps, version, idleMs = 5 * 60 * 1000, minStepMs = 1500, tickMs = 1000, heartbeatMs = 5000, maxTickGap = 5000,
-    now = () => Date.now(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone, sync = null } = {}) {
+    now = () => Date.now(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone, sync = null, mode = 'training', autoStart = true } = {}) {
     super();
-    Object.assign(this, { store, steps, version, idleMs, minStepMs, tickMs, heartbeatMs, maxTickGap, now, tz, sync });
+    Object.assign(this, { store, steps, version, idleMs, minStepMs, tickMs, heartbeatMs, maxTickGap, now, tz, sync, mode, autoStart });
     this.run = null;                 // the run in progress (or null)
     this.lastCompleted = null;       // v2.8: the run completed last in this session, until the next run starts
     this.completing = null;          // v2.8: the completion being saved (idempotent completeRun)
@@ -43,7 +48,7 @@ export class RunRecorder extends EventTarget {
 
   async #init() {
     await this.store.open();
-    const mine = (await this.store.all()).filter((r) => r.workflow === WORKFLOW && r.status === 'in_progress')
+    const mine = (await this.store.all()).filter((r) => r.workflow === WORKFLOW && r.status === 'in_progress' && (r.mode || 'training') === this.mode)
       .sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
     // only one run can be in progress on a device: older leftovers (should not exist) are closed as abandoned
     for (const old of mine.slice(1)) { old.status = 'abandoned'; old.abandon_reason = 'superseded'; old.open_visit = null; await this.store.put(old); }
@@ -82,12 +87,26 @@ export class RunRecorder extends EventTarget {
     this.lastInput = t;                                   // navigating is operator activity
     if (!(pos >= 0 && pos < this.steps.length)) { this.#persist(); this.#emit('change'); return; }
     if (!this.run) {
-      if (pos !== 0) { this.#emit('change'); return; }  // timing starts at step 1 only
+      if (pos !== 0 || !this.autoStart) { this.#emit('change'); return; }  // timing starts at step 1 only (production: start())
       this.#startRun(t);
     }
     this.#openVisit(pos, t);
     this.#persist(true);
     this.#emit('change');
+  }
+
+  /**
+   * v4.0 (production): start a run now — the Start button. `extra` fields are stored on the record (e.g. production target).
+   * Returns the run, or null when a run of this mode is already in progress (it is never replaced silently).
+   */
+  start(extra = {}) {
+    if (this.run) return null;
+    const t = this.now();
+    this.#startRun(t, extra);
+    this.lastInput = t;
+    this.#persist(true);
+    this.#emit('change');
+    return this.run;
   }
 
   setSerial(serial) {
@@ -104,18 +123,20 @@ export class RunRecorder extends EventTarget {
    * SAVED before the run is closed. If the store refuses it, the run stays in progress (nothing is lost) and the
    * promise rejects, so the interface can offer a retry instead of restarting.
    */
-  completeRun() {
+  completeRun({ status = 'completed', fields = null } = {}) {
     if (this.completing) return this.completing;
     if (!this.run) return Promise.resolve(null);
     this.completing = (async () => {
       const t = this.now();
       this.#tick(t);
       const before = JSON.parse(JSON.stringify(this.run)), visitBefore = this.visit ? { ...this.visit } : null;
-      if (this.visit) this.#closeVisit(this.visit.idx === this.steps.length - 1, t);
+      if (this.visit) this.#closeVisit(this.visit.idx === this.steps.length - 1 && status === 'completed', t);
       const run = this.run;
-      run.status = 'completed';
-      run.completed_at = new Date(t).toISOString();
-      run.updated_at = run.completed_at;
+      // v4.0: a production session finished before its last step is saved as 'incomplete' (finished_at), never as completed
+      run.status = status === 'incomplete' ? 'incomplete' : 'completed';
+      if (run.status === 'completed') run.completed_at = new Date(t).toISOString(); else run.finished_at = new Date(t).toISOString();
+      if (fields) Object.assign(run, typeof fields === 'function' ? fields(run) : fields);
+      run.updated_at = run.completed_at || run.finished_at;
       run.open_visit = null;
       const snap = JSON.parse(JSON.stringify(run));
       try {
@@ -186,7 +207,7 @@ export class RunRecorder extends EventTarget {
   }
 
   // ------------------------------------------------------------------ internals
-  #startRun(t) {
+  #startRun(t, extra = {}) {
     const d = new Date(t);
     const stamp = d.toISOString().replace(/[-:]/g, '').replace(/\..*$/, '').replace('T', '-');
     const rnd = (globalThis.crypto && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(16).slice(2)).replace(/-/g, '').slice(0, 6);
@@ -194,6 +215,7 @@ export class RunRecorder extends EventTarget {
       id: `run-${stamp}-${rnd}`, schema: RUN_SCHEMA, workflow: WORKFLOW, workflow_version: this.version, steps_total: this.steps.length,
       unit_serial_number: null, status: 'in_progress', started_at: d.toISOString(), completed_at: null, updated_at: d.toISOString(),
       time_zone: this.tz, idle_limit_sec: this.idleMs / 1000, min_step_sec: this.minStepMs / 1000, steps: [], open_visit: null,
+      mode: this.mode, ...extra,
     };
     this.lastCompleted = null;
     this.#emit('start', this.run);

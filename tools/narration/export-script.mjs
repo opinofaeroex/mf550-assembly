@@ -41,7 +41,9 @@ for (let pos = -2; pos < unit.stepCount; pos++) {
   const key = unitNarrationKey(unit, pos);
   const text = narrationText(unit, pos);
   // v2.6: narration sync cues — [sentence prefix, step time (s)]: generate.py pads the pause before that sentence
-  const cues = pos >= 0 && unit.steps[pos].speechCues ? unit.steps[pos].speechCues.map(([p, t]) => [forSpeech(p), t]) : undefined;
+  // v4.0: a step played faster (rate) reaches a step time t after t / rate seconds of the recording
+  const rate = pos >= 0 ? unit.steps[pos].rate || 1 : 1;
+  const cues = pos >= 0 && unit.steps[pos].speechCues ? unit.steps[pos].speechCues.map(([p, t]) => [forSpeech(p), Math.round((t / rate) * 100) / 100]) : undefined;
   out.push({ key, pos, text, speech: forSpeech(text), tutorial: 'unit', ...(cues ? { cues, startDelay: CONFIG.narration.startDelayMs / 1000 } : {}),
     file: pos >= 0 ? `${key}-${slug(unit.steps[pos].title)}` : key });
 }

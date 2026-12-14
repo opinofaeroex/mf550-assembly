@@ -484,7 +484,7 @@ export class WorkArea {
     let h = '';
     if (s.type === 'overview' || s.type === 'review') {
       h = `<p class="wa-kicker">${s.type === 'overview' ? 'Work area overview' : 'Review'}</p><h3>${s.type === 'overview' ? 'MF-550 assembly bench' : 'Ready to assemble'}</h3>`
-        + `<p>${s.type === 'overview' ? 'The bench as photographed, from left to right: power tools, hardware bins, hand tools on the pegboard, labels and documents, sealing and finishing; packaging above and motor stock below.' : `Tools at their places, the hardware within reach and the ${D.prep.total} clip nuts counted out by location for step ${[...new Set(D.prep.groups.map((g) => g.step))].join(', ')}. Start the unit installation when you are ready.`}</p>`
+        + `<p>${s.type === 'overview' ? 'The bench as photographed, from left to right: power tools, hardware bins, hand tools on the pegboard, labels and documents, sealing and finishing; packaging above and motor stock below.' : `Tools at their places, the hardware within reach and the ${D.prep.total} clip nuts counted out together for step ${[...new Set(D.prep.groups.map((g) => g.step))].join(', ')}. Start the unit installation when you are ready.`}</p>`
         + `<ul class="wa-stations">${D.stations.map((x) => `<li><button type="button" class="wa-link" data-station="${esc(x.id)}">${esc(x.name)}</button></li>`).join('')}</ul>`
         + (s.type === 'review' ? '<button type="button" class="btn btn-accent wa-start" id="wa-start">Start the unit installation</button>' : '');
     } else if (s.type === 'station') {
@@ -504,7 +504,7 @@ export class WorkArea {
     } else if (s.type === 'prep') {
       const p = D.prep, it = this.catalog.items.get(p.item), b = HardwareCatalog.buy(it);
       h = `<p class="wa-kicker">Before you start · preparation</p><h3>Clip nuts: ${p.total} per unit</h3>`
-        + `<p>Count out the clip nuts of one unit and separate them by where they go. This only prepares them — all of them are installed together in step ${[...new Set(p.groups.map((g) => g.step))].join(', ')}, before the rest of the assembly.</p>`
+        + `<p>Count out the ${p.total} clip nuts of one unit and keep them together in one place. This only prepares them — all of them are installed together in step ${[...new Set(p.groups.map((g) => g.step))].join(', ')}, before the rest of the assembly.</p>`
         + `<ol class="wa-prep">${p.groups.map((g) => `<li><span class="wa-prep-n">${g.qty}</span><span><b>${esc(g.location || `Step ${g.step}`)}</b> — step ${g.step}: ${esc(g.title)}</span><button type="button" class="wa-step" data-step="${g.step}">Go</button></li>`).join('')}</ol>`
         + `<ul class="wa-hwlist">${this.#hwLine('clip-nut')}</ul>`
         + `<p class="wa-note">Supplier ${b.provided ? `${esc(b.supplier)} #${esc(b.number)} · vendor P/N <span class="mono">${esc(b.pn)}</span>` : NOT_PROVIDED}. The tray is a preparation layout shown for this bench; it is not in the photographs.</p>`;

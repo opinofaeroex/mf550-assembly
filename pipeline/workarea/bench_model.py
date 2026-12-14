@@ -335,26 +335,30 @@ def bench_objects(obj, items, prep, step_of, label_steps):
         [box((0.10, 0.03, 0.07), (-0.30, TOP + 0.015, 0.02), "#e9e6dc", rough=0.8)], hardware=["cable-tie"], identify=False,
         note="Representative: the photographs do not show where the cable ties are kept.")
 
-    # clip-nut preparation layout (proposed, not in the photographs): one compartment per installation location
+    # clip-nut preparation layout (proposed, not in the photographs). v4.0: the clip nuts of the unit lie together in ONE position
+    # (one compartment, the total) — they are one hardware item, installed together in step 2
     groups = prep["groups"]
     tray_x0, tray_z = -0.95, 0.20
-    prims = [box((0.62, 0.012, 0.20), (tray_x0 + 0.31, TOP + 0.006, tray_z), "#e7e9ec", rough=0.7)]
     clip_nodes = items["clip-nut"]["render"]["nodes"]
     slots = []
+    per_row = 5 if len(groups) == 1 else 4
+    comp_w = 0.04 * per_row + 0.06
+    prims = [box((comp_w * len(groups) + 0.03 * len(groups), 0.012, 0.20), (tray_x0 + (comp_w + 0.03) * len(groups) / 2, TOP + 0.006, tray_z), "#e7e9ec", rough=0.7)]
     for gi, g in enumerate(groups):
-        cx = tray_x0 + 0.105 + gi * 0.205
-        prims += [box((0.19, 0.03, 0.18), (cx, TOP + 0.021, tray_z), "#f6f7f8", rough=0.65),
-                  plane((0.17, 0.035), (cx, TOP + 0.0375, tray_z + 0.07), "#1b242e", rot=(-90, 0, 0), text=[g.get("location") or f"Step {g['step']}", f"{g['qty']} clip nuts"], ink="#ffffff")]
+        cx = tray_x0 + (comp_w + 0.03) * (gi + 0.5)
+        label = [f"{g['qty']} clip nuts", "Step " + str(g["step"])] if len(groups) == 1 else [g.get("location") or f"Step {g['step']}", f"{g['qty']} clip nuts"]
+        prims += [box((comp_w, 0.03, 0.18), (cx, TOP + 0.021, tray_z), "#f6f7f8", rough=0.65),
+                  plane((comp_w - 0.02, 0.035), (cx, TOP + 0.0375, tray_z + 0.07), "#1b242e", rot=(-90, 0, 0), text=label, ink="#ffffff")]
+        rows = (g["qty"] + per_row - 1) // per_row
         for k in range(g["qty"]):
-            r, c = divmod(k, 4)
-            p = (cx - 0.06 + c * 0.04, TOP + 0.045, tray_z - 0.035 + r * 0.045)
+            r, c = divmod(k, per_row)
+            p = (cx - 0.02 * (per_row - 1) + c * 0.04, TOP + 0.045, tray_z - 0.035 + (r - (rows - 1) / 2) * 0.04 + 0.01)
             prims.append(dict(shape="part", nodes=clip_nodes, pos=r4(p), rot=[0, 20 * (k % 3), 0], scale=1.0))
             slots.append(dict(step=g["step"], location=g.get("location"), pos=r4(p)))
-    obj("clip-nut-prep", f"Clip-nut preparation tray — {prep['total']} clip nuts, separated by location", "prep", "hardware", prims,
+    obj("clip-nut-prep", f"Clip-nut preparation tray — the {prep['total']} clip nuts of one unit together", "prep", "hardware", prims,
         hardware=["clip-nut"], prep=True,
-        note="Preparation layout proposed for this bench (not in the photographs): the clip nuts of the unit counted out before the "
-             "assembly and separated by where they go (" + ", ".join(f"{g['qty']} {(g.get('location') or '').lower()}" for g in groups) + ") — all are "
-             "installed in step " + ", ".join(sorted({str(g["step"]) for g in groups})) + ".")
+        note="Preparation layout proposed for this bench (not in the photographs): the " + str(prep["total"]) + " clip nuts of the unit counted out "
+             "together in one place before the assembly — all are installed in step " + ", ".join(sorted({str(g["step"]) for g in groups})) + ".")
 
     # ------------------------------------------------------------ station 3: hand tools on the backboard (WorkArea4)
     hx, hy = p4(455, 665); ex, ey = p4(840, 870)

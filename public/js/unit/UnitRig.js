@@ -488,6 +488,8 @@ export class UnitRig {
         out.push(this.#buildNeedle(f));
       } else if (f.type === 'inspect') {
         out.push(this.#buildInspect(f));
+      } else if (f.type === 'coupler') {
+        out.push(this.#buildCoupler(f));
       } else if (f.type === 'storage') {
         // v2.5: workshop storage — pallet rack (boxes) under the static stage root; the stored copies are built on first use
         const g = new THREE.Group(); g.userData = { fx: f };
@@ -516,6 +518,59 @@ export class UnitRig {
     for (const o of out) { o.visible = false; (o.userData.fx.type === 'storage' || o.userData.fx.static ? this.stageRoot : this.fxRoot).add(o); }   // v3.0: static props stay when the unit turns
     this.fx.set(index, out);
     return out;
+  }
+
+  /**
+   * v4.0 the female ILME connector (supply side, representative — not in the supplied CAD): copies of the hood meshes at their CAD
+   * pose under the build's matrices (mirrored at the mating face, the body shortened, the gland moved to its end) and two stainless
+   * locking levers. Attached to the hood (follows it in every later step); keys = its rise to the mated pose, lever = lever angle.
+   */
+  #buildCoupler(f) {
+    const g = new THREE.Group(); g.userData = { fx: f, local: new THREE.Matrix4(), levers: [] };
+    g.matrixAutoUpdate = false;
+    this.root.updateMatrixWorld(true);
+    const S = new THREE.Matrix4(), P = new THREE.Matrix4(), rel = new THREE.Matrix4(), inv = new THREE.Matrix4(), M = new THREE.Matrix4();
+    const N = new THREE.Matrix3(), v = new THREE.Vector3();
+    for (const src of f.src) {
+      const p = this.parts.get(src.node); if (!p) continue;
+      S.set(...src.m);
+      P.multiplyMatrices(p.A, p.L0);                                       // the node at its CAD pose, model frame
+      inv.copy(p.obj.matrixWorld).invert();
+      p.obj.traverse((m) => {
+        if (!m.isMesh || !m.geometry.attributes.position) return;
+        rel.multiplyMatrices(inv, m.matrixWorld);                           // the mesh within its node (pose independent)
+        M.multiplyMatrices(S, P).multiply(rel);
+        const src2 = m.geometry, A = src2.attributes.position, n = A.count, pos = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { v.fromBufferAttribute(A, i).applyMatrix4(M); pos[3 * i] = v.x; pos[3 * i + 1] = v.y; pos[3 * i + 2] = v.z; }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        if (src2.attributes.normal) {
+          N.getNormalMatrix(M); const Q = src2.attributes.normal, nor = new Float32Array(n * 3);
+          for (let i = 0; i < n; i++) { v.fromBufferAttribute(Q, i).applyMatrix3(N).normalize(); nor[3 * i] = v.x; nor[3 * i + 1] = v.y; nor[3 * i + 2] = v.z; }
+          geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        }
+        const idx = src2.index ? Uint32Array.from({ length: src2.index.count }, (_, i) => src2.index.getX(i)) : Uint32Array.from({ length: n }, (_, i) => i);
+        if (M.determinant() < 0) for (let i = 0; i + 2 < idx.length; i += 3) { const b = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = b; }   // mirrored: keep faces outward
+        geo.setIndex(new THREE.BufferAttribute(idx, 1));
+        if (!src2.attributes.normal) geo.computeVertexNormals();
+        const b0 = m.userData.baseMaterial || m.material, b = Array.isArray(b0) ? b0[0] : b0;
+        const mat = new THREE.MeshStandardMaterial({ color: src.colour ? new THREE.Color(src.colour) : b && b.color ? b.color.clone() : new THREE.Color(0x8a8d91),
+          roughness: b && b.roughness !== undefined ? b.roughness : 0.6, metalness: src.colour ? 0.05 : b && b.metalness !== undefined ? b.metalness : 0.1 });
+        const mesh = new THREE.Mesh(geo, mat); mesh.raycast = () => {}; mesh.castShadow = true; mesh.receiveShadow = true;
+        g.add(mesh);
+      });
+    }
+    const steel = new THREE.MeshStandardMaterial({ color: new THREE.Color(f.leverColour || '#c9ccd1'), metalness: 0.85, roughness: 0.32 });
+    for (const L of f.levers || []) {
+      const pivot = new THREE.Group(); pivot.position.fromArray(L.pivot); pivot.userData.sign = L.sign;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(L.size[0], L.len, L.size[1]), steel);
+      bar.position.set(0, L.len / 2 - L.size[0] * 0.5, 0); bar.raycast = () => {}; bar.castShadow = true;
+      const hook = new THREE.Mesh(new THREE.BoxGeometry(L.size[0], L.size[1] * 1.6, L.size[1] * 2.2), steel);   // the hook over the hood peg
+      hook.position.set(0, L.len - L.size[0] * 0.5, -L.sign * L.size[1] * 0.6); hook.raycast = () => {};
+      const pin = new THREE.Mesh(new THREE.CylinderGeometry(L.size[1] * 0.9, L.size[1] * 0.9, L.size[1] * 2.6, 16), steel);
+      pin.rotation.x = Math.PI / 2; pin.raycast = () => {};
+      pivot.add(bar, hook, pin); g.add(pivot); g.userData.levers.push(pivot);
+    }
+    return g;
   }
 
   /** v2.5 gauge pointer (not in the CAD): thin blade + counterweight tail + hub, turning about the dial normal. */
@@ -955,6 +1010,13 @@ export class UnitRig {
           m.visible = a > 0;
           if (a > 0) m.material.opacity = INSPECT.opacity * a * (1 - INSPECT.pulse * (0.5 - 0.5 * Math.cos(2 * Math.PI * INSPECT.pulseHz * (t - t0))));
         }
+      } else if (f.type === 'coupler') {
+        // v4.0: brought up under the hood, pushed on, levers closed — then it stays (completed state: mated, levers closed)
+        if (t !== Infinity && t < f.keys[0][0] - 1e-6) { o.visible = false; continue; }
+        o.visible = true;
+        o.userData.local.makeTranslation(0, keyNum(f.keys, t), 0);
+        const a = keyNum(f.lever, t);
+        for (const L of o.userData.levers) L.rotation.x = L.userData.sign * a;
       } else if (f.type === 'needle') {
         const k = f.keys; let a;
         if (t === Infinity || t >= k[k.length - 1][0]) a = k[k.length - 1][1];
