@@ -579,6 +579,16 @@ def female_connector_checks(s, U):
         s.checks.append(dict(what=f"female connector {part} vs hood (mated{', 0.3 mm gap' if off else ', locked'})", samples=int(len(W)),
                              clear=clear, collisions={} if clear else {HOOD: round(depth, 2)}))
         out[part] = "clear" if clear else f"{depth:.1f} mm into the hood wall (sampled)"
+    # v4.2: the M25 gland screwed into the female hood's entry (connector frame): its thread in the Ø25 bore, its seat on the boss —
+    # sampled points of the gland against the female hood's own surface (deeper than 0.1 mm inside = an intersection)
+    G = trimesh.Trimesh(Z["gland_V"], Z["gland_F"], process=False); B = trimesh.Trimesh(Z["body_V"], Z["body_F"], process=False)
+    P, _ = trimesh.sample.sample_surface_even(G, 20000, seed=2)
+    near = P[np.linalg.norm(P - (0.0, 58.0, 0.0), axis=1) < 30.0]
+    depth = float(max(0.0, trimesh.proximity.signed_distance(B, near).max())) if len(near) else 0.0
+    clear = depth < 0.1
+    s.checks.append(dict(what="M25 cable gland vs female connector hood (screwed into the M25 entry)", samples=int(len(near)), clear=clear,
+                         collisions={} if clear else {"ILME MHV 06 LG25": round(depth, 2)}))
+    out["gland"] = "clear (thread in the Ø25 bore, seat on the Ø36 boss)" if clear else f"{depth:.1f} mm into the hood (sampled)"
     return out
 
 
@@ -590,54 +600,59 @@ def caulk_points(U):
     open top) and fitted to the CAD (camera pose solved from the top rim corners of that picture; every marked line falls within a
     few pixels of these edges): A = the top edge of the Filter Base angle frame where it meets the Unit Body all round — left side
     wall, front panel, back panel and right side wall (the fourth side is hidden in the reference view; same joint, engineering
-    2026-12) — and B = the gauge box enclosure's joints on the front panel and the left side wall (its top edges and its vertical
-    edge on the front panel). Tube centres sit CAULK_R in the inside corner. Returns the inspection points (overview, left, front,
-    gauge box, right, back, acceptance criteria) for Step.caulk_inspect."""
+    2026-12) — and B = the gauge box enclosure's joints on the front panel and the left side wall. v4.2 (caulkingEdgesMissing):
+    ALL SIX joints of the gauge box with the two walls — on the side wall its top edge, its vertical edge at the back and its bottom
+    edge; on the front panel its top edge, its vertical edge and its bottom edge (the three marked in red were missing) — one closed
+    loop round the box. Tube centres sit CAULK_R in the inside corner. v4.2: every joint is drawn ONCE (Step.caulk_inspect): the four
+    Filter Base edges one after the other in ONE overview from above (no camera move between them), then the gauge box loop in a
+    close-up that sweeps from above the box (top edges, vertical edges) to below it (bottom edges), then the criteria on the overview
+    with every joint still lit."""
     fb = U.world.mesh["Filter Base"].vertices
     y = float(fb[:, 1].max()) + CAULK_R                                  # top of the Filter Base angle frame (horizontal leg)
     zl = float(fb[:, 2].min()) + CAULK_R; zr = float(fb[:, 2].max()) - CAULK_R      # left / right side walls (inner faces)
     xb = float(fb[:, 0].min()) + CAULK_R; xf = float(fb[:, 0].max()) - CAULK_R      # back panel / front panel (inner faces)
-    left, right = [((xb, y, zl), (xf, y, zl))], [((xb, y, zr), (xf, y, zr))]
-    front, back = [((xf, y, zl), (xf, y, zr))], [((xb, y, zl), (xb, y, zr))]
+    left, right = [((xb, y, zl), (xf, y, zl))], [((xf, y, zr), (xb, y, zr))]
+    front, back = [((xf, y, zl), (xf, y, zr))], [((xb, y, zr), (xb, y, zl))]
     gb = np.asarray(U.A["Gauge Box Enclosure"]["bbox"], float)               # [x0 y0 z0 x1 y1 z1] mm, in the front-left corner
     gxf = float(gb[3]) - CAULK_R; gzl = float(gb[2]) + CAULK_R + 0.5         # front panel / side wall faces it is joined to
-    gy = float(gb[4]) + CAULK_R; gz = float(gb[5]) + CAULK_R
-    gauge = [((gxf, gy, gzl), (gxf, gy, gz)),                             # top edge on the front panel
-             ((float(gb[0]), gy, gzl), (gxf, gy, gzl)),                    # top edge on the side wall
-             ((gxf, float(gb[1]), gz), (gxf, gy, gz))]                     # vertical edge on the front panel
-    edges = left + front + right + back
+    gxb = float(gb[0]) - CAULK_R                                             # v4.2: behind its back face (on the side wall)
+    gy = float(gb[4]) + CAULK_R; gyb = float(gb[1]) - CAULK_R; gz = float(gb[5]) + CAULK_R   # above its top / below its bottom
+    gauge_top = [((gxb, gy, gzl), (gxf, gy, gzl)),                        # top edge on the side wall
+                 ((gxf, gy, gzl), (gxf, gy, gz)),                         # top edge on the front panel
+                 ((gxf, gy, gz), (gxf, gyb, gz))]                         # vertical edge on the front panel
+    gauge_low = [((gxf, gyb, gz), (gxf, gyb, gzl)),                       # v4.2: bottom edge on the front panel
+                 ((gxf, gyb, gzl), (gxb, gyb, gzl)),                      # v4.2: bottom edge on the side wall
+                 ((gxb, gyb, gzl), (gxb, gy, gzl))]                       # v4.2: vertical edge on the side wall (back of the box)
     w = CAULK_WORDS
-    C = (-189.0, 90.0, 0.0)
-    pts = [dict(target=C, dir=(-0.40, 0.85, 0.36), radius=290.0, seams=edges + gauge, all=True,
-                cue="Next, check the caulking inside", words=w[0]),
-           dict(target=(-189.0, 129.0, -187.0), dir=(0.0, 0.80, 0.60), radius=200.0, seams=left,
-                cue="Along the left side wall", words=w[1]),
-           dict(target=(-2.0, 129.0, 0.0), dir=(-0.62, 0.78, 0.0), radius=210.0, seams=front,
-                cue="Along the front panel", words=w[2]),
-           dict(target=(-27.0, -20.0, -136.0), dir=(-0.55, 0.78, 0.30), radius=150.0, seams=gauge,
-                cue="Around the gauge box", words=w[3]),
-           dict(target=(-189.0, 129.0, 187.0), dir=(0.0, 0.80, -0.60), radius=200.0, seams=right,
-                cue="Along the right side wall", words=w[4]),
-           dict(target=(-376.0, 129.0, 0.0), dir=(0.62, 0.78, 0.0), radius=210.0, seams=back,
-                cue="Along the back panel", words=w[5]),
-           dict(target=C, dir=(-0.40, 0.85, 0.36), radius=290.0, seams=edges + gauge, all=True,
-                cue="Every caulked joint", words=w[6])]
+    ov = dict(target=(-189.0, 110.0, 0.0), dir=CAULK_OVERVIEW_DIR, radius=CAULK_OVERVIEW_R)   # all four edges in one view
+    gc = (-27.0, -32.0, -136.0)                                                       # the gauge box, from inside the unit
+    pts = [dict(view=ov, seams=[], cue="Next, check the caulking inside", words=w[0]),
+           dict(view=None, seams=left, cue="Along the left side wall", words=w[1]),
+           dict(view=None, seams=front, cue="Along the front panel", words=w[2]),
+           dict(view=None, seams=right, cue="Along the right side wall", words=w[3]),
+           dict(view=None, seams=back, cue="Along the back panel", words=w[4]),
+           dict(view=dict(target=gc, dir=(-0.75, 0.35, 0.55), radius=70.0), seams=gauge_top, cue="Around the gauge box", words=w[5],
+                then=dict(view=dict(target=gc, dir=(-0.70, -0.45, 0.55), radius=70.0), seams=gauge_low)),
+           dict(view=ov, seams=[], cue="Every caulked joint", words=w[6])]
     return pts
 
 
-# v4.0 / v4.1: the caulking sentences of step 1 (criteria exactly as supplied: smooth and properly applied, dry, free of scalps and
-# visible irregularities, continuous and covering the required edges — no other criterion)
+CAULK_OVERVIEW_DIR = (-0.12, 0.99, 0.0)          # v4.2: from above, the camera over the open top — every inner corner in view
+CAULK_OVERVIEW_R = 205.0
+# v4.0 / v4.1 / v4.2: the caulking sentences of step 1 (criteria exactly as supplied: smooth and properly applied, dry, free of scalps
+# and visible irregularities, continuous and covering the required edges — no other criterion); v4.2 order: the four Filter Base
+# edges on the overview, then the gauge box (all six joints), then the criteria
 CAULK_SPEECH = (
     "Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box.",
     "Along the left side wall.",
     "Along the front panel.",
-    "Around the gauge box, at the front panel and the side wall.",
     "Along the right side wall.",
     "Along the back panel.",
+    "Around the gauge box, along its top, vertical and bottom edges on the front panel and the side wall.",
     "Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.")
 # their spoken lengths (s), measured on the Kokoro Heart recording at the narration speed (manifest cueStarts, as INSPECT_FACES):
 # the camera stays on each inspection point until its sentence has been spoken
-CAULK_WORDS = (6.53, 1.51, 1.37, 3.16, 1.56, 1.34, 9.66)
+CAULK_WORDS = (6.53, 1.51, 1.37, 1.56, 1.34, 5.95, 9.67)
 CAULK_KEEP = ("Unit Body", "Filter Base", "Impeller Bracket Support", "Impeller Bracket Support (1)", "Gauge Box Enclosure", "Gauge Mounting Panel")
 
 
@@ -700,7 +715,8 @@ def define(U):
                     "dents, every rivet seated flat and tight, every face closed and the paint complete. All closed-end rivets of the main "
                     "body (gauge box included) and the two lower clip nuts of the filter opening are already installed. "
                     "Then check the caulking inside the unit along the highlighted joints: the top edges of the filter base along both side "
-                    "walls, the front panel and the back panel, and the gauge box joints on the front panel and the side wall. Every caulked "
+                    "walls, the front panel and the back panel, and the gauge box joints on the front panel and the side wall (its top, vertical and "
+                    "bottom edges). Every caulked "
                     "joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole "
                     "required edge.",
                speech="Inspect the main body from every side. "
@@ -709,12 +725,15 @@ def define(U):
                       "Then the other side, the same way. "
                       "At the front, check the corner bends, the bottom bend and the gauge box rivets. " + " ".join(CAULK_SPEECH),
                camera=dict(dir=[1, 0.5, 0.85], wide=True))
+    s.rate = S.STEP1.rate                                            # v4.2: played at twice the speed, narration in sync
     s.show(body_now + pre_rivets + delivered + door_clips_low)
     s.hw(pre_rivets + back_rivets + fb_rivets + leg_rivets + gauge_rivets, "main body — installed with the main body")
     s.hw(door_clips_low, "lower door flange — installed with the main body")
     # v2.6: inspection orbit — side, back, other side, front: the camera stops at each face while the voice says what to check
     # there; its bends (bend lines found in the CAD meshes) and its rivets are highlighted in orange
-    s.t = INSPECT_START
+    # v4.2: the opening sentence is spoken in real time — the first face's cue lands where the recording can reach it
+    # (INSPECT_START + the camera's arrival lead at rate 1; at 2x the glide is twice as fast in real time, so it starts later)
+    s.t = max(INSPECT_START, (INSPECT_START + S.INSPECT.move - S.INSPECT.cue_before) * s.rate - (S.INSPECT.move - S.INSPECT.cue_before))
     view0, faces, _ = inspection_faces(U, [r for r in pre_rivets + delivered if r.startswith("Closed-End Rivet")])
     s.inspect(view0, faces, view0)
     # v4.0 / v4.1: then the caulking inside the unit (CaulkingTopEdges_UnitBodyAssembly): inspection points with the joints lit
@@ -728,6 +747,11 @@ def define(U):
            "right-hand side is hidden in that view and included as the same joint) and the gauge box enclosure's joints on the front panel "
            "and the side wall; criteria as supplied (smooth and properly applied, dry, free of scalps and visible irregularities, continuous "
            "over the required edge) — bead size and sealant not specified")
+    s.flag("v4.2 (engineering, caulkingEdgesMissing): all six joints of the gauge box enclosure with the side wall and the front panel "
+           "(top, vertical and bottom edge on each wall — the vertical edge at the back of the box and both bottom edges were missing); "
+           "every joint drawn once (no repeated highlight), the four Filter Base edges in one overview from above, the gauge box in one "
+           "close-up sweeping from above to below it; step 1 plays at twice the speed (Step.rate 2), the narration at its normal speed "
+           "in sync")
 
     # ---------------------------------------------------------------- PHASE 2
     # v3.1 (engineering): every clip nut of the unit is installed in this one step, before the rest of the assembly — the
@@ -987,7 +1011,7 @@ def define(U):
     s = U.step(phase=3, phaseTitle=P3, title="Prepare the motor leads, insert and lock each terminal",
                text="With the cutter / stripper, cut the factory end off each lead except GND, then strip 1/4 in of insulation from every lead, GND included. Twist each winding pair (Black + Grey, Red + Blue, Orange + Brown). Do not crimp. Hold the insert below the cable end, wire side up, orange buttons up. Terminal by terminal, push the bare conductors fully into the hole and lock that terminal at once by pressing its orange button down: Black + Grey → 1, Red + Blue → 2, Orange + Brown → 3, button 4 closed empty (not used), White → 5 and 6. Lay GND into the PE clamp and tighten its screw with the screwdriver. Tug each lead to check it holds.",
                speech="With the cutter and stripper, cut the factory end off each lead except ground, then strip a quarter of an inch from every lead. Twist each winding pair: black with grey, red with blue, orange with brown. Do not crimp. Hold the insert below the cable end, orange buttons up. Terminal by terminal, push the conductors in and lock that terminal at once: press its orange button down. Black and grey into one, red and blue into two, orange and brown into three, close button four empty, then the white leads into five and six. Lay the ground lead into the P E clamp and tighten its screw. Tug each lead to check it holds.",
-               camera=dict(dir=[-0.85, 0.25, 0.55], close=True, highlight="soft"))
+               camera=dict(dir=[-0.85, 0.25, 0.55], close=True, highlight="soft", callout="below"))   # v4.2: label under the insert
     s.rate = S.STEP15.rate                                            # v4.0: played at 2x (playback speed of the whole step)
     s.leads_reset_time()
     for k in cut_leads: U.leads[k]["extra"]["core"] = dict(core0, show=1e6); U.leads[k]["extra"]["cut"] = dict(t=1e6, length=S.STRIP.cut_len, offset=S.STRIP.strip_len)
@@ -1124,8 +1148,10 @@ def define(U):
            "the 230/3/60 label is shown at the reduced size of v2.4 (label drawing not supplied)")
     fc = female_connector_checks(s, U)
     s.flag("v4.1 (engineering): female ILME connector (supply side) = the supplied STEP model mhv_06_lg25.stp (ILME MHV 06 LG25, TraceParts "
-           "surface model, tessellated at 0.15 mm, geometry and proportions unchanged; build_connector.py); it carries no cable gland "
-           "(M25 entry only — the photographed gland is not in the supplied model, not shown) and no insert; mated from below in free air "
+           "surface model, tessellated at 0.15 mm, geometry and proportions unchanged; build_connector.py) and no insert; v4.2 "
+           "(Missingterminal_FemaleConnector): the supplied model has the M25 entry but no cable gland — the black gland is the SUPPLIED M20 "
+           f"gland of TMAV-06-L25_M20-Gland_Assembly.stp (body + nut) scaled 25/20 and screwed into the entry ({fc['gland']}); "
+           "representative — no M25 gland model or part number supplied; the supply cable through it is not modelled; mated from below in free air "
            f"at the work position (no collision check against the unit there). Checked against the hood (TMAV 06 L25, from the unit CAD): "
            f"housing {fc['body']}; lever at its locked pose {fc['lever']}. The supplied hood has oblong pegs (4.8 × 8.2 mm) while the MHV "
            "lever's cam plates are drawn for the ILME peg, so the cam engagement is shown as a swing of the lever about its pivot pins "
@@ -1248,10 +1274,10 @@ def define(U):
 
     s = U.step(phase=4, phaseTitle=P4, title="Fasten the bellmouth plate and turn the unit upright",
                text="With the unit still upside down, start the eight self-tapping pan head sheet metal screws by hand through the plate into the support track, from the top. "
-                    "Drive the four middle screws with the cordless drill, 3/8 in socket and 6 in extension (the step 13 tool); turn in the four screws beside the back panel and the front angle by hand (no straight access). "
+                    "Drive all eight with the cordless drill: the four middle screws with the 3/8 in socket and 6 in extension (the step 13 tool), the four screws beside the back panel and the front angle with the right-angle drill attachment and a 1/4 in hex bit (no straight access). "
                     "Then lift the unit, turn it back upright and set it down.",
                speech="With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. "
-                      "Drive the four middle screws with the cordless drill, the socket and the six inch extension, as in step thirteen, and turn in the four screws beside the back panel and the front angle by hand. "
+                      "Drive all eight with the cordless drill: the four middle screws with the socket and the six inch extension, as in step thirteen, and the four screws beside the back panel and the front angle with the right angle attachment. "
                       "Then lift the unit, turn it back upright, and set it down.",
                camera=dict(dir=[0.9, -0.6, -0.6], xray=True, result=False))
     s.carrier = dict(pivot=list(map(float, P_UNIT)), keys=[[0.0, 0.0, 0.0, 0.0, *map(float, quat_axis_angle(FLIP_AXIS, math.pi)), 0]])
@@ -1279,12 +1305,11 @@ def define(U):
         # engage, the screw runs home with the rotation arrow, hop, retract); the v3.1 turning chuck / bit sub-parts are not used
         s.drill(reach, af=S.STEP21.af, depth=S.STEP21.socket_depth, turns=S.STEP21.turns, hints=hints21, extension=ext or 0.0,
                 fallback=False)
-    if by_hand: s._shot(s.t, U.A["Bellmouth Mounting Plate"]["centre"], radius=230, kind="wide", preferred=(0.55, -1.0, -0.35))   # all 8 from the top
-    for n in by_hand:                                        # turned in by hand from the top: the orange arrow shows the tightening
-        t_a = s.t; s.drive_with_hand(n, turns=5, dur=0.9)
-        ax = unit(np.asarray(U.A[n]["axis"], float)); hd = np.asarray(U.A[n]["head"], float)
-        s.fx.append(dict(type="spinArrow", centre=list(map(float, hd + ax * 6.0)), axis=list(map(float, ax)), sense=S.SPIN_ARROW.sense,
-                         radius=float(3.97 + S.SPIN_ARROW.margin), t=[round(t_a, 3), round(s.t, 3)], turns=5))
+    # v4.2: the screws with no straight line of access are driven with the SAME drill fitted with a right-angle attachment (generic,
+    # not supplied) — slid in under the obstacle, lowered onto the screw, driven home, lifted and slid out (no screw by hand)
+    if by_hand:
+        s.t += 0.3
+        s.drill_right_angle(by_hand, under="Bellmouth Mounting Plate")
     s.hw(plate_screws, "plate to bellmouth support track, from the top of the turned-over unit")
     s.t += 0.4
     s.stage_shot(s.t, P_UNIT + (0, FLIP_LIFT / 2, 0), FLIP_VIEW, 520)
@@ -1297,10 +1322,18 @@ def define(U):
                + (f", {ext / 25.4:.0f} in socket extension (generic bar, not supplied — the drill body cannot enter the base opening)" if ext else "")
                + "; the drive type of the pan heads is not modelled (the socket is shown as in step 13); turns to seat and torque not specified")
     if by_hand:
-        s.flag(f"{len(by_hand)} of 8 plate screws cannot be reached by a straight drill from the base opening: their axis passes through the "
-               "back panel flange / filter element track (screws (10), (6)) or the spring nut angle (screws (4), (9)) — checked for every "
-               "extension up to 12 in; shown turning in by hand with the orange rotation arrow; a right-angle drill attachment is required "
-               "(not supplied)")
+        bad = [c["what"].replace("right-angle drill on ", "") for c in s.checks if c["what"].startswith("right-angle drill on") and not c["clear"]]
+        rest_ok = all(c["clear"] for c in s.checks if c["what"].startswith("right-angle head, neck and drill body"))
+        s.flag(f"v4.2 (engineering): {len(by_hand)} of 8 plate screws cannot be reached by a straight drill from the base opening (their axis "
+               "passes through the back panel flange / filter element track — screws (10), (6) — or the spring nut angle — screws (4), (9); "
+               "checked for every extension up to 12 in): they are driven with the same cordless drill fitted with a RIGHT-ANGLE DRILL "
+               "ATTACHMENT and a 1/4 in hex bit (generic model, proportions of a compact attachment — not supplied, no dimensions supplied): "
+               "slid in along the neck at the working height, lowered onto the screw, driven home (chuck and bit turn, rotation arrow), "
+               "lifted and slid out; no screw is turned in by hand; turns to seat and torque not specified"
+               + (f". Not clear: {', '.join(bad)} — in the CAD the support-track flange lies 23 mm over these heads with no access hole (the "
+                  "screws' own insertion paths pass through it, flagged below), so the BIT passes through the flange where the screw does"
+                  + ("; the attachment's head, neck and the drill body are clear on the whole path" if rest_ok else "")
+                  + " — confirm the access hole / hole positions" if bad else "; every pose, lift and slide is clear of the installed parts"))
     blocked = []
     for n in plate_screws:
         c = [x for x in s.checks if x["what"] == f"screw {n}" and not x["clear"]]

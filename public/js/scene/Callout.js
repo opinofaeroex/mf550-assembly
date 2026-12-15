@@ -3,6 +3,8 @@ import * as THREE from 'three';
 /** v2.6: screen position of a 'fixed' callout label — share of the viewport width (between the step card and the
  *  view toolbar), pixels from the top. */
 const FIXED_AT = Object.freeze({ x: 0.7, y: 34 });
+/** v4.2: 'below' callout — px under the projected box of the objects, least drop under the dot, margin above the view's bottom. */
+const BELOW = Object.freeze({ gap: 30, minDrop: 60, margin: 34 });
 
 /**
  * Callout — technical-drawing style balloon (optional badge + label) attached to
@@ -24,6 +26,7 @@ export class Callout {
     this.hide();
     this._box = new THREE.Box3();
     this._v = new THREE.Vector3();
+    this._b = new THREE.Vector3();
     this.onChange = null;          // v1.5: the viewer draws (and re-projects callouts) on demand
   }
 
@@ -35,7 +38,7 @@ export class Callout {
   set(objects, num, text, place = null, anchor = null) {
     this.objects = objects;
     this.anchor = anchor; this.side = 0;
-    this.place = place;            // v2.3: 'outside' = label beside the model's projected box, never over it
+    this.place = place;            // v2.3: 'outside' = label beside the model's projected box, never over it; v4.2: 'below' = under it
     this.num.textContent = num ?? '';
     this.label.classList.toggle('no-num', !num);
     this.txt.textContent = text;
@@ -59,12 +62,12 @@ export class Callout {
     const box = this._box.makeEmpty();
     let p;
     const at = this.anchor ? this.anchor() : null;
-    if (at) p = this._v.copy(at).project(camera);
-    else {
+    if (!at || this.place === 'below') {
       for (const o of this.objects) box.expandByObject(o);
-      if (box.isEmpty()) return;
-      p = box.getCenter(this._v).project(camera);
+      if (box.isEmpty() && !at) return;
     }
+    if (at) p = this._v.copy(at).project(camera);
+    else p = box.getCenter(this._v).project(camera);
     if (p.z > 1 || p.z < -1) { this.el.style.opacity = '0'; return; }
     this.el.style.opacity = '1';
     const x = (p.x * 0.5 + 0.5) * width;
@@ -89,6 +92,17 @@ export class Callout {
       const right = width - x1 > x0;
       lx = Math.min(width - 110, Math.max(110, right ? x1 + 130 : x0 - 130));
       ly = Math.max(50, y0 - 40);
+    }
+    if (this.place === 'below' && !box.isEmpty()) {
+      // v4.2 (step 15): straight under the projected box of the objects — the motor leads come in from above, so the label never
+      // covers the cable entry; same text size, follows the parts (no drift), kept inside the view above its bottom edge
+      let y1 = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        this._b.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(camera);
+        y1 = Math.max(y1, (-this._b.y * 0.5 + 0.5) * height);
+      }
+      lx = Math.min(width - 160, Math.max(160, x));
+      ly = Math.min(height - BELOW.margin, Math.max(y + BELOW.minDrop, y1 + BELOW.gap));
     }
     this.dot.style.transform = `translate(${x}px, ${y}px)`;
     this.dot.style.left = '0'; this.dot.style.top = '0';

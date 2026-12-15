@@ -731,7 +731,7 @@
    "name": "Female ILME connector (supply side)",
    "category": "Electrical",
    "purchasingKey": "Female ILME connector (supply side)",
-   "spec": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry (supplied STEP model mhv_06_lg25.stp); mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
+   "spec": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry with a black M25 cable gland (supplied STEP model mhv_06_lg25.stp; gland shown as the supplied M20 gland scaled to M25, gland P/N not supplied); mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
    "nodes": [],
    "image": "assets/unit/hardware/connector-female.jpg",
    "imageKind": "photo",

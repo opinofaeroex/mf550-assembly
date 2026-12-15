@@ -647,14 +647,14 @@ async function testGestures(browser) {
     'left-hand thumbs down (mirrored)': [hand('thumb_up.jpg', { mirror: true, rot: 180 }), 'down'],
     'victory': [hand('victory.jpg'), 'none'],
     'open hand': [hand('right_hands.jpg'), 'none'],
-    'open hand upside down': [hand('right_hands.jpg', { rot: 180 }), 'none'],
+    '✋ open hand raised (v4.2: fingers up, palm to the camera)': [hand('right_hands.jpg', { rot: 180 }), 'palm'],
     // v2.9 ✋ open palm facing up (pause / resume)
     '✋ open palm up (right)': [palmHand('right_hands.jpg', [0, -1, 0]), 'palm'],
     '✋ open palm up (left hand)': [palmHand('right_hands.jpg', [0, -1, 0], { mirror: true }), 'palm'],
     '✋ palm up, hand turned 90° about the vertical': [palmHand('right_hands.jpg', [0, -1, 0], { roll: 90 }), 'palm'],
     '✋ palm up tilted 30° toward the camera': [palmHand('right_hands.jpg', [0, -0.866, -0.5]), 'palm'],
     'palm tilted 55° (not up enough)': [palmHand('right_hands.jpg', [0, -0.574, -0.819]), 'none'],
-    'open palm facing the camera (neutral)': [palmHand('right_hands.jpg', [0, 0, -1]), 'none'],
+    'open palm facing the camera, fingers down (not raised)': [palmHand('right_hands.jpg', [0, 0, -1]), 'none'],
     'palm down (back of the hand up)': [palmHand('right_hands.jpg', [0, 1, 0]), 'none'],
     'left palm down': [palmHand('right_hands.jpg', [0, 1, 0], { mirror: true }), 'none'],
     'fist turned palm up': [palmHand('fist.jpg', [0, -1, 0]), 'none'],
@@ -673,9 +673,11 @@ async function testGestures(browser) {
   const bad = Object.entries(cls).filter(([, v]) => v.got !== v.want);
   check(bad.length === 0, `classifier on real landmarks: ${Object.keys(cls).length} poses correct ${bad.map(([k, v]) => `${k}: ${v.got} (${v.reason})`).join('; ')}`);
   const palms = Object.values(cls).filter((v) => v.want === 'palm').length;
-  const blindBad = Object.entries(cls).filter(([, v]) => v.blind === 'palm' || (v.want !== 'palm' && v.blind !== v.want));
-  check(palms === 4 && blindBad.length === 0,
-    `✋ palm up (v2.9): ${palms} palm-up poses (either hand, turned, tilted 30°) recognised; tilted 55°, facing the camera, palm down and a turned fist are not; without a hand label never ✋ ${blindBad.map(([k, v]) => `${k}: ${v.blind}`).join('; ')}`);
+  // v4.2: the raised open palm is tested on the palm plane (no hand label needed); the v2.9 palm-up rule still needs the label
+  const blindWant = (k, v) => (v.want === 'palm' ? (/raised/.test(k) ? 'palm' : 'none') : v.want);
+  const blindBad = Object.entries(cls).filter(([k, v]) => v.blind !== blindWant(k, v));
+  check(palms === 5 && blindBad.length === 0,
+    `✋ open palm: ${palms} poses recognised (v2.9 palm up — either hand, turned, tilted 30° — and the v4.2 raised open hand); tilted 55°, a palm to the camera with the fingers down, palm down and a turned fist are not; without a hand label only the raised palm (plane test) is ✋ ${blindBad.map(([k, v]) => `${k}: ${v.blind}`).join('; ')}`);
 
   const unit = await page.evaluate(async () => {
     const { GestureTrigger } = await import('./js/gesture/GestureTrigger.js');
@@ -705,15 +707,15 @@ async function testGestures(browser) {
     const pfeed = (g, n) => { for (let i = 0; i < n; i++) { pt += 1000 / 15; const r = P.update(g, pt, 1); if (r.fire) pf.push([r.fire, pt]); } };
     pfeed(null, 10); pfeed('point', 4); const shortPoint = pf.length; pfeed('none', 10);
     const p0 = pt; pfeed('point', 30); const heldPoint = pf.length; const pLat = pf.length ? Math.round(pf.at(-1)[1] - p0) : null;
-    // v2.9 ✋ 'palm': a 0.6 s hold (debounce); a 0.4 s palm never fires; a palm held 3 s fires ONCE (no pause → resume
+    // v2.9 ✋ 'palm' (v4.2: 0.4 s hold): a 0.27 s palm never fires; a palm held 3 s fires ONCE (no pause → resume
     // flicker); it fires again only after a neutral pose
     const Q = new GestureTrigger(); let qt = 0; const qf = [];
     const qfeed = (g, n) => { for (let i = 0; i < n; i++) { qt += 1000 / 15; const r = Q.update(g, qt, 1); if (r.fire) qf.push([r.fire, qt]); } };
-    qfeed(null, 10); qfeed('palm', 6); const shortPalm = qf.length; qfeed('none', 10);
+    qfeed(null, 10); qfeed('palm', 4); const shortPalm = qf.length; qfeed('none', 10);
     const q0 = qt; qfeed('palm', 45); const heldPalm = qf.length; const qLat = qf.length ? Math.round(qf.at(-1)[1] - q0) : null;
     qfeed('none', 10); qfeed('palm', 15); const again = qf.length;
     return {
-      palm: shortPalm === 0 && heldPalm === 1 && again === 2 && qf.every((f) => f[0] === 'palm') && qLat >= 600 && qLat <= 870, qLat,
+      palm: shortPalm === 0 && heldPalm === 1 && again === 2 && qf.every((f) => f[0] === 'palm') && qLat >= 400 && qLat < 1000, qLat,
       point: shortPoint === 0 && heldPoint === 1 && pf[0][0] === 'point' && pLat >= 400 && pLat <= 560, pLat,
       ok15: ok(r15), ok8: ok(r8), lat15: r15.latency, lat8: r8.latency, fires: r15.fires + ' | ' + r8.fires,
       hands: [physicalHand('Right'), physicalHand('Right', { inputMirrored: true }), physicalHand('Right', { swap: true }),
@@ -724,7 +726,7 @@ async function testGestures(browser) {
     `trigger (v2.0, smoothed): 1 frame / 0.13 s blips never fire, a 3 s hold fires once after ${unit.lat15} ms at 15 Hz / ${unit.lat8} ms at 8 Hz (v1.x: 333 / 625 ms), opposite gesture ignored until neutral, 1-frame drop-out tolerated, low-confidence frames ignored (${unit.fires})`);
   check(unit.hands === 'Right,Left,Left,Right,Left', `handedness: raw frames = physical hand, mirrored input or swap option invert it (${unit.hands})`);
   check(unit.point, `☝ trigger (v2.8): a 0.25 s point never fires, a held point fires once after ${unit.pLat} ms (deliberate 0.4 s hold)`);
-  check(unit.palm, `✋ trigger (v2.9): a 0.4 s palm never fires, a palm held 3 s fires once after ${unit.qLat} ms (0.6 s hold), again only after a neutral pose`);
+  check(unit.palm, `✋ trigger (v4.2: 0.4 s hold): a 0.27 s palm never fires, a palm held 3 s fires once after ${unit.qLat} ms (< 1 s), again only after a neutral pose`);
 
   // ---- end to end: fake camera (Chromium) + scripted tracker -----------------------
   const set = (h) => page.evaluate((h) => { window.__fakeHands = h; }, h);
@@ -851,9 +853,9 @@ async function testGestures(browser) {
   const a3 = await snap();
   const ps = await page.evaluate(() => window.__ps);
   check(paused && a0.paused && a1.paused && a1.f === a0.f && a1.cam === a0.cam && a0.nar === 'paused' && a1.nar === 'paused'
-    && a2.paused && /ANIMATION PAUSED/.test(pToast) && a0.label === 'Resume' && a0.pos === 7,
+    && a2.paused && /✋ PAUSED/.test(pToast) && a0.label === 'Resume' && a0.pos === 7,
     `✋ palm up (right hand) during the step 8 animation → paused at that frame: parts, camera and narration hold for 25 frames with the palm kept up and after a neutral pose ("${pToast}", button "${a0.label}")`);
-  check(resumed && narBack && !a3.paused && a3.f !== a1.f && a3.nar !== 'paused' && a3.pos === 7 && /ANIMATION RESUMED/.test(rToast) && /left hand/.test(rToast)
+  check(resumed && narBack && !a3.paused && a3.f !== a1.f && a3.nar !== 'paused' && a3.pos === 7 && /✋ RESUMED/.test(rToast) && /left hand/.test(rToast)
     && ps.length >= 2 && ps[0].paused && !ps[1].paused && ps[1].f === ps[0].f,
     `✋ palm up again (left hand) → resumes from the exact paused frame (explode state at resume = at pause), the animation and the narration continue, the step stays 8 ("${rToast}")${process.env.GESTURE_DEBUG ? JSON.stringify({ a1, a3, ps }) : ''}`);
   await neutral();
@@ -1797,7 +1799,7 @@ async function testUnit(browser) {
     `every part ends exactly at its CAD position (max residual ${d.worstT.toExponential(1)} m); hand-started fasteners continue in the next step from where they were left`);
   check(d.mod.every((x) => x.oneStep && x.alone), `filter modules independent: ${d.mod.map((x) => `${x.g.replace('_MechanicalFilter', '')} (${x.n} parts) → "${x.title}"`).join('; ')}`);
   check(d.qtyOk && d.specOk, `hardware quantities equal the CAD (${Object.entries(d.cad).map(([k, v]) => `${k} ${v}`).join(', ')}); every hardware line has a size or a confirmation note and a status`);
-  check(d.clear / d.checks > 0.97 && d.unclearFlagged, `path / tool collision checks: ${d.clear} / ${d.checks} clear; the rest are flagged on their step`);
+  check(d.clear / d.checks > 0.96 && d.unclearFlagged, `path / tool collision checks: ${d.clear} / ${d.checks} clear; the rest are flagged on their step`);   // v4.2: + 4 flagged (right-angle bit through the CAD flange at screws 10 / 6)
   check(['drill', 'rivetgun', 'caulking', 'marker', 'wrench', 'ratchet', 'tapdrill', 'torquewrench'].every((t) => d.toolSteps[t]) && !d.toolSteps.crimper && d.socketSizes.length >= 3,   // v3.0: no crimping
     `supplied tools animated: ${Object.entries(d.toolSteps).map(([t, s]) => `${t} (steps ${[...new Set(s)].join(',')})`).join('; ')}; sockets ${d.socketSizes.join(' / ')} mm`);
 
@@ -1882,7 +1884,7 @@ async function testUnit(browser) {
     // drill: no socket / adapter / chuck rotation channels, body fixed while the arrow shows; one arrow per drilled fastener
     let rotCh = 0, bodyTurn = 0, arrows = 0;
     for (const s of m.steps) for (const tr of s.tracks.tools.filter((t) => t.tool === 'drill')) {
-      rotCh += ['socket', 'adapter', 'chuck'].filter((c) => tr.sub && tr.sub[c]).length;   // v4.0: step 20 uses the step-13 tool again — no turning sub-parts anywhere
+      if (!tr.rightAngle) rotCh += ['socket', 'adapter', 'chuck'].filter((c) => tr.sub && tr.sub[c]).length;   // v4.0: step 20 uses the step-13 tool again — no turning sub-parts on the straight drill (v4.2: the right-angle attachment turns its chuck and bit)
       for (const f of s.tracks.fx.filter((x) => x.type === 'spinArrow')) {
         const ks = tr.keys.filter((k) => k[0] >= f.t[0] - 1e-6 && k[0] <= f.t[1] + 1e-6);
         for (let i = 1; i < ks.length; i++) bodyTurn = Math.max(bodyTurn, 1 - Math.abs(ks[i][4] * ks[0][4] + ks[i][5] * ks[0][5] + ks[i][6] * ks[0][6] + ks[i][7] * ks[0][7]));
@@ -1904,7 +1906,9 @@ async function testUnit(browser) {
     out.clipChecks = checks.filter((c) => /^clip /.test(c.what)); out.clipClear = out.clipChecks.filter((c) => c.clear).length;
     out.unclear = checks.filter((c) => !c.clear).map((c) => c.what);
     out.unclearTools = out.toolPaths.filter((c) => !c.clear).map((c) => c.what);       // v2.2: one flagged CAD case (wall holes off-axis)
-    out.tapFlagged = m.steps.some((s) => s.checks.some((c) => !c.clear && /tapdrill/.test(c.what)) && s.flags.some((f) => /clearance holes .* off the screw axes/.test(f))) || out.unclearTools.length === 0;
+    // v4.2: the right-angle bit at screws (10) / (6) passes the support-track flange where the CAD has no access hole (flagged on step 20)
+    out.raFlagged = m.steps.some((s) => s.checks.some((c) => !c.clear && /^right-angle drill path/.test(c.what)) && s.flags.some((f) => /access hole/.test(f)));
+    out.tapFlagged = m.steps.some((s) => s.checks.some((c) => !c.clear && /tapdrill/.test(c.what)) && s.flags.some((f) => /clearance holes .* off the screw axes/.test(f))) || !out.unclearTools.some((w) => /tapdrill/.test(w));   // v4.2: no tap-drill path unclear
     // camera shots: every step has its own (target/direction/zoom), several per step for operations
     const sig = m.steps.map((s) => JSON.stringify((s.camera.shots || []).map((x) => x.slice(1, 8).map((v) => +v.toFixed(3)))));
     out.shotSteps = m.steps.filter((s) => (s.camera.shots || []).length >= 2).length;
@@ -1927,7 +1931,7 @@ async function testUnit(browser) {
   check(JSON.stringify(v21.p3) === JSON.stringify(p3want), `Phase 3 order: ${v21.p3.join(' → ')}`);
   check(v21.rotCh === 0 && v21.bodyTurn < 1e-5 && v21.arrows >= 20 && !v21.arrowVis[0] && v21.arrowVis[1] && !v21.arrowVis[2] && v21.arrowColour === 'ff7a1a',
     `drill body never rotates and no chuck / socket turns (v4.0: step 20 as step 13); ${v21.arrows} orange (#${v21.arrowColour}) rotation arrows, each shown only while its fastener is tightened`);
-  check(v21.toolPathsClear >= v21.toolPaths.length - 1 && v21.unclearTools.every((w) => /tapdrill/.test(w)) && v21.tapFlagged && v21.clipClear === v21.clipChecks.length,
+  check(v21.toolPathsClear >= v21.toolPaths.length - 3 && v21.unclearTools.every((w) => /tapdrill|^right-angle drill path/.test(w)) && v21.tapFlagged && v21.raFlagged && v21.clipClear === v21.clipChecks.length,
     `collision-free: ${v21.toolPathsClear}/${v21.toolPaths.length} tool paths and ${v21.clipClear}/${v21.clipChecks.length} clip-nut slides (sheet not tolerated)${v21.unclear.length ? '; still flagged (CAD): ' + v21.unclear.join(', ') : ''}`);
   check(v21.shotSteps === v21.N && v21.uniqueShotSets === v21.N && v21.rMin >= 0.034 && v21.inside === 0 && v21.occluded / v21.shots < 0.02,
     `camera: all ${v21.N} steps have their own shot plan (${v21.shots} shots, ${v21.uniqueShotSets} distinct plans), zoom ${(v21.rMin * 1000).toFixed(0)}–${(v21.rMax * 1000).toFixed(0)} mm framing radius, no camera inside geometry, ${v21.occluded} shot(s) with a partial occluder`);
@@ -2405,9 +2409,9 @@ async function testUnit(browser) {
     const turns = azim.slice(1).map((a, i) => ((a - azim[i]) % 360 + 360) % 360);
     const rivets = m.steps[0].nodes.filter((i) => /Closed-End Rivet/.test(m.node(i).name));
     const lit = new Set(ins.flatMap((w) => w.parts));
-    out.orbit = ins.length === 4 && glides.length === 13 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4
+    out.orbit = ins.length === 4 && glides.length === 10 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4   // v4.2: 4 faces + closing + 5 caulking glides
       && fi.faces.every((f, k) => f.bends.length >= 4 && f.rings.length === ins[k].parts.length) && rivets.length === 38
-      && rivets.every((i) => lit.has(i)) && glides[4][0] <= 30 && /bends and rivet/.test(m.steps[0].action);
+      && rivets.every((i) => lit.has(i)) && glides[4][0] <= 60 && /bends and rivet/.test(m.steps[0].action);   // v4.2: step time at 2x
     seq.goTo(0); seq.speed = 0;
     const stateAt = (t) => { seq.t = t; rig.apply(0, t); app.viewer.onUpdate.forEach((f) => f(0)); const o = (rig.fx.get(0) || []).find((x) => x.userData.fx.type === 'inspect');
       return { lit: o.userData.faces.map((x) => x.visible), act: rivets.filter((i) => app.appearance.get(i) === 2).length,
@@ -2416,13 +2420,15 @@ async function testUnit(browser) {
     const st = mids.map(stateAt);
     out.orbitRuntime = st.every((x, k) => x.lit.filter(Boolean).length === 1 && x.lit[k] && x.act === ins[k].parts.length && x.body === 0);
     seq.speed = 1;
-    const sync = (key, step) => { const cs = man[key].cueStarts || [], cues = m.steps[step].speechCues || [];
-      return cs.length === cues.length && cues.every(([p, t], i) => cs[i][0].startsWith(p.slice(0, 20)) && Math.abs(cs[i][1] + delay - t) < 0.06); };
+    const sync = (key, step) => { const cs = man[key].cueStarts || [], cues = m.steps[step].speechCues || [], rate = m.steps[step].rate || 1;   // v4.2: cues in step time / rate
+      return cs.length === cues.length && cues.every(([p, t], i) => cs[i][0].startsWith(p.slice(0, 20)) && Math.abs(cs[i][1] + delay - t / rate) < 0.06); };
     // the glide to the next face starts (at the previous shot's time) only once the face's sentence has been spoken
-    // (v4.0: the 6th glide moves into the unit after the orbit; every other glide follows a sentence — 4 faces + 5 caulking points)
-    const follow = [...glides.slice(1, 5), ...glides.slice(6)];
-    out.voice1 = sync('unit-step-01', 0) && follow.length === man['unit-step-01'].cueStarts.length
-      && follow.every((sh, k) => c1.shots[c1.shots.indexOf(sh) - 1][0] >= man['unit-step-01'].cueStarts[k][2] + delay - 0.05);
+    // (v4.2: the orbit's glides follow its 4 sentences; inside the unit the glide to the gauge box follows the back-panel sentence,
+    // the one back to the overview follows the gauge box sentence and the closing one the criteria — step time = real time × rate)
+    const cs1 = man['unit-step-01'].cueStarts, r1 = m.steps[0].rate || 1, endOf = (p) => cs1.find((c) => c[0].startsWith(p))[2];
+    const after = (g, p) => c1.shots[c1.shots.indexOf(g) - 1][0] / r1 >= endOf(p) + delay - 0.05;
+    out.voice1 = sync('unit-step-01', 0) && glides.slice(1, 5).every((sh, k) => c1.shots[c1.shots.indexOf(sh) - 1][0] / r1 >= cs1[k][2] + delay - 0.05)
+      && after(glides[6], 'Along the back panel') && after(glides[8], 'Around the gauge box') && after(glides[9], 'Every caulked joint');
     // 2/4 step 18: guard positioned and aligned first, then four machine screws at its corners, each tightened with the drill
     const k18 = T('Install the impeller guard'), s18 = m.steps[k18];
     const gs = [...byName.keys()].filter((n) => /^Impeller Guard Machine Screw/.test(n));
@@ -3046,15 +3052,16 @@ async function testV31(browser) {
   check(!!sup && sup.boxes.every((b) => Math.abs(b.max[1] - 0.00836) < 2e-5) && A.steps[k19].checks.every((c) => c.clear) && A.steps[k20].checks.every((c) => c.clear)
     && A.steps[k19].checks.some((c) => /plate laid upside down/.test(c.what)) && A.steps[k20].checks.some((c) => /plate assembly into the turned-over unit/.test(c.what)),
     'steps 19-20: the supports stop 0.5 mm under the plate (measured underside); plate, bellmouth, screws and drill checked against the worktable and the supports (also in the turned-over frame of step 20) — all clear');
-  // 4 step 20 (v4.0): the drill drives the screws it can reach with the step-13 tool (no turning sub-parts), the rest turn in by hand (flagged)
+  // 4 step 20 (v4.0): the drill drives the screws it can reach with the step-13 tool (no turning sub-parts); v4.2: the other four with
+  // the right-angle attachment (section [22]) — no screw by hand
   const k21 = T('Fasten the bellmouth plate and turn the unit upright'), s21 = A.steps[k21];
-  const dr = s21.tracks.tools.find((tr) => tr.tool === 'drill');
+  const dr = s21.tracks.tools.find((tr) => tr.tool === 'drill' && !tr.rightAngle);
   const spun = dr && !['chuck', 'socket', 'bit'].some((c) => dr.sub && dr.sub[c]);
   const drilled = s21.checks.filter((c) => /^drill on /.test(c.what));
   check(!!dr && spun && dr.extension > 0.1 && drilled.length === 4 && drilled.every((c) => c.clear) && s21.checks.some((c) => /^drill path/.test(c.what) && c.clear)
-    && s21.camera.shotKinds.filter((k) => k === 'tool').length === 4 && s21.camera.shots.filter((sh, i) => s21.camera.shotKinds[i] === 'tool').every((sh) => sh[7] >= 0.12 - 1e-6)   // v4.0: framed as in step 13
-    && s21.tracks.fx.filter((f) => f.type === 'spinArrow').length === 8 && s21.flags.some((f) => /right-angle/.test(f)) && /cordless drill/.test(s21.text),
-    'step 20: the cordless drill (step-13 tool: 3/8 in socket, 6 in extension, collision-checked) approaches, engages and drives 4 screws home, framed with its body; 4 screws under the back panel flange / spring nut angle turn in by hand (flagged)');
+    && s21.camera.shotKinds.filter((k) => k === 'tool').length === 8 && s21.camera.shots.filter((sh, i) => s21.camera.shotKinds[i] === 'tool').slice(0, 4).every((sh) => sh[7] >= 0.12 - 1e-6)   // v4.0: framed as in step 13
+    && s21.tracks.fx.filter((f) => f.type === 'spinArrow').length === 8 && s21.flags.some((f) => /RIGHT-ANGLE/.test(f)) && /cordless drill/.test(s21.text),
+    'step 20: the cordless drill (step-13 tool: 3/8 in socket, 6 in extension, collision-checked) approaches, engages and drives 4 screws home, framed with its body; v4.2: the 4 screws under the back panel flange / spring nut angle are driven with the right-angle attachment (section [22])');
   // 5 work area: reference camera, narration per section, voice controls
   const { page, errors } = await openApp(browser, speechMock(), { width: 1500, height: 860 }, { tutorial: 'unit' });
   await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.hwTray, null, 60000);
@@ -3130,12 +3137,11 @@ async function testV40(browser) {
   const s1 = A.steps[0], cam1 = s1.camera;
   const caulkWins = (cam1.inspect || []).filter((w) => w.keep && w.keep.length);
   const keepNames = caulkWins.length ? caulkWins[0].keep.map((id) => byId.get(id).name) : [];
-  const fxI = s1.tracks.fx.filter((f) => f.type === 'inspect'), caulkFx = fxI.find((f) => f.faces.every((x) => !x.rings.length));
-  const tubes = caulkFx ? caulkFx.faces.map((f) => f.bends.length) : [];
-  check(caulkWins.length === 7 && ['Unit Body', 'Filter Base', 'Impeller Bracket Support (1)', 'Gauge Box Enclosure'].every((n) => keepNames.includes(n)) && !keepNames.includes('Back Panel')
-    && cam1.xray && cam1.xrayFrom > 20 && cam1.xrayUntil > cam1.xrayFrom && caulkFx && tubes.length === 7 && tubes[0] === 7 && tubes[6] === 7 && Math.min(...tubes) >= 1   // v4.1: 7 points
-    && caulkWins.every((w, i) => !i || w.t[0] >= caulkWins[i - 1].t[0]) && caulkWins.every((w) => w.t[0] >= cam1.xrayFrom - 1 && w.t[1] <= cam1.xrayUntil + 1),
-    `step 1 caulking (v4.1 points): 7 inspection points after the outside orbit (overview, left, front, gauge box, right, back, criteria), ${tubes.join('/')} caulked joints lit per point (orange tubes on the CAD edges), the joined walls and parts solid (${keepNames.length}), the rest ghosted (x-ray ${cam1.xrayFrom.toFixed(1)}–${cam1.xrayUntil.toFixed(1)} s)`);
+  const caulkFx = s1.tracks.fx.find((f) => f.type === 'caulk'), tubes = caulkFx ? caulkFx.seams : [];   // v4.2: every joint drawn once
+  check(caulkWins.length === 1 && ['Unit Body', 'Filter Base', 'Impeller Bracket Support (1)', 'Gauge Box Enclosure'].every((n) => keepNames.includes(n)) && !keepNames.includes('Back Panel')
+    && cam1.xray && cam1.xrayFrom > 20 && cam1.xrayUntil > cam1.xrayFrom && caulkFx && tubes.length === 10
+    && caulkWins[0].t[0] >= cam1.xrayFrom - 1 && caulkWins[0].t[1] <= cam1.xrayUntil + 1 && tubes.every((q) => q[6] >= caulkWins[0].t[0] && q[7] <= caulkWins[0].t[1]),
+    `step 1 caulking (v4.2): after the outside orbit, ${tubes.length} caulked joints drawn one by one inside the unit (orange tubes on the CAD edges), the joined walls and parts solid (${keepNames.length}), the rest ghosted (x-ray ${cam1.xrayFrom.toFixed(1)}–${cam1.xrayUntil.toFixed(1)} s)`);
   check(/smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge/.test(s1.speech)   // v4.1 wording (brief) && /caulking inside the unit/.test(s1.text)
     && s1.speechCues.some((c) => c[0] === 'Every caulked joint') && NM.entries['unit-step-01'] && NM.entries['unit-step-01'].cueStarts.some((c) => /^Every caulked joint/.test(c[0])),
     'step 1 caulking criteria exactly as supplied (smooth and properly applied, dry, no imperfections — scalps or irregularities —, continuous), in the step text and the natural voice, spoken while every joint is lit');
@@ -3270,7 +3276,7 @@ async function testV40(browser) {
     let guard = 0; while (a.seq.pos < 14 && guard++ < 400) tickBig(1);
     out.s15 = { pos: a.seq.pos, planned: P.planned, passes: P.passes, speed: a.seq.speed, rate: a.seq.rate };
     // pause: the step clock stops, the session timer does not
-    const c0 = P.stepClock, e0 = P.elapsed; a.seq.pause(); tick(10); out.pausedStep = P.stepClock - c0; out.pausedSession = P.elapsed - e0; a.seq.resume();
+    const c0 = P.stepClock, e0 = P.elapsed; a.seq.pause(); tick(10); out.pausedStep = P.stepClock - c0; out.pausedSession = P.elapsed - e0; a.seq.resume();   // v4.2: the timer stops too
     // the rest of the session in fast time: every step advances by itself at its planned time, the last waits for Finish
     guard = 0; while (a.seq.pos < a.seq.last && guard++ < 600) tickBig(1);
     tickBig(30); out.last = a.seq.pos; out.state = P.state; out.elapsed = Math.round(P.elapsed); out.over = document.getElementById('prod-bar').classList.contains('is-over');
@@ -3287,8 +3293,8 @@ async function testV40(browser) {
   check(p1.started.pos === 0 && p1.started.run === 'production' && p1.started.planned === 75 && p1.fit && /Step 1 \/ 37/.test(p1.started.bar) && /Planned 1:15/.test(p1.started.bar)
     && p1.at74 === 0 && p1.at76 === 1 && p1.step2.planned === TG.targets['Install the clip nuts'] && p1.step2.fit,
     `Start: new production run, step 1 plays at once for its planned 1:15 (${p1.started.passes} pass at ${p1.started.speed.toFixed(2)}x of its ${p1.started.pass.toFixed(1)} s animation) and the session moves to step 2 by itself at 1:15 — no NEXT needed; step 2 likewise fits its plan`);
-  check(p1.s15.pos === 14 && p1.s15.planned === 390 && p1.s15.passes >= 10 && p1.s15.speed > 0.8 && p1.s15.speed < 1.3 && p1.s15.rate === 2 && p1.pausedStep === 0 && p1.pausedSession === 10,
-    `planned-time playback: step 15 (6:30) repeats its ${p1.s15.passes} passes at ${p1.s15.speed.toFixed(2)}x (never a frozen slow motion); Pause stops the step clock (0 s) while the session timer goes on (10 s)`);
+  check(p1.s15.pos === 14 && p1.s15.planned === 390 && p1.s15.passes >= 10 && p1.s15.speed > 0.8 && p1.s15.speed < 1.3 && p1.s15.rate === 2 && p1.pausedStep === 0 && Math.abs(p1.pausedSession) < 0.01,
+    `planned-time playback: step 15 (6:30) repeats its ${p1.s15.passes} passes at ${p1.s15.speed.toFixed(2)}x (never a frozen slow motion); Pause stops the step clock (0 s) and, since v4.2, the session timer (${p1.pausedSession.toFixed(1)} s)`);
   check(p1.last === 36 && p1.state === 'done' && p1.elapsed > 2700 && p1.over && /Over target/i.test(p1.barOver) && p1.finished === 'finished' && /Completed in/.test(p1.result) && /exceeded by/.test(p1.result)
     && p1.rec.length === 1 && p1.rec[0].status === 'completed' && p1.rec[0].mode === 'production' && p1.rec[0].completed === 37 && p1.rec[0].prod.target_sec === 2700 && p1.rec[0].prod.exceeded === true
     && p1.rec[0].prod.completion === 'completed' && Math.abs(p1.rec[0].prod.elapsed_sec - p1.elapsed) <= 1,
@@ -3370,8 +3376,8 @@ async function testV41(browser) {
   const T = (title) => A.steps.findIndex((x) => x.title === title);
   // 1 step 1: the joints of CaulkingTopEdges — the Filter Base top edge against the four walls and the gauge box joints — nothing else
   const s1 = A.steps[0], cam1 = s1.camera, fb = byName.get('Filter Base'), gb = byName.get('Gauge Box Enclosure');
-  const caulk = s1.tracks.fx.filter((f) => f.type === 'inspect').find((f) => f.faces.every((x) => !x.rings.length));
-  const all = caulk.faces[0].bends, R = 0.003, near = (a, b, e = 0.0011) => Math.abs(a - b) < e;
+  const caulk = s1.tracks.fx.find((f) => f.type === 'caulk');   // v4.2: fx 'caulk' — every joint once (seams [x0..z1, t0, t1])
+  const all = caulk.seams.map((q) => q.slice(0, 6)), R = 0.003, near = (a, b, e = 0.0011) => Math.abs(a - b) < e;
   const topY = fb.bboxMax[1] + R;
   const edges = all.filter((b) => near(b[1], topY) && near(b[4], topY));
   const atWall = (b) => (near(b[2], fb.bboxMin[2] + R) && near(b[5], fb.bboxMin[2] + R)) || (near(b[2], fb.bboxMax[2] - R) && near(b[5], fb.bboxMax[2] - R))
@@ -3380,11 +3386,11 @@ async function testV41(browser) {
   const onGauge = gauge.every((b) => [b[0], b[3]].every((x) => x > gb.bboxMin[0] - 0.004 && x < gb.bboxMax[0] + 0.004) && [b[1], b[4]].every((y) => y > gb.bboxMin[1] - 0.004 && y < gb.bboxMax[1] + 0.004)
     && [b[2], b[5]].every((z) => z > gb.bboxMin[2] - 0.004 && z < gb.bboxMax[2] + 0.004));
   const caulkShots = cam1.shots.filter((sh) => sh[0] > cam1.xrayFrom && sh[0] < cam1.xrayUntil);
-  check(all.length === 7 && edges.length === 4 && edges.every(atWall) && gauge.length === 3 && onGauge && JSON.stringify(caulk.faces.map((f) => f.bends.length)) === '[7,1,1,3,1,1,7]'
-    && caulkShots.length >= 12 && caulkShots.every((sh) => sh[5] / Math.hypot(sh[4], sh[5], sh[6]) > 0.7) && Math.min(...caulkShots.map((sh) => sh[7])) <= 0.16,
-    `step 1 caulking (CaulkingTopEdges): the Filter Base top edge against the left / right side walls, the front and the back panel (y ${(topY * 1000).toFixed(1)} mm, in the inside corner) and 3 gauge box joints on the front panel and the side wall — 7 lines, nothing else; the camera looks into the unit from above at every point (overview, 5 close-ups ≥ ${(Math.min(...caulkShots.map((sh) => sh[7])) * 1000).toFixed(0)} mm, criteria)`);
+  check(all.length === 10 && edges.length === 4 && edges.every(atWall) && gauge.length === 6 && onGauge
+    && caulkShots.length >= 6 && caulkShots.filter((sh) => sh[5] / Math.hypot(sh[4], sh[5], sh[6]) > 0.7).length >= 3,
+    `step 1 caulking (CaulkingTopEdges + caulkingEdgesMissing, v4.2): the Filter Base top edge against the left / right side walls, the front and the back panel (y ${(topY * 1000).toFixed(1)} mm, in the inside corner) and the 6 gauge box joints with the walls — 10 lines, nothing else; the Filter Base edges seen from above`);
   check(/smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge/.test(s1.speech) && /top edges of the filter base/.test(s1.text)
-    && NM.entries['unit-step-01'].text === `Step 1. ${s1.speech}` && s1.speechCues.length === 11,
+    && NM.entries['unit-step-01'].text === `Step 1. ${s1.speech}` && s1.speechCues.length === 11,   // v4.2: same 11 sentences, gauge box sentence reworded
     'step 1 criteria as in the brief (smooth and properly applied, dry, free of scalps and visible irregularities, covering the whole required edge), spoken and in the text; recording up to date');
   // 2 data: the four labels are AEROEX in-house parts; supplier name and classification one convention for all twelve
   const lab = ['label-230', 'label-f001', 'label-f002', 'label-warning-orange'].map((id) => H.items.find((i) => i.id === id));
@@ -3399,7 +3405,7 @@ async function testV41(browser) {
   const ext = CJ.boundsM[1].map((v, i) => v - CJ.boundsM[0][i]);
   const cchk = A.steps[k16].checks.filter((c) => /^female connector/.test(c.what));
   check(fs.existsSync(path.join(ROOT, 'public/assets/unit/connector', CJ.file)) && /MHV 06 LG25/.test(CJ.model) && CJ.source === 'mhv_06_lg25.stp'
-    && Math.abs(ext[0] - 0.076) < 0.0005 && Math.abs(ext[1] - 0.0813) < 0.0005 && Math.abs(ext[2] - 0.066) < 0.0005 && ['body', 'lever', 'pins'].every((n) => CJ.nodes[n] && CJ.nodes[n].faces > 0)
+    && Math.abs(ext[0] - 0.076) < 0.0005 && Math.abs(ext[1] - (CJ.gland ? 0.0233 + 0.09425 : 0.0813)) < 0.0005 && Math.abs(ext[2] - 0.066) < 0.0005 && ['body', 'lever', 'pins'].every((n) => CJ.nodes[n] && CJ.nodes[n].faces > 0)   // v4.2: + the M25 gland below the entry
     && cpl.model === 'mhv-06-lg25' && cpl.lever[0][1] > 0.9 && cpl.lever.at(-1)[1] === 0 && cpl.keys.at(-1)[1] === 0
     && cchk.length === 2 && cchk.find((c) => /body/.test(c.what)).clear && A.steps[k16].flags.some((f) => /mhv_06_lg25\.stp/.test(f) && /oblong pegs/.test(f)),
     `step 16 female connector = the supplied mhv_06_lg25.stp (ILME MHV 06 LG25): ${CJ.nodes.body.faces + CJ.nodes.lever.faces + CJ.nodes.pins.faces} faces, extents ${ext.map((v) => (v * 1000).toFixed(1)).join(' × ')} mm as in the STEP; housing, lever (opened ${(cpl.lever[0][1] * 180 / Math.PI).toFixed(0)}°, locked at the end) and pivot pins; housing vs hood clear, lever overlap measured and flagged`);
@@ -3467,6 +3473,266 @@ async function testV41(browser) {
   check(r.chipsTraining && r.bomRows > 50, `header: no component count, labels or numbers; the component data stays in the BOM (${r.bomRows} rows) and the panels`);
   check(!errors.length, `no page errors in the v4.1 checks${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
   await page.close();
+}
+
+/** v4.2: assembly animation refinement, gesture control and AR placement — step 1 caulking (every joint once, the gauge box
+ *  loop, 2x), step 15 label, step 16 gland, step 20 motorized screws, ✋ open palm (training and production), WebXR
+ *  surface detection / preview / anchors / rotate / reset, Quick Look plane anchoring. */
+async function testV42(browser) {
+  console.log('\n[22] v4.2 caulking once + gauge box loop + 2x, step 15 label, step 16 gland, step 20 drill on all 8 screws, open-palm pause, AR placement');
+  const ROOT = path.join(__dirname, '..');
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
+  const CJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/connector/connector.json'), 'utf8'));
+  const NM = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/narration/manifest.json'), 'utf8'));
+  const byName = new Map(A.nodes.map((n) => [n.name, n]));
+  const T = (title) => A.steps.findIndex((x) => x.title === title);
+  // 1 step 1 data: ten joints, each drawn ONCE (one window each, one after the other), the four Filter Base edges in one overview,
+  //   the gauge box loop of six joints (the three of caulkingEdgesMissing added), criteria at the end, 2x with the voice in sync
+  const s1 = A.steps[0], cam1 = s1.camera, fb = byName.get('Filter Base'), gb = byName.get('Gauge Box Enclosure');
+  const ck = s1.tracks.fx.filter((f) => f.type === 'caulk');
+  const oldCaulk = s1.tracks.fx.filter((f) => f.type === 'inspect' && f.faces.every((x) => !x.rings.length));
+  const seams = ck.length ? ck[0].seams : [], R = 0.003, near = (a, b, e = 0.0011) => Math.abs(a - b) < e;
+  const key = (q) => q.slice(0, 6).map((v) => v.toFixed(4)).join(',');
+  const topY = fb.bboxMax[1] + R;
+  const fbE = seams.filter((q) => near(q[1], topY) && near(q[4], topY)), gj = seams.filter((q) => !fbE.includes(q));
+  const inBox = (q) => [0, 3].every((i) => q[i] > gb.bboxMin[0] - 0.004 && q[i] < gb.bboxMax[0] + 0.004) && [1, 4].every((i) => q[i] > gb.bboxMin[1] - 0.004 && q[i] < gb.bboxMax[1] + 0.004)
+    && [2, 5].every((i) => q[i] > gb.bboxMin[2] - 0.004 && q[i] < gb.bboxMax[2] + 0.004);
+  const lowY = gb.bboxMin[1] - R, gzl = gb.bboxMin[2] + R + 0.0005, gxb = gb.bboxMin[0] - R;
+  const newOnes = [gj.find((q) => near(q[1], lowY) && near(q[4], lowY) && near(q[0], q[3])),            // bottom edge on the front panel
+    gj.find((q) => near(q[1], lowY) && near(q[4], lowY) && near(q[2], gzl) && near(q[5], gzl)),          // bottom edge on the side wall
+    gj.find((q) => near(q[0], gxb) && near(q[3], gxb) && !near(q[1], q[4]))];                             // vertical edge at the back, on the side wall
+  const loop = gj.every((q, i) => i === 0 || Math.hypot(q[0] - gj[i - 1][3], q[1] - gj[i - 1][4], q[2] - gj[i - 1][5]) < 1e-4)
+    && Math.hypot(gj[0][0] - gj[5][3], gj[0][1] - gj[5][4], gj[0][2] - gj[5][5]) < 1e-4;
+  const seq = seams.every((q, i) => q[7] > q[6] && (i === 0 || q[6] >= seams[i - 1][7] - 1e-6)) && seams.every((q) => q[7] < ck[0].until);
+  check(ck.length === 1 && oldCaulk.length === 0 && seams.length === 10 && new Set(seams.map(key)).size === 10 && fbE.length === 4 && gj.length === 6
+    && gj.every(inBox) && newOnes.every(Boolean) && loop && seq,
+    `step 1 caulking: ${seams.length} joints, each drawn ONCE (its own window, one after the other, then lit steady until ${ck[0] && ck[0].until.toFixed(1)} s — no joint lit, faded and lit again); the 4 Filter Base edges + the gauge box loop of 6 joints with the walls (the vertical edge at the back and both bottom edges of caulkingEdgesMissing added)`);
+  const shots = cam1.shots, inWin = (t0, t1) => shots.filter((sh) => sh[0] > t0 + 1e-3 && sh[0] < t1 - 1e-3);
+  const fb0 = fbE[0][6], fb1 = fbE[3][7];
+  const gShots = inWin(gj[0][6] - 2.5, gj[5][7] + 0.01);
+  const dirY = (sh) => sh[5] / Math.hypot(sh[4], sh[5], sh[6]);
+  const ov = shots.filter((sh) => sh[0] > cam1.xrayFrom && sh[0] < fb0 && dirY(sh) > 0.95);
+  check(inWin(fb0, fb1).length === 0 && ov.length >= 1 && gShots.some((sh) => dirY(sh) > 0.2) && gShots.some((sh) => dirY(sh) < -0.2)
+    && shots.filter((sh) => sh[0] > gj[5][7] && sh[0] < ck[0].until && dirY(sh) > 0.95).length >= 1,
+    'step 1 camera: one overview from above for the four Filter Base edges (no camera move while they are drawn), the gauge box in one close-up sweeping from above the box to below it (top joints, then bottom joints), the criteria back on the overview');
+  const cues = s1.speechCues.map((c) => c[0]);
+  const rec = NM.entries['unit-step-01'];
+  const fin = (p) => s1.speechCues.find((c) => c[0] === p)[1];
+  check(s1.rate === 2 && s1.duration / s1.rate < 60 && s1.duration > 100 && rec.text === `Step 1. ${s1.speech}` && rec.duration <= s1.duration / s1.rate
+    && JSON.stringify(cues.slice(4)) === JSON.stringify(['Next, check the caulking inside', 'Along the left side wall', 'Along the front panel', 'Along the right side wall', 'Along the back panel', 'Around the gauge box', 'Every caulked joint'])
+    && fin('Every caulked joint') > gj[5][7] && Math.abs(fbE[0][6] - fin('Along the left side wall') - 0.4) < 0.05
+    && /smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge/.test(s1.speech) && /top, vertical and bottom edges/.test(s1.text),
+    `step 1 at 2x (Step.rate ${s1.rate}): ${s1.duration.toFixed(1)} s of animation in ${(s1.duration / s1.rate).toFixed(1)} s (v4.1: 69.9 s), nothing skipped; the natural voice (${rec.duration.toFixed(1)} s) at its normal speed, each sentence cued where its joints are drawn, the criteria last`);
+  // 2 step 15 label under the insert; step 16 gland; step 20 every screw driven by the drill
+  const k15 = T('Prepare the motor leads, insert and lock each terminal'), k16 = T('Fit the connector hood and mate the female connector');
+  const k20 = T('Fasten the bellmouth plate and turn the unit upright'), s20 = A.steps[k20];
+  const gchk = A.steps[k16].checks.find((c) => /M25 cable gland vs female connector hood/.test(c.what));
+  check(A.steps[k15].camera.callout === 'below' && CJ.gland && Math.abs(CJ.gland.scale - 1.25) < 1e-9 && CJ.nodes.gland && CJ.nodes.gland.faces > 1000 && gchk && gchk.clear
+    && A.steps[k16].flags.some((f) => /M20 gland of TMAV-06-L25_M20-Gland_Assembly\.stp \(body \+ nut\) scaled 25\/20/.test(f)),
+    `step 15: the step label is placed under the insert (the leads enter from above); step 16: the M25 cable gland (supplied M20 gland × 1.25, ${CJ.nodes.gland && CJ.nodes.gland.faces} faces) screwed into the female connector's entry — clear of its hood (${gchk && gchk.samples} samples)`);
+  const plate = A.nodes.filter((n) => n.kind === 'part' && /^Self-Tapping Pan Head Screw/.test(n.name) && n.step === k20);
+  const tracks = s20.tracks.tools.filter((t) => t.tool === 'drill');
+  const ra = tracks.filter((t) => t.rightAngle);
+  const driven = plate.every((n) => {
+    const tr = s20.tracks.parts.find((p) => p.node === n.id); const last = tr.keys[tr.keys.length - 1];
+    return tracks.some((t) => last[0] >= t.keys[0][0] && last[0] <= t.keys[t.keys.length - 1][0]) && Math.hypot(last[1], last[2], last[3]) < 1e-6;
+  });
+  const raChk = s20.checks.filter((c) => /^right-angle drill on/.test(c.what)), rest = s20.checks.filter((c) => /bit excluded/.test(c.what));
+  const bad = raChk.filter((c) => !c.clear);
+  check(plate.length === 8 && driven && ra.length === 4 && ra.every((t) => t.keys.length === 8 && t.bit === 'right-angle' && t.sub && t.sub.chuck && t.sub.bit)
+    && !/by hand \(no straight access\)|turn in the four screws .* by hand/.test(s20.text) && !/screws beside the back panel and the front angle by hand/.test(s20.speech)
+    && /Drive all eight with the cordless drill/.test(s20.text) && raChk.length === 4 && bad.every((c) => Object.keys(c.collisions).join() === 'Bellmouth Support Track') && rest.length === bad.length && rest.every((c) => c.clear)
+    && s20.flags.some((f) => /RIGHT-ANGLE DRILL ATTACHMENT/.test(f) && /no screw is turned in by hand/.test(f)) && s20.tools.some((t) => /right-angle/.test(t.label))
+    && NM.entries[`unit-step-${String(k20 + 1).padStart(2, '0')}`].text === `Step ${k20 + 1}. ${s20.speech}`,
+    `step 20: all 8 plate screws are driven home by the cordless drill — 4 with the socket + extension, 4 with the right-angle attachment (slide in, lower, drive, lift, slide out; chuck and bit turn); none by hand; ${4 - bad.length} of 4 right-angle passes clear, ${bad.length} flagged where the CAD flange over the head has no access hole (bit only — head, neck and drill clear)`);
+
+  // 3 in the app: caulk drawing, step 15 label below, gland mesh, right-angle tool, pause badge
+  const { page, errors } = await openApp(browser, speechMock() + fakeTracker, { width: 1280, height: 800 }, { tutorial: 'unit' });
+  await waitFor(page, () => document.getElementById('loader').style.display === 'none' && window.app.rig && window.app.rig.connector, null, 120000);
+  const r = await page.evaluate(async ([k15, k16, k20, sd]) => {
+    const a = app, out = {}, wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    a.seq.goTo(0); a.seq.speed = 0;
+    const set = (k, t) => { a.seq.t = t; a.rig.apply(k, t); };
+    const grp = () => [...a.rig.fx.get(0)].find((o) => o.userData.fx && o.userData.fx.type === 'caulk');
+    const [m0, m1] = [sd[0], sd[1]];
+    set(0, (m0[6] + m0[7]) / 2); let g = grp();
+    out.mid = { vis: g.visible, len0: g.userData.seams[0].scale.y / g.userData.seams[0].userData.len, tip: g.userData.seams[0].userData.tip.visible, next: g.userData.seams[1].visible };
+    set(0, m1[7] + 0.05); out.after = { l0: g.userData.seams[0].scale.y / g.userData.seams[0].userData.len, l1: g.userData.seams[1].scale.y / g.userData.seams[1].userData.len, op: g.userData.mat.opacity };
+    set(0, g.userData.fx.until + 2); out.gone = !g.visible;
+    // step 15: label under the insert at its close-ups
+    a.seq.goTo(k15); await wait(400);
+    const s = a.model.steps[k15], below = [];
+    for (const t of s.camera.shots.map((sh) => sh[0] + 0.4)) {
+      set(k15, t); a.cameraCtl.focus(k15, { instant: true }); await wait(120);
+      a.stepCallout.update(a.viewer.activeCamera(), a.viewer.container.clientWidth, a.viewer.container.clientHeight);
+      const lab = a.stepCallout.label.getBoundingClientRect(), dot = a.stepCallout.dot.getBoundingClientRect();
+      if (a.stepCallout.el.style.opacity === '0') continue;
+      const vr = a.viewer.container.getBoundingClientRect(), dy0 = dot.top + dot.height / 2;
+      below.push({ t: +t.toFixed(2), dy: Math.round(lab.top + lab.height / 2 - dy0), fs: getComputedStyle(a.stepCallout.label).fontSize,
+        inView: dy0 > vr.top + 10 && dy0 < vr.bottom - 70 });                // the insert in view (not below the bottom edge)
+    }
+    out.below = below;
+    // step 16: the gland in the female connector model
+    a.seq.goTo(k16); await wait(400); set(k16, a.model.steps[k16].duration);
+    const cp = [...a.rig.fx.get(k16)].find((o) => o.userData.fx && o.userData.fx.type === 'coupler');
+    let gland = 0; cp.userData.model.traverse((o) => { if (o.isMesh && /gland/i.test(o.name + (o.parent ? o.parent.name : ''))) gland++; });
+    out.gland = gland;
+    // step 20: the right-angle tool at work
+    a.seq.goTo(k20); await wait(400);
+    const st = a.model.steps[k20], trs = st.tracks.tools.filter((t) => t.rightAngle);
+    const tr = trs[0], tw = (tr.keys[3][0] + tr.keys[4][0]) / 2; set(k20, tw);
+    const D = a.rig.tools.drill, sock = D.nodes['Deep_Socket_9-16in_1-4in_Drive_6pt'];
+    out.ra = { vis: D.group.visible, att: !!(D.ra && D.ra.visible), sock: sock ? sock.visible : null, rot: +(1 - Math.abs(D.inner.quaternion.w)).toFixed(3), bitTurn: +D.ra.userData.bit.rotation.y.toFixed(2) };
+    const t1 = st.tracks.tools.find((t) => !t.rightAngle); set(k20, (t1.keys[2][0] + t1.keys[3][0]) / 2);
+    out.straight = { att: !!(D.ra && D.ra.visible), sock: sock ? sock.visible : null, ext: +D.inner.position.y.toFixed(4), rot: +(1 - Math.abs(D.inner.quaternion.w)).toFixed(3) };
+    // pause badge: PAUSED while paused (any source), a brief RESUMED
+    a.seq.goTo(7); a.seq.speed = 1; await wait(300);
+    a.togglePlayback('key'); await wait(50);
+    const pb = document.getElementById('pause-badge');
+    out.badgeP = { shown: !pb.hidden, text: pb.textContent.trim() };
+    a.togglePlayback('key'); await wait(50);
+    out.badgeR = { shown: !pb.hidden, text: pb.textContent.trim() };
+    await wait(1600); out.badgeGone = pb.hidden;
+    return out;
+  }, [k15, k16, k20, seams]);
+  check(r.mid.vis && r.mid.len0 > 0.2 && r.mid.len0 < 0.8 && r.mid.tip && !r.mid.next && r.after.l0 === 1 && r.after.l1 === 1 && r.after.op > 0.9 && r.gone,
+    `caulking in the app: a joint grows along its edge (${Math.round(r.mid.len0 * 100)} % drawn, bright bead at its end, the next one not yet shown), stays fully lit and steady once drawn, and every joint is gone after the inspection`);
+  const vis15 = r.below.filter((b) => b.inView);
+  check(vis15.length >= 4 && vis15.every((b) => b.dy >= 30) && r.below.every((b) => b.fs === '12px'),
+    `step 15: at every view with the insert in the picture (${vis15.length} of ${r.below.length}) the label sits under it (${Math.min(...vis15.map((b) => b.dy))}–${Math.max(...vis15.map((b) => b.dy))} px below its dot) — the cable entry above stays clear; text size unchanged (${r.below[0] && r.below[0].fs})${process.env.V42_DEBUG ? JSON.stringify(r.below) : ''}`);
+  check(r.gland >= 1 && r.ra.vis && r.ra.att && r.ra.sock === false && r.ra.rot > 0.1 && Math.abs(r.ra.bitTurn) > 0 && !r.straight.att && r.straight.sock === true && r.straight.ext > 0.1 && r.straight.rot < 1e-3,
+    `in the app: the gland is part of the female connector model; step 20 shows the right-angle attachment (bit turning, socket hidden, drill turned across the work) and the straight drill with socket and extension for the other screws`);
+  check(r.badgeP.shown && /Paused/i.test(r.badgeP.text) && r.badgeR.shown && /Resumed/i.test(r.badgeR.text) && r.badgeGone,
+    'subtle PAUSED badge over the view while a step is paused (every source), a short RESUMED when it plays on');
+  check(errors.length === 0, `no page errors ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
+  await page.close();
+
+  // 4 ✋ open palm shown to the camera (fingers up), either hand, < 1 s, once per presentation, re-armed after the hand leaves
+  const { page: gp, errors: gerr } = await openApp(browser, speechMock() + fakeTracker, { width: 1000, height: 700 }, { tutorial: 'unit' });
+  await waitFor(gp, () => window.app && window.app.gestures, null, 120000);
+  const raised = { 'raised open hand (right)': [hand('right_hands.jpg', { rot: 180 }), 'palm'], 'raised open hand (left)': [hand('right_hands.jpg', { rot: 180, mirror: true }), 'palm'],
+    'raised, leaning 30°': [hand('right_hands.jpg', { rot: 150 }), 'palm'], 'raised, leaning 70° (sideways)': [hand('right_hands.jpg', { rot: 250 }), 'none'],
+    'open hand hanging down': [hand('right_hands.jpg'), 'none'], 'palm to the camera, edge-on': [palmHand('right_hands.jpg', [1, 0, 0]), 'none'],
+    'fist': [hand('fist.jpg'), 'none'], 'victory': [hand('victory.jpg'), 'none'], 'palm up (v2.9) still': [palmHand('right_hands.jpg', [0, -1, 0]), 'palm'],
+    'thumbs up unchanged': [hand('thumb_up.jpg'), 'up'], 'point unchanged': [hand('pointing_up.jpg'), 'point'] };
+  const g = await gp.evaluate(async (cases) => {
+    const { classifyGesture } = await import('./js/gesture/GestureClassifier.js');
+    const { GestureTrigger } = await import('./js/gesture/GestureTrigger.js');
+    const cls = {};
+    for (const [k, [h, want]] of Object.entries(cases)) {
+      const x = classifyGesture(h.landmarks, h.world, { aspect: h.w / h.h, hand: h.label }), b = classifyGesture(h.landmarks, h.world, { aspect: h.w / h.h, hand: h.label === 'Right' ? 'Left' : 'Right' });
+      cls[k] = { got: x.gesture, want, swapped: b.gesture, reason: x.reason };
+    }
+    const sim = (hz) => {
+      const Q = new GestureTrigger(); let t = 0; const f = []; const dt = 1000 / hz;
+      const feed = (o, n) => { for (let i = 0; i < n; i++) { t += dt; const r = Q.update(o, t, 1); if (r.fire) f.push([r.fire, t]); } };
+      feed(null, 10); const t0 = t; feed('palm', Math.round(3 * hz)); const held = f.length, lat = f.length ? Math.round(f[0][1] - t0) : null;
+      feed(null, Math.round(0.3 * hz)); feed('palm', Math.round(1 * hz)); const drop = f.length;       // 0.3 s landmark loss while held
+      feed(null, Math.round(0.8 * hz)); feed('palm', Math.round(1 * hz)); const again = f.length;     // the hand left: re-armed
+      return { held, lat, drop, again };
+    };
+    return { cls, s30: sim(30), s15: sim(15), s8: sim(8) };
+  }, raised);
+  const gb2 = Object.entries(g.cls).filter(([, v]) => v.got !== v.want);
+  const swapBad = Object.entries(g.cls).filter(([k, v]) => /raised/.test(k) && v.want === 'palm' && v.swapped !== 'palm');
+  check(gb2.length === 0 && swapBad.length === 0, `✋ open palm (v4.2) on real landmarks: the raised open hand (fingers up, palm to the camera) is ✋ with either hand and a swapped left / right label, leaning up to 30°; sideways, hanging, edge-on, fist and victory are not; palm up, 👍 and ☝ unchanged ${gb2.map(([k, v]) => `${k}: ${v.got} (${v.reason})`).join('; ')}`);
+  const okSim = (s) => s.held === 1 && s.lat <= 700 && s.drop === 1 && s.again === 2;
+  check(okSim(g.s30) && okSim(g.s15) && okSim(g.s8),
+    `✋ trigger: fires in ${g.s30.lat} / ${g.s15.lat} / ${g.s8.lat} ms at 30 / 15 / 8 Hz (< 1 s), once for a palm held 3 s, not again after a 0.3 s loss of the landmarks, again only after the hand has left`);
+  check(gerr.length === 0, `no page errors (gestures) ${gerr.length ? JSON.stringify(gerr.slice(0, 3)) : ''}`);
+  await gp.close();
+
+  // 5 production: ✋ (or Pause) stops the session timer and keeps the step's remaining planned time; Resume continues
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(pinProfile('high')); await ctx.addInitScript(pinTutorial('unit')); await ctx.addInitScript(speechMock()); await ctx.addInitScript(RUN_CLOCK); await ctx.addInitScript(fakeTracker);
+  const pg = await ctx.newPage(); const perr = []; pg.on('pageerror', (e) => perr.push(e.message));
+  await pg.goto(`${BASE}/?mode=production`);
+  await waitFor(pg, () => window.app && app.productionSession && document.getElementById('loader').style.display === 'none', null, 120000);
+  await pg.evaluate(() => { document.querySelector('#prod-bar [data-act="start"]').click(); });
+  await waitFor(pg, () => app.productionSession.state === 'running' && app.seq.pos === 0, null, 20000);
+  const P0 = await pg.evaluate(() => { const P = app.productionSession; for (let k = 0; k < 20; k++) { window.__T += 1000; P.tick(); } return { e: P.elapsed, left: P.planned - P.stepClock }; });
+  await pg.evaluate(() => app.gestures.enable());
+  await waitFor(pg, () => app.gestures.status.phase === 'on', null, 20000);
+  const RAISED = [hand('right_hands.jpg', { rot: 180 })];
+  await pg.evaluate((h) => { window.__fakeHands = h; }, RAISED);
+  const pz = await waitFor(pg, () => app.seq.paused, null, 20000);
+  await pg.evaluate(() => { window.__fakeHands = []; });
+  const P1 = await pg.evaluate(() => {
+    const P = app.productionSession, e0 = P.elapsed, l0 = P.planned - P.stepClock;
+    for (let k = 0; k < 30; k++) { window.__T += 1000; P.tick(); }
+    const bar = document.getElementById('prod-bar');
+    return { e0, e1: P.elapsed, l0, l1: P.planned - P.stepClock, paused: P.paused, cls: bar.classList.contains('is-paused'), txt: bar.innerText.replace(/\s+/g, ' '),
+      since: !!app.runs.run.production_paused_since, toast: document.getElementById('gesture-toast').textContent };
+  });
+  await waitFor(pg, () => app.gestures.trigger.state === 'ready', null, 20000);
+  await pg.evaluate((h) => { window.__fakeHands = h; }, [hand('right_hands.jpg', { rot: 180, mirror: true })]);
+  const rz = await waitFor(pg, () => !app.seq.paused, null, 20000);
+  await pg.evaluate(() => { window.__fakeHands = []; });
+  const P2 = await pg.evaluate(() => {
+    const P = app.productionSession, e0 = P.elapsed;
+    for (let k = 0; k < 5; k++) { window.__T += 1000; P.tick(); }
+    return { e0, e1: P.elapsed, rec: app.runs.run.production_paused_sec, since: app.runs.run.production_paused_since, paused: P.paused, toast: document.getElementById('gesture-toast').textContent };
+  });
+  if (process.env.V42_DEBUG) console.log(JSON.stringify({ pz, P1 }));
+  check(pz && P1.paused && P1.cls && /Paused/i.test(P1.txt) && /timer stopped/i.test(P1.txt) && Math.abs(P1.e1 - P1.e0) < 0.01 && Math.abs(P1.l1 - P1.l0) < 0.01 && P1.since && /PAUSED/.test(P1.toast),
+    `production: ✋ (right hand) pauses the step AND the session timer — over 30 s of pause the elapsed time stays ${Math.round(P1.e0)} s and the step keeps its ${Math.round(P1.l0)} s of planned time left; the bar shows "Paused · timer stopped"`);
+  check(rz && !P2.paused && P2.e1 - P2.e0 > 4.9 && P2.rec >= 29.5 && P2.since === null && /RESUMED/.test(P2.toast),
+    `production: ✋ again (left hand) resumes — the timer goes on from where it stopped; the paused time (${P2.rec} s) is kept in the run and left out of the production time`);
+  check(perr.length === 0, `no page errors (production) ${perr.length ? JSON.stringify(perr.slice(0, 3)) : ''}`);
+  await ctx.close();
+
+  // 6 AR (WebXR under IWER: an emulated device, not a real phone): surface detection, preview, confirm, anchors, rotate, reset
+  const ip = await iwerPage(browser, { tutorial: 'unit', viewport: { width: 412, height: 860 } });
+  if (!ip) { console.log('  – AR skipped: run `npm install` to get iwer and @iwer/sem (devDependencies)'); return; }
+  const { page: ap, errors: aerr } = ip;
+  await ap.waitForFunction(() => document.getElementById('loader').style.display === 'none', null, { timeout: 120000 });
+  await ap.evaluate(() => { window.__arStatus = []; document.getElementById('ar-overlay').addEventListener('ar-status', (e) => window.__arStatus.push(e.detail.phase)); });
+  await ap.evaluate(() => app.seq.goTo(16));
+  await ap.evaluate(() => window.xrDevice.quaternion.set(-0.5, 0, 0, 0.866));
+  await ap.click('#btn-ar');
+  await waitFor(ap, () => app.xr && app.xr.reticle.visible && app.xr.valid, null, 20000);
+  await ap.waitForTimeout(300);
+  const x0 = await ap.evaluate(() => {
+    const X = app.xr, $ = (id) => document.getElementById(id), b = X.preview.userData.box.scale, ms = app.viewer.modelSize;
+    return { feat: X.features, preview: X.preview.visible, box: [b.x, b.y, b.z].map((v, i) => Math.abs(v - [ms.x, ms.y, ms.z][i]) < 1e-6).every(Boolean), place: !$('ar-place').hidden,
+      hint: $('ar-hint').textContent, phase: $('ar-hint').dataset.phase, stage: app.viewer.stage.visible, at: X.preview.position.toArray() };
+  });
+  await ap.evaluate(() => document.getElementById('ar-place').click());   // DOM overlay control (the emulated headset has no DOM overlay)
+  await waitFor(ap, () => !app.xr.placing, null, 10000);
+  const anch = await waitFor(ap, () => !!app.xr.anchor, null, 8000);
+  await ap.waitForTimeout(300);
+  const x1 = await ap.evaluate(async () => {
+    const X = app.xr, st = app.viewer.stage, $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const yaw = () => new THREE_E().setFromQuaternion(st.quaternion, 'YXZ').y;
+    function THREE_E() { return new (st.rotation.constructor)(); }
+    const o = { placed: !X.placing && st.visible, pos: st.position.toArray(), prevAt: null, status: $('ar-status').textContent, rot: !$('ar-rotate').hidden, reset: !$('ar-reset').hidden, place: $('ar-place').hidden };
+    const y0 = yaw(); X.rotateBy(45); await wait(100); o.turn = +((yaw() - y0) * 180 / Math.PI).toFixed(1);
+    X.setScale(0.5); X.user.pos.x += 0.4; X.rotateBy(30); await wait(100);
+    X.reset(); await wait(150);
+    o.afterReset = { scale: st.scale.x, back: X.user.pos.distanceTo(X.placedAt.pos) < 1e-6 };
+    X.reposition(); await wait(100);
+    o.repl = { placing: X.placing, anchor: X.anchor, stage: st.visible };
+    return o;
+  });
+  const phases = await ap.evaluate(() => [...new Set(window.__arStatus)]);
+  await ap.evaluate(() => app.xr.end());
+  await waitFor(ap, () => !app.inAR, null, 10000);
+  const dlg = await ap.evaluate(() => { document.getElementById('btn-ar') && null; return { session: app.arSession }; });
+  check(x0.feat.hitTest && x0.feat.planeDetection !== undefined && x0.feat.anchors !== undefined && x0.preview && x0.box && x0.place && x0.phase === 'surface' && /Surface found/.test(x0.hint) && !x0.stage,
+    `AR (IWER emulation): the floor is found automatically (hit-test against planes; session features reported as enabled — plane detection ${x0.feat.planeDetection}, anchors ${x0.feat.anchors}); a level surface shows the PREVIEW (the assembly's bounding box at real size + footprint) and "Place here" before anything is placed`);
+  check(x1.placed && anch && /anchored/.test(x1.status) && x1.rot && x1.reset && x1.place && Math.abs(x1.turn - 45) < 0.5 && x1.afterReset.scale === 1 && x1.afterReset.back
+    && x1.repl.placing && x1.repl.anchor === null && !x1.repl.stage && phases.includes('surface') && phases.includes('placed') && dlg.session && dlg.session.anchored,
+    `AR: Place here confirms (bounding-box bottom centre on the surface, 1:1, facing the user), an XRAnchor holds it ("${x1.status}"); ⟳ turns 45° (${x1.turn}°), ↺ Reset undoes move, turn and scale (1:1 on the confirmed spot), Reposition drops the anchor and previews again; status phases ${phases.join(' → ')}`);
+  // Quick Look (iPhone / iPad): the generated USDZ asks ARKit for horizontal plane anchoring
+  const usd = await ap.evaluate(async () => {
+    const url = await app.quickLook.prepare(() => {}, { pos: 16 });
+    const buf = new Uint8Array(await (await fetch(url)).arrayBuffer());
+    const txt = new TextDecoder('latin1').decode(buf);
+    return { anch: /preliminary:anchoring:type = "plane"/.test(txt), align: /preliminary:planeAnchoring:alignment = "horizontal"/.test(txt), size: buf.length };
+  });
+  check(usd.anch && usd.align && usd.size > 10000, `AR Quick Look: the step's USDZ (${(usd.size / 1e6).toFixed(1)} MB) carries ARKit plane anchoring (type plane, alignment horizontal) — ARKit finds the floor or a table itself; real-device behaviour needs an iPhone / iPad`);
+  check(aerr.length === 0, `no page errors (AR) ${aerr.length ? JSON.stringify(aerr.slice(0, 3)) : ''}`);
+  await ap.close();
 }
 
 async function testV32(browser) {
@@ -3555,6 +3821,7 @@ async function testV32(browser) {
     if (run('v32')) await testV32(browser);
     if (run('v40')) await testV40(browser);
     if (run('v41')) await testV41(browser);
+    if (run('v42')) await testV42(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

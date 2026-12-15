@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { AIRFLOW, CABLE, DIMS, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, PRESS_ARROW, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
+import { AIRFLOW, CABLE, CAULK, DIMS, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, PRESS_ARROW, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
 
 /**
  * UnitRig — applies the unit-installation tracks (v2.0) to the scene.
@@ -337,9 +337,23 @@ export class UnitRig {
         if (ch) { const [j, w0] = seg(ch, t); const c0 = ch[j], c1 = ch[Math.min(j + 1, ch.length - 1)]; tool.bit.rotation.y = c0[1] + (c1[1] - c0[1]) * w0; }
         else tool.bit.rotation.y = 0;
       }
-      for (const n of ['Deep_Socket_9-16in_1-4in_Drive_6pt', 'Adapter_1-4in_Hex_to_1-4in_Square']) if (tool.nodes[n]) tool.nodes[n].visible = !bit;
+      const ra = tr.rightAngle;                            // v4.2: right-angle attachment (generic) — the drill lies across the work
+      if (tool.bit && ra) tool.bit.visible = false;
+      for (const n of ['Deep_Socket_9-16in_1-4in_Drive_6pt', 'Adapter_1-4in_Hex_to_1-4in_Square']) if (tool.nodes[n]) tool.nodes[n].visible = !bit && !ra;
       const ext = tr.extension || 0;                       // v2.2: drill body set back on a socket extension
-      tool.inner.position.y = ext; tool.inner.updateMatrix();
+      if (ra) {
+        const g = this.#rightAngle(tool, ra);
+        g.visible = true;
+        const ch = (tr.sub || {}).bit;                     // the bit turns with the chuck while the screw runs home
+        if (ch) { const [j, w0] = seg(ch, t); const c0 = ch[j], c1 = ch[Math.min(j + 1, ch.length - 1)]; g.userData.bit.rotation.y = c0[1] + (c1[1] - c0[1]) * w0; }
+        const R = ra.R;
+        _m.set(R[0][0], R[0][1], R[0][2], ra.T[0], R[1][0], R[1][1], R[1][2], ra.T[1], R[2][0], R[2][1], R[2][2], ra.T[2], 0, 0, 0, 1);
+        _m.decompose(tool.inner.position, tool.inner.quaternion, tool.inner.scale);
+      } else {
+        if (tool.ra) tool.ra.visible = false;
+        tool.inner.position.set(0, ext, 0); tool.inner.quaternion.identity(); tool.inner.scale.set(1, 1, 1);
+      }
+      tool.inner.updateMatrix();
       if (tool.extBar) {
         tool.extBar.visible = ext > 0;
         if (ext > 0) { tool.extBar.scale.set(1, ext + 0.006, 1); tool.extBar.position.set(0, 0.0505 + ext / 2 - 0.003, 0); }
@@ -383,6 +397,27 @@ export class UnitRig {
         node.matrixWorldNeedsUpdate = true;
       }
     }
+  }
+
+  /** v4.2: the right-angle drill attachment (generic, not supplied): 1/4 in hex bit (orange placeholder, as the drill's), gear head,
+   *  neck and input shank, tool frame (bit tip at the origin, +Y out of the screw, neck along -X); built once from the track's sizes. */
+  #rightAngle(tool, ra) {
+    if (tool.ra) return tool.ra;
+    const g = new THREE.Group(); g.name = 'right-angle-attachment';
+    const steel = new THREE.MeshStandardMaterial({ color: 0x41464d, metalness: 0.7, roughness: 0.38 });
+    const bitMat = new THREE.MeshStandardMaterial({ color: 0xff8a00, metalness: 0.4, roughness: 0.4 });
+    const r = ra.bitAF / Math.sqrt(3);
+    const bg = new THREE.CylinderGeometry(r, r, ra.bitLen + 0.004, 6); bg.translate(0, (ra.bitLen + 0.004) / 2, 0);
+    const bit = new THREE.Mesh(bg, bitMat);
+    const [hx, hy, hz] = ra.head, yc = ra.bitLen + hy / 2;
+    const hg = new THREE.BoxGeometry(hx, hy, hz); hg.translate(0, yc, 0);
+    const ng = new THREE.CylinderGeometry(ra.neckR, ra.neckR * 0.92, ra.neckLen, 24); ng.rotateZ(Math.PI / 2); ng.translate(-(hx / 2 + ra.neckLen / 2), yc, 0);
+    const sg = new THREE.CylinderGeometry(r, r, ra.shank + 0.002, 6); sg.rotateZ(Math.PI / 2); sg.translate(-(hx / 2 + ra.neckLen + ra.shank / 2), yc, 0);
+    g.add(bit, new THREE.Mesh(hg, steel), new THREE.Mesh(ng, steel), new THREE.Mesh(sg, steel));
+    g.traverse((o) => { if (o.isMesh) o.raycast = () => {}; });
+    g.userData.bit = bit; g.visible = false;
+    tool.group.add(g); tool.ra = g;
+    return g;
   }
 
   // ------------------------------------------------------------ effects
@@ -499,6 +534,8 @@ export class UnitRig {
         out.push(this.#buildNeedle(f));
       } else if (f.type === 'inspect') {
         out.push(this.#buildInspect(f));
+      } else if (f.type === 'caulk') {
+        out.push(this.#buildCaulk(f));
       } else if (f.type === 'coupler') {
         out.push(this.#buildCoupler(f));
       } else if (f.type === 'storage') {
@@ -549,6 +586,7 @@ export class UnitRig {
       const hinge = new THREE.Group(); hinge.position.copy(pv); hinge.userData.sign = 1;
       const lever = C.nodes.lever.clone(); lever.position.sub(pv);
       hinge.add(lever); F.add(body, hinge); if (pins) F.add(pins);
+      if (C.nodes.gland) F.add(C.nodes.gland.clone());    // v4.2: the M25 cable gland in the entry (supplied M20 gland scaled 25/20)
       g.add(F); g.userData.levers.push(hinge); g.userData.model = F;
       return g;
     }
@@ -623,6 +661,25 @@ export class UnitRig {
       m.userData = { t: face.t };
       g.add(m); g.userData.faces.push(m);
     }
+    return g;
+  }
+
+  /** v4.2 step-1 caulking: one tube per joint (unit length along +Y, scaled by the drawing progress) and a bead at its growing end. */
+  #buildCaulk(f) {
+    const g = new THREE.Group(); g.userData = { fx: f, seams: [] };
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color(f.colour), transparent: true, opacity: CAULK.opacity, depthWrite: false });
+    const tube = new THREE.CylinderGeometry(f.r, f.r, 1, 10, 1, false); tube.translate(0, 0.5, 0);
+    const bead = new THREE.SphereGeometry(f.r * CAULK.tip, 12, 8);
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const s of f.seams) {
+      const a = new THREE.Vector3(s[0], s[1], s[2]), b = new THREE.Vector3(s[3], s[4], s[5]), d = new THREE.Vector3().subVectors(b, a);
+      const m = new THREE.Mesh(tube, mat), tip = new THREE.Mesh(bead, mat);
+      m.position.copy(a); m.quaternion.setFromUnitVectors(up, d.clone().normalize());
+      for (const o of [m, tip]) { o.raycast = () => {}; o.renderOrder = 3; o.visible = false; }
+      m.userData = { t: [s[6], s[7]], len: d.length(), a, d, tip };
+      g.add(m, tip); g.userData.seams.push(m);
+    }
+    g.userData.mat = mat;
     return g;
   }
 
@@ -1033,6 +1090,20 @@ export class UnitRig {
           const a = t === Infinity ? 0 : Math.max(0, Math.min(1, (t - t0) / f.fade, (t1 - t) / f.fade));
           m.visible = a > 0;
           if (a > 0) m.material.opacity = INSPECT.opacity * a * (1 - INSPECT.pulse * (0.5 - 0.5 * Math.cos(2 * Math.PI * INSPECT.pulseHz * (t - t0))));
+        }
+      } else if (f.type === 'caulk') {
+        // v4.2: each joint grows once (t0 → t1) and stays lit, steady, until f.until; then all fade out together
+        const live = t !== Infinity && t <= f.until + f.fadeOut;
+        o.visible = live;
+        if (live) {
+          o.userData.mat.opacity = CAULK.opacity * Math.max(0, Math.min(1, (f.until + f.fadeOut - t) / f.fadeOut));
+          for (const m of o.userData.seams) {
+            const [t0, t1] = m.userData.t, u = Math.max(0, Math.min(1, (t - t0) / Math.max(1e-6, t1 - t0)));
+            m.visible = t >= t0;
+            m.scale.set(1, Math.max(1e-4, u * m.userData.len), 1);
+            const tip = m.userData.tip; tip.visible = t >= t0 && u < 1;
+            if (tip.visible) tip.position.copy(m.userData.a).addScaledVector(m.userData.d, u);
+          }
         }
       } else if (f.type === 'coupler') {
         // v4.0 / v4.1: brought up under the hood, pushed on, lever closed — then it stays (completed state: mated, lever locked)

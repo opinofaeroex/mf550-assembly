@@ -339,6 +339,31 @@ class STEP21:
     extensions = (0.0, 76.2, 152.4, 228.6, 304.8)   # mm (0, 3, 6, 9, 12 in): the shortest one that reaches every screw is used
 
 
+class RIGHT_ANGLE:
+    """v4.2 step 20: right-angle drill attachment (generic — not supplied, labelled) on the same cordless drill, for the plate screws
+    whose axis has no straight line of access (an obstacle over the head). Tool frame as the drill: origin at the bit tip in the
+    screw recess, +Y out of the screw. Output: 1/4 in hex bit (the pan heads have a recess, drive type not modelled) under a gear
+    head; the input neck runs at right angles to the screw axis into the drill chuck, so the drill body lies across, beside the
+    work. Generic proportions of a compact right-angle attachment (no model or dimensions supplied); approach: the head is slid in
+    along the neck's axis at the working height, lowered onto the screw, the screw driven home, then lifted and slid out."""
+    bit_af = 6.35                 # mm: 1/4 in hex bit
+    bit_len = 30.0                # mm of bit below the gear head
+    head = (28.0, 30.0, 28.0)     # mm: gear head (along the neck, along the screw axis, across)
+    neck_r = 16.0                 # mm: neck (Ø32) from the head to the chuck
+    neck_len = 66.0
+    shank = 10.0                  # mm of input hex shank between the neck and the drill chuck
+    chuck_y = 80.0                # mm: chuck nose in the supplied drill model (its axis = drill +Y), socket and adapter removed
+    chuck_z = -4.0                # mm: chuck axis offset in the supplied drill model
+    slide = 110.0                 # mm: the head is slid in from this far along the neck's axis
+    lifts = (6.0, 27.0, 32.0)     # mm: slid in this far above the screw head, then lowered on (6 = DRILL.near_gap); higher only
+                                  # where an obstacle over the head leaves no room (the lowest clear / least colliding one is used)
+    slide_dur = 0.7               # s
+    lower_dur = 0.3               # s
+    out_dur = 0.6                 # s
+    turns = 4                     # turns shown while the screw runs home (seating turns not specified, as STEP21)
+    arrow_r = 9.0                 # mm: rotation arrow radius round the bit
+
+
 class STEP16:
     """v3.1 step 16 second phase: slow orbit into the Connector_cameraPerspective reference view (terminals 4-6 and the PE screw)."""
     glide_pause = 0.2             # s after terminal 3 before the orbit starts
@@ -486,6 +511,24 @@ class CAULK_INSPECT:
     lit_before = 0.5              # s the point's joints light up before the arrival …
     lit_after = 0.2               # … and stay after the next glide has started
     tube_r = 3.0                  # mm radius of the highlight tube along a caulked joint (centre in the inside corner)
+    # v4.2: every joint is drawn ONCE (the tube grows along the joint while its sentence is spoken) and then stays lit, steady, until
+    # the end of the caulking inspection — no joint is lit, faded and lit again; the four Filter Base edges are drawn in ONE overview
+    # (no camera move between them), the gauge box joints in a close-up that sweeps from above the box to below it
+    gap = 0.3                     # s (real) between two sentences spoken on the same view (no camera move)
+    draw_base = 0.8               # s step time: draw duration of a joint = clip(draw_base + length / draw_mm_per_s, draw_min, draw_max)
+    draw_mm_per_s = 350.0
+    draw_min = 1.0
+    draw_max = 2.0
+    draw_delay = 0.2              # s (real) after the sentence starts before its first joint starts growing
+    sweep = 2.4                   # s step time: the gauge box close-up glides from above the box to below it
+    fade_out = 0.5                # s step time: every joint fades out together at the end of the inspection
+
+
+class STEP1:
+    """v4.2 step 1 (inspection of the main body and its caulking) played at twice the speed (Step.rate): every motion, glide and
+    joint drawing is kept, only faster; the narration keeps its normal speaking speed and stays in sync (its sentence lengths are
+    held in step time x rate)."""
+    rate = 2.0
 
 
 class STEP15:

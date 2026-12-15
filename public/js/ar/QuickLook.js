@@ -139,7 +139,8 @@ export class QuickLook {
     modelRoot.position.y = 0;
     try {
       const buf = await this.appearance.withBaseMaterials(() =>
-        exporter.parseAsync(modelRoot, { quickLookCompatible: true, animations: [clip], animationFrameRate: 30 }));
+        exporter.parseAsync(modelRoot, { quickLookCompatible: true, includeAnchoringProperties: true, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } },   // v4.2: ARKit plane anchoring (explicit)
+          animations: [clip], animationFrameRate: 30 }));
       const blob = new Blob([buf], { type: 'model/vnd.usdz+zip' });
       const url = URL.createObjectURL(blob);
       this.cache.set(key, { url, size: blob.size });

@@ -183,7 +183,8 @@ export class UnitQuickLook {
         root.position.y = lift;
         root.updateMatrixWorld(true);
         // the scene is read synchronously when parseAsync starts (before its first await): restore right after
-        parsing = exporter.parseAsync(root, { quickLookCompatible: true, animations: clip ? [clip] : [], animationFrameRate: 30, onlyVisible: true });
+        parsing = exporter.parseAsync(root, { quickLookCompatible: true, includeAnchoringProperties: true, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } },   // v4.2: ARKit plane anchoring (explicit)
+          animations: clip ? [clip] : [], animationFrameRate: 30, onlyVisible: true });
         root.position.y = savedY;
         objs.forEach((o, i) => { o.visible = savedVis[i]; });
         return parsing;

@@ -178,6 +178,7 @@ svg { width: 20px; height: 20px; flex: none; }
   display: grid; gap: 8px; padding: 12px; border-radius: var(--radius); background: rgba(12, 16, 21, .94);
   border: 1px solid var(--line-2); box-shadow: var(--shadow); font-size: 12.5px;
   max-height: calc(100% - 24px); overflow: auto;
+  grid-auto-rows: max-content; align-content: start;   /* v4.2: rows never shrink under their content (the preview overlapped the options) */
 }
 .gp-head { display: flex; align-items: center; justify-content: space-between; }
 .gp-head h3 { margin: 0; font-size: 14px; display: flex; align-items: center; gap: 6px; }
@@ -213,6 +214,18 @@ svg { width: 20px; height: 20px; flex: none; }
 }
 .gesture-toast[data-kind="limit"] { border-color: var(--warn); }
 .gesture-toast.show { animation: gtoast 1.6s ease forwards; }
+/* v4.2: subtle PAUSED / RESUMED badge over the view (every pause source: button, Space, ✋ open palm) */
+.pause-badge {
+  position: absolute; left: 50%; top: 16px; transform: translateX(-50%); z-index: 6; pointer-events: none;
+  display: flex; align-items: center; gap: 7px; padding: 4px 11px 4px 9px; border-radius: 99px;
+  background: rgba(16, 21, 27, .82); border: 1px solid rgba(169, 181, 194, .4); color: var(--text-2);
+  font: 600 11.5px/1.2 var(--sans); letter-spacing: .08em; text-transform: uppercase; transition: opacity .35s;
+}
+.pause-badge .pb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
+.pause-badge.is-resumed .pb-dot { background: #3ddc84; }
+.pause-badge.fade { opacity: 0; }
+.prod-paused { color: var(--warn); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.prod-bar.is-paused .prod-v[data-v="elapsed"], .prod-bar.is-paused .prod-v[data-v="remaining"] { color: var(--text-3, #8b97a4); }
 @keyframes gtoast { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 /* ---------- voice narration (v1.1) ---------- */
@@ -458,6 +471,12 @@ kbd { font: 600 11.5px/1 var(--mono); padding: 3px 6px; border-radius: 5px; bord
 .ar-overlay { position: fixed; inset: 0; z-index: 100; pointer-events: auto; touch-action: none; font-family: var(--sans); color: #fff; }
 .ar-top { position: absolute; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; gap: 10px; align-items: center; }
 .ar-hint { flex: 1; text-align: center; padding: 9px 12px; border-radius: 99px; background: rgba(10, 14, 18, .72); font-size: 13.5px; }
+.ar-hint[data-phase="surface"] { border: 1px solid var(--accent); }
+.ar-hint[data-phase="unsuitable"] { border: 1px solid var(--warn); }
+/* v4.2: confirm the previewed placement; short placement status (anchored or not) */
+.ar-place { position: absolute; left: 50%; bottom: max(28px, env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 12px 26px; font-size: 15px; border-radius: 99px; }
+.ar-status { position: absolute; left: 50%; top: calc(max(12px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%); padding: 6px 12px;
+  border-radius: 99px; background: rgba(10, 14, 18, .72); font-size: 12.5px; color: var(--text-2); white-space: nowrap; }
 .ar-btn {
   width: 48px; height: 48px; border-radius: 50%; flex: none; display: grid; place-items: center;
   border: 1px solid rgba(255, 255, 255, .25); background: rgba(10, 14, 18, .72); color: #fff; cursor: pointer;

@@ -468,6 +468,128 @@ class Step:
             self.u.tmesh[key] = m
         return self.u.tmesh[key]
 
+    # v4.2 right-angle drill attachment (generic, not supplied): supplied drill model turned 90° about the gear head
+    RA_VARIANTS = {   # drill frame -> tool frame rotation (rows): drill +Y (towards its body) -> tool -X; handle (drill -Z) ->
+        "side+": ((0, -1, 0), (-1, 0, 0), (0, 0, -1)),       # tool +Z
+        "side-": ((0, -1, 0), (1, 0, 0), (0, 0, 1)),         # tool -Z
+        "up": ((0, -1, 0), (0, 0, -1), (1, 0, 0)),           # tool +Y (away from the work)
+    }
+
+    def _ra_frame(self, variant):
+        """(R, T) mm: supplied drill model frame -> right-angle tool frame (chuck nose on the input shank's end)."""
+        RA = S.RIGHT_ANGLE
+        R = np.array(self.RA_VARIANTS[variant], float)
+        x_in = -(RA.head[0] / 2 + RA.neck_len + RA.shank); y_in = RA.bit_len + RA.head[1] / 2
+        T = np.array([x_in, y_in, 0.0]) - R @ np.array([0.0, RA.chuck_y, RA.chuck_z])
+        return R, T
+
+    def _ra_mesh(self, variant, bit=True):
+        """v4.2 collision mesh of the right-angle tool (mm, tool frame): bit, gear head, neck, input shank and the supplied drill
+        body (its socket and adapter removed) — the bit tip at the origin, +Y out of the screw, the neck along -X."""
+        key = ("drill_ra", variant, bit)
+        if key not in self.u.tmesh:
+            RA = S.RIGHT_ANGLE; tf = trimesh.transformations
+            hexb = trimesh.creation.cylinder(radius=RA.bit_af / math.sqrt(3), height=RA.bit_len + 4, sections=6)
+            hexb.apply_transform(tf.rotation_matrix(math.pi / 2, (1, 0, 0))); hexb.apply_translation((0, (RA.bit_len + 4) / 2, 0))
+            hx, hy, hz = RA.head
+            head = trimesh.creation.box(extents=(hx, hy, hz)); head.apply_translation((0, RA.bit_len + hy / 2, 0))
+            yc = RA.bit_len + hy / 2
+            neck = trimesh.creation.cylinder(radius=RA.neck_r, height=RA.neck_len, sections=20)
+            neck.apply_transform(tf.rotation_matrix(math.pi / 2, (0, 0, 1))); neck.apply_translation((-(hx / 2 + RA.neck_len / 2), yc, 0))
+            shank = trimesh.creation.cylinder(radius=RA.bit_af / math.sqrt(3), height=RA.shank + 2, sections=6)
+            shank.apply_transform(tf.rotation_matrix(math.pi / 2, (0, 0, 1))); shank.apply_translation((-(hx / 2 + RA.neck_len + RA.shank / 2), yc, 0))
+            d = self.u.tmesh["drill"]; V = np.asarray(d.vertices, float); F = np.asarray(d.faces)
+            keepf = (V[F][:, :, 1] >= RA.chuck_y - 2.0).all(axis=1)
+            body = trimesh.Trimesh(V, F[keepf], process=False); body.remove_unreferenced_vertices()
+            R, T = self._ra_frame(variant)
+            body.vertices = np.asarray(body.vertices) @ R.T + T
+            self.u.tmesh[key] = trimesh.util.concatenate(([hexb] if key[2] else []) + [head, neck, shank, body])
+        return self.u.tmesh[key]
+
+    def drill_right_angle(self, names, hints=((1, 0, 0), (0, 0, 1), (-1, 0, 0), (0, 0, -1)), turns=S.RIGHT_ANGLE.turns, label=None,
+                          depth=None, under=None):
+        """v4.2: drive screws with the cordless drill and a right-angle attachment (generic, not supplied; S.RIGHT_ANGLE) where an
+        obstacle over the head leaves no straight line of access. Per screw, one tool track: the head slides in along the neck's
+        axis at the working height (lift above the screw), is lowered onto the screw (bit in the recess), the drill drives the
+        screw home (chuck and bit turn, rotation arrow), the head is lifted and slid out again. The pose (variant of the drill's
+        handle x roll about the screw axis) is the first for which the working pose, the lift and the whole slide are clear of the
+        installed parts; every track is sampled again against the installed parts (checks)."""
+        RA = S.RIGHT_ANGLE
+        for name in names: self._carried(name)
+        for name in names:
+            p = self.u.A[name]; head = np.asarray(p["head"], float); last = self._last(name)
+            side = unit(last[1:4]) if np.linalg.norm(last[1:4]) > 0.05 else unit(p["axis"])
+            dep = depth if depth is not None else S.STEP21.socket_depth
+            eng = head - side * dep; off = np.array(last[1:4], float)
+            # the tool may touch only the screw itself and the part under its head (never the part the screw threads into: a
+            # flange of that part over the head is an obstacle like any other)
+            allow = {name} | ({under} if under else set())
+            best = None
+            for lift in RA.lifts:                                             # slid in just over the head, else over the obstacle
+                for variant in ("side+", "side-", "up"):
+                    mesh = self._ra_mesh(variant)
+                    for h in hints:
+                        for k in range(S.TOOL.roll_steps):
+                            rot = quat_axis_angle(side, k * math.pi / (S.TOOL.roll_steps / 2))
+                            xh = quat_to_mat(rot) @ unit(h)
+                            if np.linalg.norm(xh - side * (xh @ side)) < 1e-3: continue
+                            q = frame_quat(side, xh)
+                            out = quat_to_mat(q) @ np.array([-1.0, 0, 0])      # the neck's direction: the head comes in from there
+                            worst = {}; n_hit = 0
+                            poses = ([eng + off, eng] + [eng + side * lift * u for u in (0.35, 0.7, 1.0)]
+                                     + [eng + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 7)])
+                            for P in poses:
+                                hh = self._pose_hits(mesh, P, q, allow); n_hit += bool(hh)
+                                for nm, dd in hh.items(): worst[nm] = max(worst.get(nm, 0), dd)
+                            score = n_hit + 1e-3 * sum(worst.values())        # fewest colliding samples (fcl depths are coarse)
+                            if best is None or score < best[0] - 1e-6: best = (score, variant, q, out, worst, lift)
+                            if not worst: break
+                        if best[0] == 0: break
+                    if best[0] == 0: break
+                if best[0] == 0: break
+            score, variant, q, out, worst, lift = best
+            n_bad = int(score)
+            mesh = self._ra_mesh(variant)
+            self.checks.append(dict(what=f"right-angle drill on {name}", samples=12, clear=not worst, collisions={a: round(b, 2) for a, b in worst.items()},
+                                    **({"collidingSamples": n_bad} if worst else {})))
+            R, T = self._ra_frame(variant)
+            tr = dict(tool="drill", keys=[], label=label, bit="right-angle",
+                      rightAngle=dict(variant=variant, R=[list(map(float, r)) for r in R], T=[float(x) for x in T],
+                                      bitAF=RA.bit_af * M, bitLen=RA.bit_len * M, head=[v * M for v in RA.head], neckR=RA.neck_r * M,
+                                      neckLen=RA.neck_len * M, shank=RA.shank * M))
+            t0 = self.t
+            far = eng + off + side * lift + out * RA.slide
+            self._tool_key(tr, t0, far, q)
+            self._tool_key(tr, t0 + RA.slide_dur, eng + off + side * lift, q)                        # slid in over the screw
+            self._tool_key(tr, t0 + RA.slide_dur + RA.lower_dur * max(1.0, lift / RA.lifts[0]) ** 0.5, eng + off, q)   # lowered: bit in the recess
+            spin_t0 = tr["keys"][-1][0] + 0.05; spin_t1 = spin_t0 + S.DRILL.s_per_turn * turns
+            self._tool_key(tr, spin_t0, eng + off, q)
+            self._tool_key(tr, spin_t1, eng, q)                                                    # follows the screw home
+            sgn = -1.0 if float(unit(self.parts[name]["axis"]) @ side) > 0 else 1.0
+            ang0 = last[8]
+            self._key(name, spin_t0, off, ang=ang0, ease=0)
+            self._key(name, spin_t1, (0, 0, 0), ang=ang0 + sgn * 2 * math.pi * turns, ease=0)
+            for part in ("chuck", "bit"):
+                self._sub(tr, part, spin_t0, 0.0, 0); self._sub(tr, part, spin_t1, -2 * math.pi * turns, 0)
+            t2 = spin_t1 + S.DRILL.after
+            self._tool_key(tr, t2, eng, q)
+            t3 = t2 + RA.lower_dur * max(1.0, lift / RA.lifts[0]) ** 0.5
+            self._tool_key(tr, t3, eng + side * lift, q)                                           # lifted off the screw
+            self._tool_key(tr, t3 + RA.out_dur, eng + side * lift + out * RA.slide, q)             # slid out
+            self.fx.append(dict(type="spinArrow", centre=list(map(float, head + side * (RA.bit_len * 0.45))), axis=list(map(float, side)),
+                                sense=S.SPIN_ARROW.sense, radius=float(RA.arrow_r), t=[round(spin_t0, 3), round(spin_t1, 3)], turns=turns))
+            self._shot(spin_t0 - S.DRILL.shot_lead, head + side * 20.0, radius=70.0, axis=side, kind="tool", tool=(mesh, eng, q))
+            self._check_tool_path(dict(tr, tool="right-angle drill"), mesh, allow)
+            if worst:                                   # where the bit is not clear: is the rest of the tool (head, neck, drill) clear?
+                self._check_tool_path(dict(tr, tool="right-angle head, neck and drill body (bit excluded)"), self._ra_mesh(variant, bit=False), allow)
+            self.toolTracks.append(tr)
+            self.t = t3 + RA.out_dur + 0.15
+        ra_label = "right-angle drill attachment with 1/4 in hex bit (not supplied: generic)"
+        cur = next((t for t in self.toolsUsed if t["id"] == "drill"), None)
+        if cur is None: self._use_tool("drill", f"Cordless drill + {ra_label}")
+        elif ra_label not in cur["label"]: cur["label"] += f" · {ra_label}"
+        return self
+
     SWEEP = S.TOOL.retract_sweep
 
     def _tool_pose_free(self, tool, origin, y_axis, allow, hints, extra=None, mesh=None, sweep=SWEEP):
@@ -1663,7 +1785,7 @@ class Step:
             glide(a, f); prev = f
             c = a - I.cue_before
             if f.get("cue"): self.cue(f["cue"], c)
-            self.t = max(a + I.hold, c + f.get("words", 0.0) + S.STEP.speech_tail)
+            self.t = max(a + I.hold, c + (f.get("words", 0.0) + S.STEP.speech_tail) * self.rate)   # v4.2: speech in real time (rate)
             wins.append(dict(t=[round(a - I.lit_before, 3), round(self.t + I.lit_after, 3)], rivets=list(f["rivets"]), bends=f["bends"],
                              axes=[list(map(float, unit(self.u.A[n]["axis"]))) for n in f["rivets"]]))
         glide(self.t, prev); self.shots[-1]["glide"] = False
@@ -1677,39 +1799,61 @@ class Step:
         return self
 
     def caulk_inspect(self, points, keep, end):
-        """v4.0 step 1 caulking inspection (Caulking_Reference1 / 2): after the outside orbit the camera looks INSIDE the main body.
-        X-ray from the first glide to the last point (camera.xrayFrom / xrayUntil): the parts in `keep` (the walls and parts the
-        caulking joins) stay solid, every other part is ghosted (camera.inspect[].keep). points = [{dir, target, radius, seams, cue,
-        words}] in inspection order — the camera glides to each point, its sentence starts on arrival, and its caulked joints
-        (seams: [(p0, p1)] mm, tube centres in the inside corners) are lit while it is spoken (fx 'inspect', no rivet rings).
-        A point may light the joints of every point (all=True: the overview and the acceptance criteria). end = the closing
-        view {dir, target, radius} outside the unit."""
-        I = S.CAULK_INSPECT
+        """v4.0 step 1 caulking inspection (Caulking_Reference1 / 2), v4.2 every joint ONCE: after the outside orbit the camera
+        looks INSIDE the main body. X-ray from the first glide to the end (camera.xrayFrom / xrayUntil): the parts in `keep` (the
+        walls and parts the caulking joins) stay solid, every other part is ghosted (one camera.inspect window with `keep`).
+        points = [{cue, words, view, seams, then}] in speaking order: view = {target, dir, radius} the camera glides to (None: it
+        stays where it is — the next sentence follows after CAULK_INSPECT.gap), seams = [(p0, p1)] mm (tube centres in the inside
+        corners) drawn one after the other from the start of the sentence — the orange tube GROWS from p0 to p1 (fx 'caulk') and
+        then stays lit, steady, until the end of the inspection; then = optional {view, seams}: a second view the camera sweeps to
+        once the first seams are drawn (the gauge box close-up from above to below the box), its seams drawn on the way. A joint
+        appears in exactly one point (asserted). `words` = spoken length (s, real time) — held in step time x self.rate.
+        end = the closing view {dir, target, radius} outside the unit."""
+        I = S.CAULK_INSPECT; R = self.rate
         keep_ids = [self.u.ids[n] for n in keep]
-        wins = []
+        segs = [tuple(map(tuple, sg)) for p in points for sg in list(p["seams"]) + list((p.get("then") or {}).get("seams", []))]
+        assert len(segs) == len(set(segs)), "caulk_inspect: a joint is drawn twice"
+        drawn = []
 
         def shot(t, f, glide=True, kind="wide"):
             self.shots.append(dict(t=round(t, 3), target=[float(x) for x in f["target"]], dir=[float(x) for x in unit(f["dir"])],
                                    radius=float(f["radius"]), kind=kind, blocked=[], glide=glide))
+            if self._inside(np.asarray(f["target"], float) + unit(f["dir"]) * (float(f["radius"]) * S.CAMERA.dist_per_radius + S.CAMERA.dist_offset)):
+                self.shots[-1]["blocked"] = ["(camera inside geometry)"]
+
+        def draw(t, seams):
+            for p0, p1 in seams:
+                L = float(np.linalg.norm(np.subtract(p1, p0))); d = float(np.clip(I.draw_base + L / I.draw_mm_per_s, I.draw_min, I.draw_max))
+                drawn.append(dict(seg=(p0, p1), t=[round(t, 3), round(t + d, 3)])); t += d
+            return t
         self.camera["xray"] = True
         self.camera["xrayFrom"] = round(self.t + I.move * 0.5, 3)     # the walls go transparent while the camera moves in
-        everything = list(dict.fromkeys(tuple(map(tuple, sg)) for p in points for sg in p["seams"]))   # every joint once
+        first = None
         for p in points:
-            g = self.t; a = g + I.move
-            self.shots.append(dict(self.shots[-1], t=round(g, 3), glide=False))                  # held until the glide starts
-            shot(a, p)
-            c = a - I.cue_before
+            if p.get("view") is not None:
+                g = self.t; a = g + I.move
+                self.shots.append(dict(self.shots[-1], t=round(g, 3), glide=False))              # held until the glide starts
+                shot(a, p["view"]); c = a - I.cue_before
+            else:
+                a = c = self.t + I.gap * R
             if p.get("cue"): self.cue(p["cue"], c)
-            self.t = max(a + I.hold, c + p.get("words", 0.0) + S.STEP.speech_tail)
-            wins.append(dict(t=[round(a - I.lit_before, 3), round(self.t + I.lit_after, 3)], seams=everything if p.get("all") else p["seams"]))
-        self.camera["xrayUntil"] = round(self.t + I.move * 0.5, 3)
+            first = c if first is None else first
+            t_d = draw(c + I.draw_delay * R, p["seams"])
+            th = p.get("then")
+            if th:                                                    # sweep to the second view, its joints drawn on the way
+                g2 = max(t_d, a + I.hold * 0.5)
+                self.shots.append(dict(self.shots[-1], t=round(g2, 3), glide=False)); shot(g2 + I.sweep, th["view"])
+                t_d = draw(g2 + I.sweep * 0.45, th["seams"]); a = g2 + I.sweep
+            self.t = max(a + I.hold, c + (p.get("words", 0.0) + S.STEP.speech_tail) * R, t_d + 0.3)
+        until = self.t + I.move * 0.5
+        self.camera["xrayUntil"] = round(until, 3)
         self.shots.append(dict(self.shots[-1], t=round(self.t, 3), glide=False))
         shot(self.t + I.move, end, kind="result"); self.t += I.move + S.INSPECT.end_hold
         self.camera["result"] = False
         self.camera.setdefault("inspect", [])
-        self.camera["inspect"] += [dict(t=w["t"], parts=[], keep=keep_ids) for w in wins]
-        self.fx.append(dict(_si=True, type="inspect", colour=S.INSPECT.colour, bendR=I.tube_r * M, ringR=S.INSPECT.ring_r * M, fade=S.INSPECT.fade,
-                            faces=[dict(t=w["t"], bends=[[round(v * M, 6) for v in (*p0, *p1)] for p0, p1 in w["seams"]], rings=[]) for w in wins]))
+        self.camera["inspect"].append(dict(t=[round(first - I.lit_before, 3), round(until, 3)], parts=[], keep=keep_ids))
+        self.fx.append(dict(_si=True, type="caulk", colour=S.INSPECT.colour, r=I.tube_r * M, fadeOut=I.fade_out, until=round(until, 3),
+                            seams=[[*[round(v * M, 6) for v in (*d["seg"][0], *d["seg"][1])], *d["t"]] for d in drawn]))
         return self
 
     def storage(self, boxes, slots, move, skip):
@@ -2008,6 +2152,7 @@ class Step:
             o["keys"] = [[k[0], *m3(k[1:4]), *k[4:8]] for k in tr["keys"]]
             if "jawMm" in o: o["jaw"] = round(o.pop("jawMm") * M, 5)
             if "extension" in o: o["extension"] = round(o["extension"] * M, 5)
+            if "rightAngle" in o: o["rightAngle"] = dict(o["rightAngle"], T=[round(v * M, 6) for v in o["rightAngle"]["T"]])
             if "sub" in o:
                 o["sub"] = {p: [[k[0], (k[1] * M if p in ("plate", "jaw") else k[1]), k[2]] for k in ks] for p, ks in o["sub"].items()}
             tools.append(o)
