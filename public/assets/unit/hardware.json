@@ -328,7 +328,7 @@
     "6": 1
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -338,7 +338,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -730,7 +731,7 @@
    "name": "Female ILME connector (supply side)",
    "category": "Electrical",
    "purchasingKey": "Female ILME connector (supply side)",
-   "spec": "Mates with the TMAV 06 hood (FemaleConnector_MistFit550_UnitAssembly photograph): grey housing, two locking levers, cable gland — part number not supplied; shown as a representative model",
+   "spec": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry (supplied STEP model mhv_06_lg25.stp); mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
    "nodes": [],
    "image": "assets/unit/hardware/connector-female.jpg",
    "imageKind": "photo",
@@ -794,7 +795,20 @@
    "stepQty": {
     "16": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
+   },
    "workArea": "labels",
    "packedSeparately": false,
    "render": null
@@ -818,7 +832,7 @@
     "17": 1
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -828,7 +842,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -902,7 +917,7 @@
     "19": 1
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -912,7 +927,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -1093,7 +1109,7 @@
     "21": 1
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -1103,7 +1119,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -1150,7 +1167,20 @@
    "stepQty": {
     "21": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
+   },
    "workArea": "labels",
    "packedSeparately": false,
    "render": null
@@ -1254,7 +1284,20 @@
    "stepQty": {
     "22": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
+   },
    "workArea": "labels",
    "packedSeparately": false,
    "render": null
@@ -1281,7 +1324,7 @@
     "24": 1
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -1291,7 +1334,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -1633,7 +1677,20 @@
    "stepQty": {
     "26": 1
    },
-   "purchasing": null,
+   "purchasing": {
+    "supplier": "AEROEX Manufacturing",
+    "supplierNumber": null,
+    "vendorPartNumber": null,
+    "erpStock": null,
+    "erpDescription": null,
+    "uom": null,
+    "qtyPerUom": null,
+    "erpStatus": null,
+    "match": null,
+    "inHouse": true,
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
+   },
    "workArea": "labels",
    "packedSeparately": false,
    "render": null
@@ -1690,7 +1747,7 @@
     "27": 2
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -1700,7 +1757,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -1895,7 +1953,7 @@
     "31": 1
    },
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -1905,7 +1963,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": false,
@@ -2030,7 +2089,7 @@
    "relatedSteps": [],
    "stepQty": {},
    "purchasing": {
-    "supplier": "Developed by AEROEX Manufacturing",
+    "supplier": "AEROEX Manufacturing",
     "supplierNumber": null,
     "vendorPartNumber": null,
     "erpStock": null,
@@ -2040,7 +2099,8 @@
     "erpStatus": null,
     "match": null,
     "inHouse": true,
-    "note": "Developed and manufactured in-house by AEROEX (engineering, v4.0)"
+    "classification": "In-house part",
+    "note": "Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)"
    },
    "workArea": "components",
    "packedSeparately": true,
@@ -2316,7 +2376,7 @@
     {
      "id": "connector-female",
      "qty": 1,
-     "use": "Mated from below, both levers closed",
+     "use": "Mated from below, its locking lever closed",
      "isNew": true
     },
     {

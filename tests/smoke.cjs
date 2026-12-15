@@ -2405,7 +2405,7 @@ async function testUnit(browser) {
     const turns = azim.slice(1).map((a, i) => ((a - azim[i]) % 360 + 360) % 360);
     const rivets = m.steps[0].nodes.filter((i) => /Closed-End Rivet/.test(m.node(i).name));
     const lit = new Set(ins.flatMap((w) => w.parts));
-    out.orbit = ins.length === 4 && glides.length === 11 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4
+    out.orbit = ins.length === 4 && glides.length === 13 && turns.every((d) => Math.abs(d - 90) < 1) && fi.faces.length === 4
       && fi.faces.every((f, k) => f.bends.length >= 4 && f.rings.length === ins[k].parts.length) && rivets.length === 38
       && rivets.every((i) => lit.has(i)) && glides[4][0] <= 30 && /bends and rivet/.test(m.steps[0].action);
     seq.goTo(0); seq.speed = 0;
@@ -2849,7 +2849,7 @@ async function testV30(browser) {
     for (let i = 0; i < l.length; i++) { const c = l[i]; if (q) { if (c === '"' && l[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; } else if (c === '"') q = true; else if (c === ',') { out.push(cur); cur = ''; } else cur += c; }
     out.push(cur); return out; });
   const byKey = new Map(rows.map((r) => [r[0], r]));
-  const IH = 'Developed by AEROEX Manufacturing';
+  const IH = 'AEROEX Manufacturing';   // v4.1
   const mism = H.items.filter((it) => { const r = byKey.get(it.purchasingKey);
     if (!r) return !(it.id === 'connector-female' && it.purchasing === null);      // v4.0: the female ILME connector — no purchasing record supplied
     if (it.purchasing && it.purchasing.inHouse) return r[3] !== 'Not in ERP' || it.purchasing.supplier !== IH || it.purchasing.vendorPartNumber !== null;   // v4.0: the 8 in-house components
@@ -2859,9 +2859,9 @@ async function testV30(browser) {
     return !it.purchasing || it.purchasing.supplier !== r[3] || String(it.purchasing.supplierNumber) !== r[2] || it.purchasing.vendorPartNumber !== r[4] || it.purchasing.erpStock !== r[5]; });
   const clip = H.items.find((i) => i.id === 'clip-nut');
   const nIH = H.items.filter((i) => i.purchasing && i.purchasing.inHouse).length, nProv = H.items.filter((i) => i.purchasing && !i.purchasing.inHouse).length;
-  check(H.items.length === 52 && new Set(H.items.map((i) => i.id)).size === 52 && mism.length === 0 && nProv === 39 && nIH === 8 && H.items.filter((i) => !i.purchasing).length === 5
+  check(H.items.length === 52 && new Set(H.items.map((i) => i.id)).size === 52 && mism.length === 0 && nProv === 39 && nIH === 12 && H.items.filter((i) => !i.purchasing).length === 1
     && H.steps.length === 37 && H.steps.every((s) => s.items.every((x) => H.items.some((i) => i.id === x.id))),
-    `hardware data: 52 items, one record each; supplier, supplier # and vendor P/N equal the purchasing list for all ${nProv} provided (the motor sticker from the motorized impeller), ${nIH} "Developed by AEROEX Manufacturing", 5 null (shown "Not provided")${mism.length ? ' — mismatch: ' + mism.map((i) => i.id).join(', ') : ''}`);
+    `hardware data: 52 items, one record each; supplier, supplier # and vendor P/N equal the purchasing list for all ${nProv} provided (the motor sticker from the motorized impeller), ${nIH} "AEROEX Manufacturing" (in-house), 1 null (shown "Not provided")${mism.length ? ' — mismatch: ' + mism.map((i) => i.id).join(', ') : ''}`);
   check(clip.quantityPerUnit === 14 && JSON.stringify(H.prep.groups.map((g) => [g.step, g.qty])) === '[[2,14]]' && clip.purchasing.vendorPartNumber === '55518704'
     && !H.steps[14].items.some((x) => /ferrule/.test(x.id)) && H.steps[22].items.find((x) => x.id === 'gasket-tape').isNew === false,
     'clip nuts 14 per unit, all in step 2 as one item (v4.0: counted out together); no ferrules (v3.0); the gasket tape is not kitted (already on the cover)');
@@ -2882,10 +2882,10 @@ async function testV30(browser) {
     a.seq.goTo(11); await new Promise((r) => setTimeout(r, 200)); out.none = el.hidden;          // step 12: no hardware
     a.seq.goTo(25); await new Promise((r) => setTimeout(r, 200));          // v4.0: step 26 (data tag and back-panel labels)
     const c28 = [...document.querySelectorAll('#hw-cards .hw-card')];
-    out.s28 = !el.hidden && el.classList.contains('is-compact') && c28.length === 5 && c28.filter((c) => /Not provided/.test(c.textContent)).length === 1
+    out.s28 = !el.hidden && el.classList.contains('is-compact') && c28.length === 5 && c28.filter((c) => /Not provided/.test(c.textContent)).length === 0   // v4.1: the WARNING sticker is in-house
       && c28.some((c) => /Provided with the motorized impeller/i.test(c.textContent));
     const card = document.getElementById('step-components');
-    out.card28 = /Hardware & purchasing/i.test(card.textContent) && /DPM #22/.test(card.textContent) && /Black-Metal-Tags-Large/.test(card.textContent) && /Not provided/.test(card.textContent);
+    out.card28 = /Hardware & purchasing/i.test(card.textContent) && /DPM #22/.test(card.textContent) && /Black-Metal-Tags-Large/.test(card.textContent) && /AEROEX Manufacturing/.test(card.textContent);   // v4.1
     a.seq.goTo(19); await new Promise((r) => setTimeout(r, 200));          // v4.0: step 20
     out.card21 = /8 ×/.test(document.getElementById('step-components').textContent) && /55516042/.test(document.getElementById('step-components').textContent);
     // a card selects the item's parts in 3D
@@ -2898,7 +2898,7 @@ async function testV30(browser) {
     return out;
   });
   check(tray.s2 && tray.none && tray.s28 && tray.select && tray.layout, (tray.s2 && tray.none && tray.s28 && tray.select && tray.layout ? '' : JSON.stringify(tray) + ' ') +
-    'hardware panel: step 2 shows the clip nut once (×14; picture, WHITECAP, 55518704); step 12 none (hidden); step 26 five items, compact, one "Not provided", the motor sticker provided with the motorized impeller; a card selects its 8 parts (step 20 screws); on the left directly below the step card, inside the view');
+    'hardware panel: step 2 shows the clip nut once (×14; picture, WHITECAP, 55518704); step 12 none (hidden); step 26 five items, compact, none "Not provided" (v4.1), the motor sticker provided with the motorized impeller; a card selects its 8 parts (step 20 screws); on the left directly below the step card, inside the view');
   check(tray.persist, 'hardware tray stays exactly as it is through animation loops, pause / resume and user camera moves (it depends on the step only)');
   check(tray.card28 && tray.card21, 'step card: "Hardware & purchasing" section — quantity, item, supplier with its number, vendor P/N (DPM #22 Black-Metal-Tags-Large; 8 × 55516042 in step 20), "Not provided" where missing');
   // 3 before you start: the clip-nut preparation is not a numbered step and installs nothing
@@ -3132,11 +3132,11 @@ async function testV40(browser) {
   const keepNames = caulkWins.length ? caulkWins[0].keep.map((id) => byId.get(id).name) : [];
   const fxI = s1.tracks.fx.filter((f) => f.type === 'inspect'), caulkFx = fxI.find((f) => f.faces.every((x) => !x.rings.length));
   const tubes = caulkFx ? caulkFx.faces.map((f) => f.bends.length) : [];
-  check(caulkWins.length === 5 && ['Unit Body', 'Filter Base', 'Impeller Bracket Support (1)', 'Gauge Box Enclosure'].every((n) => keepNames.includes(n)) && !keepNames.includes('Back Panel')
-    && cam1.xray && cam1.xrayFrom > 20 && cam1.xrayUntil > cam1.xrayFrom && caulkFx && tubes.length === 5 && tubes[0] === 11 && tubes[4] === 11 && Math.min(...tubes) >= 1
+  check(caulkWins.length === 7 && ['Unit Body', 'Filter Base', 'Impeller Bracket Support (1)', 'Gauge Box Enclosure'].every((n) => keepNames.includes(n)) && !keepNames.includes('Back Panel')
+    && cam1.xray && cam1.xrayFrom > 20 && cam1.xrayUntil > cam1.xrayFrom && caulkFx && tubes.length === 7 && tubes[0] === 7 && tubes[6] === 7 && Math.min(...tubes) >= 1   // v4.1: 7 points
     && caulkWins.every((w, i) => !i || w.t[0] >= caulkWins[i - 1].t[0]) && caulkWins.every((w) => w.t[0] >= cam1.xrayFrom - 1 && w.t[1] <= cam1.xrayUntil + 1),
-    `step 1 caulking: 5 inspection points after the outside orbit (overview, left + gauge box, front + bracket foot, right, criteria), ${tubes.join('/')} caulked joints lit per point (orange tubes on the CAD edges), the joined walls and parts solid (${keepNames.length}), the rest ghosted (x-ray ${cam1.xrayFrom.toFixed(1)}–${cam1.xrayUntil.toFixed(1)} s)`);
-  check(/smooth and properly applied, dry, continuous over the whole edge, and free of imperfections such as scalps or irregularities/.test(s1.speech) && /caulking inside the unit/.test(s1.text)
+    `step 1 caulking (v4.1 points): 7 inspection points after the outside orbit (overview, left, front, gauge box, right, back, criteria), ${tubes.join('/')} caulked joints lit per point (orange tubes on the CAD edges), the joined walls and parts solid (${keepNames.length}), the rest ghosted (x-ray ${cam1.xrayFrom.toFixed(1)}–${cam1.xrayUntil.toFixed(1)} s)`);
+  check(/smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge/.test(s1.speech)   // v4.1 wording (brief) && /caulking inside the unit/.test(s1.text)
     && s1.speechCues.some((c) => c[0] === 'Every caulked joint') && NM.entries['unit-step-01'] && NM.entries['unit-step-01'].cueStarts.some((c) => /^Every caulked joint/.test(c[0])),
     'step 1 caulking criteria exactly as supplied (smooth and properly applied, dry, no imperfections — scalps or irregularities —, continuous), in the step text and the natural voice, spoken while every joint is lit');
 
@@ -3160,10 +3160,10 @@ async function testV40(browser) {
   const warn = dec.find((d) => d.id === 'plug-warning'), cfg = dec.find((d) => d.id === 'plug-prewired');
   const hood = byName.get('Connector Hood');
   const screwsEnd = Math.max(...s16.tracks.tools.filter((t) => t.tool === 'screwdriver').map((t) => t.keys.at(-1)[0]));
-  check(!!cpl && cpl.attach === hood.id && cpl.keys.at(-1)[1] === 0 && cpl.keys[0][1] < -0.05 && cpl.lever.at(-1)[1] === 0 && cpl.lever[0][1] > 0.5 && cpl.levers.length === 2 && cpl.src.length === 3
+  check(!!cpl && cpl.attach === hood.id && cpl.keys.at(-1)[1] === 0 && cpl.keys[0][1] < -0.05 && cpl.lever.at(-1)[1] === 0 && cpl.lever[0][1] > 0.5 && cpl.model === 'mhv-06-lg25' && cpl.frame.length === 16   // v4.1: the supplied STEP model
     && cpl.keys[0][0] >= screwsEnd - 0.5 && warn && cfg && warn.keys[1][0] > cpl.lever.at(-1)[0] && cfg.keys[1][0] > warn.keys[1][0] && warn.attach === hood.id && cfg.attach === hood.id
-    && Math.abs(cfg.centre[1] - (-0.204)) < 0.002 && warn.centre[1] < -0.204 && s16.flags.some((f) => /REPRESENTATIVE/.test(f)),
-    'step 16: insert screws → female ILME connector brought up from below and pushed on, both levers closed → WARNING label on the female half → 230/3/60 label across both halves (representative connector from the TMAV hood geometry, flagged; attached to the hood)');
+    && Math.abs(cfg.centre[1] - (-0.204)) < 0.002 && warn.centre[1] < -0.204 && s16.flags.some((f) => /mhv_06_lg25\.stp/.test(f)),
+    'step 16: insert screws → female ILME connector (v4.1: the supplied MHV 06 LG25 model) brought up from below and pushed on, its lever locked → WARNING label on the female half → 230/3/60 label across both halves (attached to the hood)');
 
   // 4 step 19: the plate assembly starts on the worktable, both in view, carried slowly into the turned-over unit
   const k19 = T('Turn the unit over and install the bellmouth plate assembly'), s19 = A.steps[k19];
@@ -3184,11 +3184,11 @@ async function testV40(browser) {
   const inHouse = H.items.filter((i) => i.purchasing && i.purchasing.inHouse).map((i) => i.id).sort();
   const sticker = H.items.find((i) => i.id === 'label-motor-info'), motor = H.items.find((i) => i.id === 'motorized-impeller');
   const notProv = H.items.filter((i) => !i.purchasing).map((i) => i.id).sort();
-  check(JSON.stringify(inHouse) === JSON.stringify(['bellmouth-plate', 'clamp-bracket', 'filter-clamp', 'filter-cover', 'gauge-box-cover', 'impeller-guard', 'motor-bracket', 'stage-filter-1'])
-    && H.items.filter((i) => i.purchasing && i.purchasing.inHouse).every((i) => i.purchasing.supplier === 'Developed by AEROEX Manufacturing' && i.purchasing.supplierNumber === null)
+  check(JSON.stringify(inHouse) === JSON.stringify(['bellmouth-plate', 'clamp-bracket', 'filter-clamp', 'filter-cover', 'gauge-box-cover', 'impeller-guard', 'label-230', 'label-f001', 'label-f002', 'label-warning-orange', 'motor-bracket', 'stage-filter-1'])
+    && H.items.filter((i) => i.purchasing && i.purchasing.inHouse).every((i) => i.purchasing.supplier === 'AEROEX Manufacturing' && i.purchasing.classification === 'In-house part' && i.purchasing.supplierNumber === null)   // v4.1
     && sticker.purchasing && sticker.purchasing.supplier === motor.purchasing.supplier && sticker.purchasing.vendorPartNumber === motor.purchasing.vendorPartNumber && sticker.purchasing.providedWith === 'motorized-impeller'
-    && JSON.stringify(notProv) === JSON.stringify(['connector-female', 'label-230', 'label-f001', 'label-f002', 'label-warning-orange']),
-    `hardware data: 8 AEROEX in-house components (supplier "Developed by AEROEX Manufacturing"); the motor information sticker carries the motorized impeller's supplier and vendor P/N (${sticker.purchasing.supplier} / ${sticker.purchasing.vendorPartNumber}, provided with the motor); the 4 labels and the female connector without data stay "Not provided"`);
+    && JSON.stringify(notProv) === JSON.stringify(['connector-female']),
+    `hardware data: 12 AEROEX in-house parts (v4.1: the 8 components and the 230/3/60, MF55-F001, MF55-F002 and WARNING labels — supplier "AEROEX Manufacturing", In-house part); the motor information sticker carries the motorized impeller's supplier and vendor P/N (${sticker.purchasing.supplier} / ${sticker.purchasing.vendorPartNumber}, provided with the motor); only the female connector stays "Not provided"`);
   const h2 = H.steps[1].items;
   check(h2.length === 1 && h2[0].id === 'clip-nut' && h2[0].qty === 14 && H.prep.groups.length === 1 && H.prep.groups[0].qty === 14 && A.steps[1].hardware.length === 1 && A.steps[1].hardware[0].qty === 14
     && WA.prep.groups.length === 1 && WA.prep.slots.length === 14,
@@ -3225,13 +3225,13 @@ async function testV40(browser) {
     out.body = st('Unit Body'); out.back = st('Back Panel'); out.fb = st('Filter Base');
     return out;
   });
-  check(hd.chips.trim() === '231 components' && !/steps|phases/i.test(hd.chips) && JSON.stringify(hd.sw) === JSON.stringify(['Unit Installation Training', 'Unit Installation Production'])
+  check(hd.chips.trim() === '' && JSON.stringify(hd.sw)   // v4.1: no component count either === JSON.stringify(['Unit Installation Training', 'Unit Installation Production'])
     && hd.on === 'Unit Installation Training' && !hd.parts && hd.prodHidden,
-    `header: only "${hd.chips.trim()}" (no steps / phases indicators); the section switch offers Unit Installation Training (on) and Unit Installation Production — Parts Assembly is no longer offered`);
-  check(/Developed by AEROEX Manufacturing/.test(hd.t6) && /In-house part/.test(hd.t6) && /Developed by AEROEX Manufacturing/.test(hd.card6)
-    && /CFM/.test(hd.t26) && /RO-TMK250-2-34/.test(hd.t26) && /Provided with the motorized impeller/i.test(hd.t26) && /Not provided/.test(hd.t26)
+    `header: no component count, steps or phases indicators (v4.1); the section switch offers Unit Installation Training (on) and Unit Installation Production — Parts Assembly is no longer offered`);
+  check(/AEROEX Manufacturing/.test(hd.t6) && !/Developed by/.test(hd.t6) && /In-house part/.test(hd.t6) && /AEROEX Manufacturing/.test(hd.card6)
+    && /CFM/.test(hd.t26) && /RO-TMK250-2-34/.test(hd.t26) && /Provided with the motorized impeller/i.test(hd.t26) && !/Not provided/.test(hd.t26)
     && /Female ILME connector/.test(hd.t16),
-    'hardware panel and step card: the motor mounting bracket (step 6) shows "Developed by AEROEX Manufacturing" / In-house part; step 26 shows the motor sticker with CFM / RO-TMK250-2-34, provided with the motorized impeller (the orange WARNING sticker still "Not provided"); step 16 lists the female ILME connector');
+    'hardware panel and step card: the motor mounting bracket (step 6) shows "AEROEX Manufacturing" / In-house part (v4.1); step 26 shows the motor sticker with CFM / RO-TMK250-2-34, provided with the motorized impeller, and no "Not provided" (v4.1: the WARNING sticker is in-house); step 16 lists the female ILME connector');
   check(hd.body === 0 && hd.fb === 0 && hd.back === 1,
     `caulking point in the app: the Unit Body and the Filter Base stay solid (normal), the Back Panel is ghosted (x-ray) — the joints inside are seen through it`);
   // a saved "parts" choice no longer opens Parts Assembly (only the developer flag of the tests does)
@@ -3357,6 +3357,118 @@ async function testV40(browser) {
 }
 
 
+/** v4.1: precision refinement — step 1 caulking on the Filter Base top edges, step 19 plate start (no frame-switch jump), step 16
+ *  female connector from the supplied STEP model, AEROEX in-house labels, step 27 label anchored at the installation location, header. */
+async function testV41(browser) {
+  console.log('\n[21] v4.1 caulking top edges, step 19 plate start, supplied female connector, in-house labels, step 27 label, header');
+  const ROOT = path.join(__dirname, '..');
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
+  const H = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/hardware.json'), 'utf8'));
+  const CJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/connector/connector.json'), 'utf8'));
+  const NM = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/narration/manifest.json'), 'utf8'));
+  const byName = new Map(A.nodes.map((n) => [n.name, n]));
+  const T = (title) => A.steps.findIndex((x) => x.title === title);
+  // 1 step 1: the joints of CaulkingTopEdges — the Filter Base top edge against the four walls and the gauge box joints — nothing else
+  const s1 = A.steps[0], cam1 = s1.camera, fb = byName.get('Filter Base'), gb = byName.get('Gauge Box Enclosure');
+  const caulk = s1.tracks.fx.filter((f) => f.type === 'inspect').find((f) => f.faces.every((x) => !x.rings.length));
+  const all = caulk.faces[0].bends, R = 0.003, near = (a, b, e = 0.0011) => Math.abs(a - b) < e;
+  const topY = fb.bboxMax[1] + R;
+  const edges = all.filter((b) => near(b[1], topY) && near(b[4], topY));
+  const atWall = (b) => (near(b[2], fb.bboxMin[2] + R) && near(b[5], fb.bboxMin[2] + R)) || (near(b[2], fb.bboxMax[2] - R) && near(b[5], fb.bboxMax[2] - R))
+    || (near(b[0], fb.bboxMin[0] + R) && near(b[3], fb.bboxMin[0] + R)) || (near(b[0], fb.bboxMax[0] - R) && near(b[3], fb.bboxMax[0] - R));
+  const gauge = all.filter((b) => !edges.includes(b));
+  const onGauge = gauge.every((b) => [b[0], b[3]].every((x) => x > gb.bboxMin[0] - 0.004 && x < gb.bboxMax[0] + 0.004) && [b[1], b[4]].every((y) => y > gb.bboxMin[1] - 0.004 && y < gb.bboxMax[1] + 0.004)
+    && [b[2], b[5]].every((z) => z > gb.bboxMin[2] - 0.004 && z < gb.bboxMax[2] + 0.004));
+  const caulkShots = cam1.shots.filter((sh) => sh[0] > cam1.xrayFrom && sh[0] < cam1.xrayUntil);
+  check(all.length === 7 && edges.length === 4 && edges.every(atWall) && gauge.length === 3 && onGauge && JSON.stringify(caulk.faces.map((f) => f.bends.length)) === '[7,1,1,3,1,1,7]'
+    && caulkShots.length >= 12 && caulkShots.every((sh) => sh[5] / Math.hypot(sh[4], sh[5], sh[6]) > 0.7) && Math.min(...caulkShots.map((sh) => sh[7])) <= 0.16,
+    `step 1 caulking (CaulkingTopEdges): the Filter Base top edge against the left / right side walls, the front and the back panel (y ${(topY * 1000).toFixed(1)} mm, in the inside corner) and 3 gauge box joints on the front panel and the side wall — 7 lines, nothing else; the camera looks into the unit from above at every point (overview, 5 close-ups ≥ ${(Math.min(...caulkShots.map((sh) => sh[7])) * 1000).toFixed(0)} mm, criteria)`);
+  check(/smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge/.test(s1.speech) && /top edges of the filter base/.test(s1.text)
+    && NM.entries['unit-step-01'].text === `Step 1. ${s1.speech}` && s1.speechCues.length === 11,
+    'step 1 criteria as in the brief (smooth and properly applied, dry, free of scalps and visible irregularities, covering the whole required edge), spoken and in the text; recording up to date');
+  // 2 data: the four labels are AEROEX in-house parts; supplier name and classification one convention for all twelve
+  const lab = ['label-230', 'label-f001', 'label-f002', 'label-warning-orange'].map((id) => H.items.find((i) => i.id === id));
+  const stepsOf = (id) => H.steps.map((st, k) => (st.items.some((x) => x.id === id) ? k + 1 : 0)).filter(Boolean);
+  check(lab.every((i) => i.purchasing && i.purchasing.inHouse && i.purchasing.supplier === 'AEROEX Manufacturing' && i.purchasing.classification === 'In-house part' && i.purchasing.supplierNumber === null)
+    && JSON.stringify(lab.map((i) => stepsOf(i.id))) === JSON.stringify([[16], [21], [22], [26]]) && lab.every((i) => H.items.filter((x) => x.id === i.id).length === 1)
+    && H.items.filter((i) => i.purchasing && i.purchasing.inHouse).every((i) => i.purchasing.supplier === 'AEROEX Manufacturing')
+    && !JSON.stringify(H).includes('Developed by AEROEX'),
+    'hardware data: the 230/3/60 (step 16), MF55-F001 (step 21), MF55-F002 (step 22) and WARNING (step 26) labels are AEROEX in-house parts (supplier "AEROEX Manufacturing", In-house part), one record each; all 12 in-house items use the same supplier name');
+  // 3 the supplied female connector: converted geometry, proportions kept, lever locked at the end
+  const k16 = T('Fit the connector hood and mate the female connector'), cpl = A.steps[k16].tracks.fx.find((f) => f.type === 'coupler');
+  const ext = CJ.boundsM[1].map((v, i) => v - CJ.boundsM[0][i]);
+  const cchk = A.steps[k16].checks.filter((c) => /^female connector/.test(c.what));
+  check(fs.existsSync(path.join(ROOT, 'public/assets/unit/connector', CJ.file)) && /MHV 06 LG25/.test(CJ.model) && CJ.source === 'mhv_06_lg25.stp'
+    && Math.abs(ext[0] - 0.076) < 0.0005 && Math.abs(ext[1] - 0.0813) < 0.0005 && Math.abs(ext[2] - 0.066) < 0.0005 && ['body', 'lever', 'pins'].every((n) => CJ.nodes[n] && CJ.nodes[n].faces > 0)
+    && cpl.model === 'mhv-06-lg25' && cpl.lever[0][1] > 0.9 && cpl.lever.at(-1)[1] === 0 && cpl.keys.at(-1)[1] === 0
+    && cchk.length === 2 && cchk.find((c) => /body/.test(c.what)).clear && A.steps[k16].flags.some((f) => /mhv_06_lg25\.stp/.test(f) && /oblong pegs/.test(f)),
+    `step 16 female connector = the supplied mhv_06_lg25.stp (ILME MHV 06 LG25): ${CJ.nodes.body.faces + CJ.nodes.lever.faces + CJ.nodes.pins.faces} faces, extents ${ext.map((v) => (v * 1000).toFixed(1)).join(' × ')} mm as in the STEP; housing, lever (opened ${(cpl.lever[0][1] * 180 / Math.PI).toFixed(0)}°, locked at the end) and pivot pins; housing vs hood clear, lever overlap measured and flagged`);
+  // 4 in the app: plate continuity (step 19), connector built from the model, labels in the panels, step 27 label, header
+  const { page, errors } = await openApp(browser, speechMock(), { width: 1440, height: 900 }, { tutorial: 'unit' });
+  await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.hwTray, null, 60000);
+  const r = await page.evaluate(async () => {
+    const THREE = await import('three');
+    const a = window.app, m = a.model, out = {}, wait = (ms) => new Promise((res) => setTimeout(res, ms));
+    const T = (t) => m.steps.findIndex((x) => x.title === t);
+    out.chipsTraining = document.getElementById('meta-chips').hidden && document.getElementById('meta-chips').innerText.trim() === '';
+    out.bomRows = document.querySelectorAll('#bom-table tbody tr').length;
+    // step 19: the plate's world pose sampled through the whole step (0.01 s round the end of the turn)
+    const k19 = T('Turn the unit over and install the bellmouth plate assembly'), s19 = m.steps[k19];
+    const plate = a.loaded.objects.get(m.partIds.find((id) => m.node(id).name === 'Bellmouth Mounting Plate'));
+    a.seq.goTo(k19); a.seq.pause();
+    const P = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3();
+    const pose = (t) => { a.seq.t = t; a.rig.apply(k19, t); a.viewer.scene.updateMatrixWorld(true); plate.matrixWorld.decompose(P, Q, S); return [P.clone(), Q.clone()]; };
+    let maxJump = 0, maxTurn = 0, maxSpeed = 0, prev = pose(0), tPrev = 0; const p0 = prev[0].clone(); let restMove = 0;
+    const tPick = s19.tracks.parts.find((tr) => tr.node === plate.userData.nid || tr.stageUntil).stageUntil;
+    for (let t = 0.01; t <= s19.duration; t += (t > tPick - 0.3 && t < tPick + 0.9 ? 0.01 : 0.05)) {
+      const cur = pose(t), dj = cur[0].distanceTo(prev[0]); maxJump = Math.max(maxJump, dj); maxSpeed = Math.max(maxSpeed, dj / (t - tPrev)); tPrev = t;
+      maxTurn = Math.max(maxTurn, cur[1].angleTo(prev[1]) * 180 / Math.PI);
+      if (t <= tPick + 0.3) restMove = Math.max(restMove, cur[0].distanceTo(p0));
+      prev = cur;
+    }
+    out.plate = { maxJump, maxTurn, maxSpeed, restMove, tPick };
+    // step 16: the connector is the supplied model (housing, lever, pins), lever open while pushed on, locked at the end
+    const k16 = T('Fit the connector hood and mate the female connector'); a.seq.goTo(k16); a.seq.pause();
+    const fx = a.rig.fx.get(k16).find((o) => o.userData.fx.type === 'coupler'), f = fx.userData.fx;
+    a.rig.apply(k16, f.keys[0][0] + 0.1); const open = fx.userData.levers[0].rotation.x;
+    a.rig.apply(k16, f.lever.at(-1)[0] + 0.5); const locked = fx.userData.levers[0].rotation.x;
+    let meshes = 0; (fx.userData.model || fx).traverse((o) => { if (o.isMesh) meshes++; });
+    out.conn = { model: !!fx.userData.model, open, locked, meshes, vis: fx.visible };
+    // hardware panel: the labels with AEROEX Manufacturing / In-house part
+    const tray = async (k) => { a.seq.goTo(k); await wait(350); return document.getElementById('hw-cards').innerText; };
+    out.t16 = await tray(15); out.t21 = await tray(20); out.t22 = await tray(21); out.t26 = await tray(25);
+    // step 27: the label points at the installation location of the bracket being fitted, not at the moving bracket
+    const k27 = T('Position the filter clamp bolt brackets'), s27 = m.steps[k27], at = s27.camera.calloutAt;
+    a.seq.goTo(k27); a.seq.pause(); await wait(200);
+    const cam = a.viewer.activeCamera(), W = a.viewer.width, Hh = a.viewer.height, rows = [];
+    for (let t = 0.2; t < s27.duration; t += 0.25) {
+      a.seq.t = t; a.rig.apply(k27, t); a.viewer.onUpdate.forEach((fn) => fn(0)); a.viewer.scene.updateMatrixWorld(true); cam.updateMatrixWorld();
+      a.stepCallout.update(cam, W, Hh);
+      const tr = a.stepCallout.dot.style.transform.match(/translate\(([-\d.]+)px, ([-\d.]+)px\)/);
+      const k = t <= at[1][0] ? 0 : t >= at[2][0] ? 2 : -1;
+      if (k < 0) continue;
+      const v = a.loaded.root.localToWorld(new THREE.Vector3(at[k][1], at[k][2], at[k][3])).project(cam);
+      const ex = (v.x * 0.5 + 0.5) * W, ey = (-v.y * 0.5 + 0.5) * Hh;
+      const dot = tr ? [+tr[1], +tr[2]] : null, lbl = parseFloat(a.stepCallout.label.style.left);
+      if (dot && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) rows.push({ t: +t.toFixed(2), err: Math.hypot(dot[0] - ex, dot[1] - ey), side: Math.sign(lbl - dot[0]) });
+    }
+    out.c27 = { n: rows.length, maxErr: Math.max(...rows.map((x) => x.err)), sides: [...new Set(rows.map((x) => x.side))], anchors: at.length };
+    // header in production mode
+    return out;
+  });
+  check(r.plate.maxSpeed < 0.5 && r.plate.maxTurn < 3 && r.plate.restMove < 0.0005,   // carried at ≤ 0.5 m/s; the v4.0 glitch was ~30 m/s
+    `step 19: the plate assembly rests on the worktable from the first frame until it is picked up (moved ${(r.plate.restMove * 1000).toFixed(2)} mm up to ${(r.plate.tPick + 0.3).toFixed(1)} s) — no jump to a vertical pose at the end of the turn (BellmouthPlate_StartingPosition); fastest ${(r.plate.maxSpeed * 1000).toFixed(0)} mm/s while carried, largest turn between samples ${r.plate.maxTurn.toFixed(2)}°`);
+  check(r.conn.model && r.conn.meshes >= 3 && Math.abs(r.conn.open - 55 * Math.PI / 180) < 1e-6 && r.conn.locked === 0 && r.conn.vis,
+    `step 16 in the app: the female connector is the converted STEP model (${r.conn.meshes} meshes: housing, lever, pins), lever ${(r.conn.open * 180 / Math.PI).toFixed(0)}° open while pushed on, locked (0°) at the end`);
+  check([r.t16, r.t21, r.t22, r.t26].every((t) => /AEROEX Manufacturing/.test(t) && /In-house part/.test(t)) && !/Not provided/.test(r.t21 + r.t22 + r.t26) && /230\/3\/60/.test(r.t16) && /MF55-F001/.test(r.t21) && /MF55-F002/.test(r.t22) && /WARNING/i.test(r.t26),
+    'hardware panel: the 230/3/60 label (step 16), MF55-F001 (step 21), MF55-F002 (step 22) and the WARNING label (step 26) show "AEROEX Manufacturing" / In-house part');
+  check(r.c27.n >= 12 && r.c27.maxErr < 1.5 && r.c27.sides.length === 1 && r.c27.anchors === 3,
+    `step 27: the label's leader points at the installation location of the bracket being fitted (${r.c27.n} frames, within ${r.c27.maxErr.toFixed(2)} px of its CAD position, not at the bracket while it is carried), its label never changes side; it moves once to the second bracket`);
+  check(r.chipsTraining && r.bomRows > 50, `header: no component count, labels or numbers; the component data stays in the BOM (${r.bomRows} rows) and the panels`);
+  check(!errors.length, `no page errors in the v4.1 checks${errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''}`);
+  await page.close();
+}
+
 async function testV32(browser) {
   console.log('\n[19] v3.2 work area measured on the bench photographs: rack and boards, bins, tools, light models, performance');
   const ROOT = path.join(__dirname, '..');
@@ -3442,6 +3554,7 @@ async function testV32(browser) {
     if (run('v31')) await testV31(browser);
     if (run('v32')) await testV32(browser);
     if (run('v40')) await testV40(browser);
+    if (run('v41')) await testV41(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

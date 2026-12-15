@@ -10,7 +10,8 @@ import { esc } from '../ui/text.js';
  * and the work-area tour all read the same record; nothing here invents or completes purchasing data.
  */
 export const NOT_PROVIDED = 'Not provided';
-/** v4.0: components developed and manufactured by AEROEX (hardware.json purchasing.inHouse) have no vendor part number. */
+/** v4.0 / v4.1: parts developed and manufactured by AEROEX (hardware.json purchasing.inHouse, supplier "AEROEX Manufacturing")
+ *  have no vendor part number: their classification ("In-house part") is shown in its place. */
 export const IN_HOUSE_PN = 'In-house part';
 
 export class HardwareCatalog {
@@ -46,7 +47,7 @@ export class HardwareCatalog {
     if (!p) return { provided: false, supplier: NOT_PROVIDED, number: null, pn: NOT_PROVIDED, stock: null, confirm: false };
     // v4.0: AEROEX in-house components (no outside supplier, no supplier number) and items provided with another one
     // (the motor information sticker comes with the motorized impeller: that item's supplier and vendor P/N)
-    return { provided: true, supplier: p.supplier, number: p.supplierNumber ?? null, pn: p.vendorPartNumber || (p.inHouse ? IN_HOUSE_PN : NOT_PROVIDED),
+    return { provided: true, supplier: p.supplier, number: p.supplierNumber ?? null, pn: p.vendorPartNumber || (p.inHouse ? (p.classification || IN_HOUSE_PN) : NOT_PROVIDED),
       stock: p.erpStock, inHouse: !!p.inHouse, withItem: p.providedWith ? (p.providedWithName || p.providedWith) : null,
       confirm: p.match === 'Medium' || p.match === 'Low', match: p.match, uom: p.uom, qtyPerUom: p.qtyPerUom };
   }

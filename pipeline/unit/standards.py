@@ -496,19 +496,13 @@ class STEP15:
 
 
 class FEMALE:
-    """v4.0 step 16: the female ILME connector (supply side) — representative fx 'coupler' (FemaleConnector_MistFit550_UnitAssembly)."""
-    body_scale = 0.62             # body length / hood length (photographed proportion: the lower housing is shorter than the hood)
+    """v4.0 / v4.1 step 16: the female ILME connector (supply side) — the supplied STEP model mhv_06_lg25.stp (fx 'coupler',
+    build_connector.py). Its lever is modelled locked; offline sweep of the lever (sampled surface, 2 × 10^5 points) against the
+    hood's pegs (4.8 × 8.2 mm, 4.75 mm above the mating face): the pegs pass the cam plates freely from 50° to 65° open, none of
+    the lever touches the hood or the female's own body there — 55° is used."""
     approach = -95.0              # mm below the mated pose when it is brought up
     align = -10.0                 # mm: aligned under the hood before it is pushed on
-    lever_open_deg = 40.0         # levers open while it is pushed on, then closed over the hood pegs
-    lever_pivot = 16.0            # mm below the mating face (on the female housing)
-    lever_len = 40.0              # mm
-    lever_w, lever_t = 9.0, 2.5   # mm (stainless steel bar)
-    lever_gap = 3.0               # mm outside the narrow ends
-    peg_y = 18.0                  # mm above the mating face (on the hood)
-    lever_colour = "#c9ccd1"
-    colour = "#8e9399"            # grey thermoplastic housing (photograph)
-    gland_colour = "#1d1f22"      # black cable gland (photograph)
+    lever_open_deg = 55.0         # lever open (grip bar raised along the female hood) while it is pushed on, then locked
 
 
 class STEP19:

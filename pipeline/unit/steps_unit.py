@@ -19,6 +19,7 @@ filter-base and leg rivets are part of the main body as delivered (shown from st
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import numpy as np
 
@@ -55,9 +56,9 @@ STEP17_VIEW = (-0.5, -1.0, 0.06)   # v2.5: CameraViewStep17 — from below the i
 # applied flat at the image's own proportions, 42.8 x 23.0 mm (height unchanged)
 # v4.0: WARNING on the female (supply-side) connector just below the mating face, 230/3/60 across both halves (centred on the
 # mating face) — FemaleConnector_MistFit550_UnitAssembly / StickerPlug photographs; words = spoken length of the sentence (s)
-PLUG_LABELS = {"plug-warning": dict(side=-1, y=-204.0 - 16.0, up=(0, 1, 0), w=42.8, h=23.0,
-                                    cue="Apply the WARNING label", words=6.85),
-               "plug-prewired": dict(side=1, y=-204.0, up=(0, 0, 1), w=62.0, h=32.0 * 0.62,
+PLUG_LABELS = {"plug-warning": dict(side=-1, y=-204.0 - 22.5, off=21.5 + 0.2, up=(0, 1, 0), w=42.8, h=23.0,   # v4.1: centred on the
+                                    cue="Apply the WARNING label", words=6.85),                     # MHV 06 hood face (45 mm)
+               "plug-prewired": dict(side=1, y=-204.0, off=23.0 + 0.2, up=(0, 0, 1), w=62.0, h=32.0 * 0.62,
                                      cue="Then apply the electrical configuration label", words=14.91)}
 
 
@@ -530,18 +531,16 @@ def inspection_faces(U, rivets):
 
 
 def female_connector(s, U, T_W):
-    """v4.0: the female ILME connector (supply side) mated from below onto the hood, then its two locking levers closed — fx 'coupler'
-    attached to the hood (it follows the connector in every later step). Representative geometry (not in the supplied CAD): the hood
-    model mirrored at the mating face (y_open) with its body shortened to FEMALE.body_scale, the M20 gland moved to its end, two
-    levers on the narrow ends hooking pegs on the hood. Keys: [t, rise (mm, 0 = mated)], levers [t, angle (rad, 0 = closed)]."""
+    """v4.1: the female ILME connector (supply side) — the SUPPLIED STEP model mhv_06_lg25.stp (ILME MHV 06 LG25, hood with a
+    single locking lever; build_connector.py → assets/unit/connector) — brought up under the hood with its lever open, pushed on
+    until the mating faces meet, then its lever swung down to the locked pose it is modelled in. fx 'coupler' attached to the hood
+    (it follows the connector in every later step). Frame: connector +X (lever pivot axis, long side) = model +z, connector +Y (into
+    the female hood) = model -y, connector +Z = model +x (the grip bar lies on the -x side, the 230/3/60 label's +x face stays
+    free). Keys: [t, rise (m, 0 = mated)], lever [t, angle (rad about the pivot pins, 0 = locked)]."""
     F = S.FEMALE
     HOOD = CX.HOOD["name"]; y0 = CX.HOOD["y_open"]; ax, az = CX.HOOD["axis_x"], CX.HOOD["axis_z"]
-    hb = U.world.mesh[HOOD].bounds
-    top = float(hb[1][1]); zmin, zmax = float(hb[0][2]), float(hb[1][2])
-    k = F.body_scale; d = (1 - k) * (top - y0)
     mm = lambda v: round(float(v) * M_, 6)
-    body = [1, 0, 0, 0, 0, -k, 0, mm((1 + k) * y0), 0, 0, 1, 0, 0, 0, 0, 1]
-    gland = [1, 0, 0, 0, 0, -1, 0, mm(2 * y0 + d), 0, 0, 1, 0, 0, 0, 0, 1]
+    frame = [0, 0, 1, mm(ax), 0, -1, 0, mm(y0), 1, 0, 0, mm(az), 0, 0, 0, 1]          # row-major: connector frame -> model frame
     t0 = s.t + 0.2
     s.cue("Then mate the female connector", t0 - 0.3)
     c = np.array([ax, y0 - 30.0, az]) + T_W
@@ -549,64 +548,96 @@ def female_connector(s, U, T_W):
     keys = [[round(t0 - 0.3, 3), F.approach], [round(t0, 3), F.approach], [round(t0 + 1.4, 3), F.align], [round(t0 + 2.2, 3), 0.0]]
     a = math.radians(F.lever_open_deg)
     lev = [[round(t0 - 0.3, 3), a], [round(t0 + 2.4, 3), a], [round(t0 + 3.2, 3), 0.0]]
-    levers = [dict(pivot=[mm(ax), mm(y0 - F.lever_pivot), mm(z)], len=mm(F.lever_len), size=[mm(F.lever_w), mm(F.lever_t)], sign=sg,
-                   peg=[mm(ax), mm(y0 + F.peg_y), mm(z)]) for z, sg in ((zmin - F.lever_gap, -1), (zmax + F.lever_gap, 1))]
     s.fx.append(dict(_si=True, type="coupler", attach=U.ids[HOOD], kit=True, keys=[[k_[0], mm(k_[1])] for k_ in keys], lever=lev,
-                     src=[dict(node=U.ids[HOOD], m=body, colour=F.colour)] + [dict(node=U.ids[n], m=gland, colour=F.gland_colour) for n in ("M20 Cable Gland Body", "M20 Cable Gland Nut")],
-                     levers=levers, leverColour=F.lever_colour, label="female ILME connector (representative)"))
+                     model="mhv-06-lg25", frame=frame, label="female ILME connector MHV 06 LG25 (supplied STEP model)"))
     s._shot(t0 + 2.3, c, radius=80, kind="detail", preferred=(-0.85, 0.1, 0.6))
     s.t = t0 + 3.2 + 0.3 + 1.5                                       # its sentence is spoken before the WARNING label
     return s
+
+
+def female_connector_checks(s, U):
+    """v4.1: the supplied female connector at its mated pose against the hood (unit CAD): the housing 0.3 mm below the mating face
+    (the two mating faces touch), and the lever at its locked pose — maximum penetration in mm via sampled surface points inside the
+    hood's closed envelope. Recorded as step checks; returns short descriptions for the flag."""
+    import trimesh
+    Z = np.load(Path(__file__).resolve().parent / "cache" / "connector_female.npz")
+    HOOD = CX.HOOD["name"]; ax, y0, az = CX.HOOD["axis_x"], CX.HOOD["y_open"], CX.HOOD["axis_z"]
+    R = np.array([[0, 0, 1.0], [0, -1.0, 0], [1.0, 0, 0]]); T = np.array([ax, y0, az])
+    hood = U.world.mesh[HOOD]
+    hull = hood.convex_hull
+    out = {}
+    for part, off in (("body", -0.3), ("lever", 0.0)):
+        m = trimesh.Trimesh(Z[f"{part}_V"], Z[f"{part}_F"], process=False)
+        P, _ = trimesh.sample.sample_surface_even(m, 60000, seed=1)
+        W = P @ R.T + T + (0, off, 0)
+        inside = hull.contains(W)
+        depth = 0.0
+        if inside.any():
+            d = trimesh.proximity.signed_distance(hood, W[inside])
+            depth = float(max(0.0, d.max()))
+        clear = depth < 0.05
+        s.checks.append(dict(what=f"female connector {part} vs hood (mated{', 0.3 mm gap' if off else ', locked'})", samples=int(len(W)),
+                             clear=clear, collisions={} if clear else {HOOD: round(depth, 2)}))
+        out[part] = "clear" if clear else f"{depth:.1f} mm into the hood wall (sampled)"
+    return out
 
 
 CAULK_R = S.CAULK_INSPECT.tube_r
 
 
 def caulk_points(U):
-    """v4.0 step 1: the caulked joints inside the main body, read on the Caulking_Reference1 / 2 photographs (the unit lying on its
-    front, seen from its bottom) and placed on the CAD geometry: the filter base meets the two side walls (full depth) and the front
-    panel, where the joint steps round the foot of the front impeller bracket support; the gauge box enclosure is sealed along its
-    edge on the front panel, its joint with the side wall and its near corner. Tube centres sit CAULK_R in the inside corner.
-    Returns the inspection points (overview, left + gauge box, front + bracket, right, acceptance criteria) for Step.caulk_inspect."""
+    """v4.1 step 1: the caulked joints inside the main body, read on CaulkingTopEdges_UnitBodyAssembly (seen from above, into the
+    open top) and fitted to the CAD (camera pose solved from the top rim corners of that picture; every marked line falls within a
+    few pixels of these edges): A = the top edge of the Filter Base angle frame where it meets the Unit Body all round — left side
+    wall, front panel, back panel and right side wall (the fourth side is hidden in the reference view; same joint, engineering
+    2026-12) — and B = the gauge box enclosure's joints on the front panel and the left side wall (its top edges and its vertical
+    edge on the front panel). Tube centres sit CAULK_R in the inside corner. Returns the inspection points (overview, left, front,
+    gauge box, right, back, acceptance criteria) for Step.caulk_inspect."""
     fb = U.world.mesh["Filter Base"].vertices
-    y = float(fb[:, 1].min()) - CAULK_R                                  # underside of the filter base flanges (seen from below)
-    wall = float(np.abs(fb[:, 2]).max()); zw = wall - CAULK_R               # side walls (inner faces) at |z| = wall
-    side = fb[np.abs(fb[:, 2]) > wall - 1.5]; x0, x1 = float(side[:, 0].min()), float(side[:, 0].max())
-    xf = float(fb[:, 0].max()) - CAULK_R                                  # front panel inner face
-    bb = np.asarray(U.A["Impeller Bracket Support (1)"]["bbox"], float)    # front bracket support: foot on the front panel
-    bz = float(bb[5]) + CAULK_R; by = float(bb[1]) - CAULK_R
-    gb = np.asarray(U.A["Gauge Box Enclosure"]["bbox"], float)
-    gy0 = float(gb[1]) - CAULK_R; gy1 = float(gb[4]) + CAULK_R; gz = float(gb[5]) + CAULK_R; gx = float(gb[0]) - CAULK_R
-    left = [((x0, y, -zw), (x1, y, -zw))]
-    right = [((x0, y, zw), (x1, y, zw))]
-    front = [((xf, y, -zw), (xf, y, -bz)), ((xf, y, -bz), (xf, by, -bz)), ((xf, by, -bz), (xf, by, bz)), ((xf, by, bz), (xf, y, bz)),
-             ((xf, y, bz), (xf, y, zw))]
-    gauge = [((xf, gy0, -zw), (xf, gy0, gz)), ((xf, gy0, -zw), (gx, gy0, -zw)), ((gx, gy0, -zw), (gx, gy1, -zw)), ((xf, gy0, gz), (gx, gy0, gz))]
+    y = float(fb[:, 1].max()) + CAULK_R                                  # top of the Filter Base angle frame (horizontal leg)
+    zl = float(fb[:, 2].min()) + CAULK_R; zr = float(fb[:, 2].max()) - CAULK_R      # left / right side walls (inner faces)
+    xb = float(fb[:, 0].min()) + CAULK_R; xf = float(fb[:, 0].max()) - CAULK_R      # back panel / front panel (inner faces)
+    left, right = [((xb, y, zl), (xf, y, zl))], [((xb, y, zr), (xf, y, zr))]
+    front, back = [((xf, y, zl), (xf, y, zr))], [((xb, y, zl), (xb, y, zr))]
+    gb = np.asarray(U.A["Gauge Box Enclosure"]["bbox"], float)               # [x0 y0 z0 x1 y1 z1] mm, in the front-left corner
+    gxf = float(gb[3]) - CAULK_R; gzl = float(gb[2]) + CAULK_R + 0.5         # front panel / side wall faces it is joined to
+    gy = float(gb[4]) + CAULK_R; gz = float(gb[5]) + CAULK_R
+    gauge = [((gxf, gy, gzl), (gxf, gy, gz)),                             # top edge on the front panel
+             ((float(gb[0]), gy, gzl), (gxf, gy, gzl)),                    # top edge on the side wall
+             ((gxf, float(gb[1]), gz), (gxf, gy, gz))]                     # vertical edge on the front panel
+    edges = left + front + right + back
     w = CAULK_WORDS
-    pts = [dict(target=(-150.0, 40.0, 0.0), dir=(-1.0, -0.55, 0.0), radius=340.0, seams=left + right + front + gauge, all=True,
+    C = (-189.0, 90.0, 0.0)
+    pts = [dict(target=C, dir=(-0.40, 0.85, 0.36), radius=290.0, seams=edges + gauge, all=True,
                 cue="Next, check the caulking inside", words=w[0]),
-           dict(target=(-60.0, 0.0, -140.0), dir=(-1.0, -0.45, 0.6), radius=190.0, seams=left + gauge,
-                cue="On the left", words=w[1]),
-           dict(target=(-10.0, 80.0, 0.0), dir=(-1.0, -0.75, 0.1), radius=190.0, seams=front + gauge[:1],
-                cue="Along the front", words=w[2]),
-           dict(target=(-190.0, 90.0, 170.0), dir=(-0.9, -0.55, -0.55), radius=205.0, seams=right,
-                cue="On the right", words=w[3]),
-           dict(target=(-150.0, 40.0, 0.0), dir=(-1.0, -0.55, 0.0), radius=340.0, seams=left + right + front + gauge, all=True,
-                cue="Every caulked joint", words=w[4])]
+           dict(target=(-189.0, 129.0, -187.0), dir=(0.0, 0.80, 0.60), radius=200.0, seams=left,
+                cue="Along the left side wall", words=w[1]),
+           dict(target=(-2.0, 129.0, 0.0), dir=(-0.62, 0.78, 0.0), radius=210.0, seams=front,
+                cue="Along the front panel", words=w[2]),
+           dict(target=(-27.0, -20.0, -136.0), dir=(-0.55, 0.78, 0.30), radius=150.0, seams=gauge,
+                cue="Around the gauge box", words=w[3]),
+           dict(target=(-189.0, 129.0, 187.0), dir=(0.0, 0.80, -0.60), radius=200.0, seams=right,
+                cue="Along the right side wall", words=w[4]),
+           dict(target=(-376.0, 129.0, 0.0), dir=(0.62, 0.78, 0.0), radius=210.0, seams=back,
+                cue="Along the back panel", words=w[5]),
+           dict(target=C, dir=(-0.40, 0.85, 0.36), radius=290.0, seams=edges + gauge, all=True,
+                cue="Every caulked joint", words=w[6])]
     return pts
 
 
-# v4.0: the caulking sentences of step 1 (criteria exactly as supplied: smooth and properly applied, dry, free of imperfections
-# such as scalps or irregularities, continuous and covering the required edges — no other criterion)
+# v4.0 / v4.1: the caulking sentences of step 1 (criteria exactly as supplied: smooth and properly applied, dry, free of scalps and
+# visible irregularities, continuous and covering the required edges — no other criterion)
 CAULK_SPEECH = (
-    "Next, check the caulking inside the unit, along the highlighted joints.",
-    "On the left, along the side wall and around the gauge box.",
-    "Along the front, at the filter base and around the bracket foot.",
-    "On the right, along the side wall.",
-    "Every caulked joint must be smooth and properly applied, dry, continuous over the whole edge, and free of imperfections such as scalps or irregularities.")
+    "Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box.",
+    "Along the left side wall.",
+    "Along the front panel.",
+    "Around the gauge box, at the front panel and the side wall.",
+    "Along the right side wall.",
+    "Along the back panel.",
+    "Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.")
 # their spoken lengths (s), measured on the Kokoro Heart recording at the narration speed (manifest cueStarts, as INSPECT_FACES):
 # the camera stays on each inspection point until its sentence has been spoken
-CAULK_WORDS = (3.97, 3.33, 3.67, 1.88, 9.90)
+CAULK_WORDS = (6.53, 1.51, 1.37, 3.16, 1.56, 1.34, 9.66)
 CAULK_KEEP = ("Unit Body", "Filter Base", "Impeller Bracket Support", "Impeller Bracket Support (1)", "Gauge Box Enclosure", "Gauge Mounting Panel")
 
 
@@ -668,9 +699,10 @@ def define(U):
                text="Inspect the fully assembled, painted main body from every side: every bend straight, square and free of cracks or "
                     "dents, every rivet seated flat and tight, every face closed and the paint complete. All closed-end rivets of the main "
                     "body (gauge box included) and the two lower clip nuts of the filter opening are already installed. "
-                    "Then check the caulking inside the unit along the highlighted joints: the filter base along both side walls and along the "
-                    "front panel (around the bracket foot), and around the gauge box. Every caulked joint must be smooth and properly applied, "
-                    "dry, continuous over the whole edge, and free of imperfections such as scalps or irregularities.",
+                    "Then check the caulking inside the unit along the highlighted joints: the top edges of the filter base along both side "
+                    "walls, the front panel and the back panel, and the gauge box joints on the front panel and the side wall. Every caulked "
+                    "joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole "
+                    "required edge.",
                speech="Inspect the main body from every side. "
                       "On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. "
                       "At the back, check the back panel rivets along both edges. "
@@ -685,16 +717,17 @@ def define(U):
     s.t = INSPECT_START
     view0, faces, _ = inspection_faces(U, [r for r in pre_rivets + delivered if r.startswith("Closed-End Rivet")])
     s.inspect(view0, faces, view0)
-    # v4.0: then the caulking inside the unit (Caulking_Reference1 / 2): inspection points with the caulked joints lit
+    # v4.0 / v4.1: then the caulking inside the unit (CaulkingTopEdges_UnitBodyAssembly): inspection points with the joints lit
     s.caulk_inspect(caulk_points(U), CAULK_KEEP, view0)
     s.focus = ["Unit Body", "Back Panel"]
     s.flag("Inspection (engineering v2.6): bends = the bend lines of the Unit Body and Back Panel sheet metal found in the CAD meshes "
            "(non-planar strips >= 40 mm), rivets = the 38 closed-end rivets installed with the main body; no acceptance criteria "
            "(bend angle tolerance, rivet pull-through) were supplied — visual check only")
-    s.flag("v4.0 (engineering): caulking inspection inside the main body — joints read on the Caulking_Reference1 / 2 photographs "
-           "(filter base to both side walls and to the front panel round the front impeller bracket support foot; the gauge box enclosure "
-           "edge on the front panel, its side-wall joint and its near corner) and drawn on the CAD edges; criteria as supplied (smooth and "
-           "properly applied, dry, no imperfections such as scalps or irregularities, continuous) — bead size and sealant not specified")
+    s.flag("v4.1 (engineering): caulking inspection inside the main body — joints marked on CaulkingTopEdges_UnitBodyAssembly and fitted "
+           "to the CAD: the top edge of the Filter Base angle frame against the Unit Body all round (side walls, front and back panel; the "
+           "right-hand side is hidden in that view and included as the same joint) and the gauge box enclosure's joints on the front panel "
+           "and the side wall; criteria as supplied (smooth and properly applied, dry, free of scalps and visible irregularities, continuous "
+           "over the required edge) — bead size and sealant not specified")
 
     # ---------------------------------------------------------------- PHASE 2
     # v3.1 (engineering): every clip nut of the unit is installed in this one step, before the rest of the assembly — the
@@ -1044,14 +1077,14 @@ def define(U):
            "Orange+Brown → 3 (twisted pairs), 4 not used, White → 5, White → 6, GND → PE (screw clamp)")
 
     # v4.0 (engineering, FemaleConnector_MistFit550_UnitAssembly photograph): after the insert screws, the female ILME connector
-    # (supply side) is mated from below and its two levers closed; then the WARNING label goes on the female connector and the
+    # (supply side) is mated from below and its locking lever closed; then the WARNING label goes on the female connector and the
     # electrical configuration label (230/3/60) across both connector halves, as photographed
     s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood and mate the female connector",
                text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. "
-                    "Mate the female ILME connector (supply side) from below and close its two locking levers. "
+                    "Mate the female ILME connector (supply side, MHV 06) from below and close its locking lever. "
                     "Apply the WARNING label (high voltage: do not disconnect the plug while the machine is on) to the female connector, then the electrical configuration label (prewired to 230/3/60, rewire to 460/3/60 per the provided instructions) across both connector halves.",
                speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. "
-                      "Then mate the female connector from below and close its two locking levers. "
+                      "Then mate the female connector from below and close its locking lever. "
                       "Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. "
                       "Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
                camera=dict(dir=[-0.85, 0.2, 0.6], highlight="soft"))
@@ -1073,9 +1106,9 @@ def define(U):
                         shot=(dict(target=face, radius=60, preferred=STEP17_VIEW) if i == 0 else False))
                    for i, (x, y) in enumerate(CX.FIX_SCREWS)], hints=((1, 0, 0), (0, 0, 1)))
     s.t += 0.85 + 1.5                                # v2.6 / v4.0: the hood and screw sentences end before the female connector
-    female_connector(s, U, T_W)                      # v4.0: the female ILME connector mated from below, levers closed
+    female_connector(s, U, T_W)                      # v4.1: the supplied MHV 06 model mated from below, its lever closed
     for sid, L in PLUG_LABELS.items():                         # v4.0: WARNING on the female connector, 230/3/60 across both halves
-        side = L["side"]; C = np.array([CX.HOOD["axis_x"] + side * (23.0 + 0.2), L["y"], CX.HOOD["axis_z"]])
+        side = L["side"]; C = np.array([CX.HOOD["axis_x"] + side * L["off"], L["y"], CX.HOOD["axis_z"]])
         # v2.5: then a view square enough to the face the label goes on (the +x face is 160 mm from the back panel: close, oblique)
         if side < 0: s._shot(s.t - 0.3, C + T_W, radius=55, kind="detail", preferred=(-1.0, 0.12, -0.3))
         else: s._shot(s.t - 0.3, C + T_W, radius=46, kind="macro", preferred=(0.7, 0.1, 0.7))   # v4.0: wider (both halves); the back panel 160 mm away limits how square
@@ -1089,11 +1122,14 @@ def define(U):
     s.flag("Connector labels (StickerPlug1 / StickerPlug2, FemaleConnector_MistFit550_UnitAssembly photographs): v4.0 — the WARNING label on "
            "the supply-side (female) connector half and the 230/3/60 electrical configuration label across both halves, as photographed; "
            "the 230/3/60 label is shown at the reduced size of v2.4 (label drawing not supplied)")
-    s.flag("v4.0 (engineering): female ILME connector (supply side, FemaleConnector_MistFit550_UnitAssembly photograph) — not in the supplied "
-           f"CAD: REPRESENTATIVE model built from the supplied TMAV 06 hood geometry mirrored at the mating face, its body shortened to "
-           f"{S.FEMALE.body_scale:.2f} of the hood (photographed proportion), with the M20 gland of the hood model and two locking levers; part "
-           "number, insert, gland size and lever geometry to confirm; mated from below in free air at the work position (no collision check "
-           "against the unit there); no supply cable (wired on site)")
+    fc = female_connector_checks(s, U)
+    s.flag("v4.1 (engineering): female ILME connector (supply side) = the supplied STEP model mhv_06_lg25.stp (ILME MHV 06 LG25, TraceParts "
+           "surface model, tessellated at 0.15 mm, geometry and proportions unchanged; build_connector.py); it carries no cable gland "
+           "(M25 entry only — the photographed gland is not in the supplied model, not shown) and no insert; mated from below in free air "
+           f"at the work position (no collision check against the unit there). Checked against the hood (TMAV 06 L25, from the unit CAD): "
+           f"housing {fc['body']}; lever at its locked pose {fc['lever']}. The supplied hood has oblong pegs (4.8 × 8.2 mm) while the MHV "
+           "lever's cam plates are drawn for the ILME peg, so the cam engagement is shown as a swing of the lever about its pivot pins "
+           f"from {S.FEMALE.lever_open_deg:.0f}° open (pegs pass freely) to its modelled locked pose — confirm the matching ILME part numbers")
 
     # ---------------------------------------------------------------- PHASE 4
     s = U.step(phase=4, phaseTitle=P4, title="Install the impeller guard",
@@ -1178,6 +1214,10 @@ def define(U):
     S0 = P_UNIT + R_FLIP @ (B_T - P_UNIT)                    # the same pose in the CAD frame of the turned-over unit (translation only)
     for n in bmg: s._track(n); s._key(n, 0, B_T, B_q); s._key(n, t_turn1, B_T, B_q)
     s.hold_in_stage(bmg, t_turn1)
+    # v4.1: the same worktable pose again, now in the CAD frame of the turned-over unit, 1 ms after the stage-frame hold — the runtime
+    # never interpolates between a stage-frame key and a CAD-frame key (before v4.1 the plate swung through a vertical pose at the
+    # unit's front between the end of the turn and the pick-up: BellmouthPlate_StartingPosition)
+    for n in bmg: s._key(n, t_turn1 + 0.001, S0, ID_Q)
     s.t = t_turn1 + 0.001
     # v3.1: the static worktable and wooden supports are obstacles for the plate assembly's path into the unit — in the CAD frame
     # of the turned-over unit (stage = flip about P_UNIT): it must leave the supports straight up and never pass through them
@@ -1398,11 +1438,19 @@ def define(U):
                speech="Take the two filter clamp bolt brackets from the worktable. They come already tapped. Fit them at the top of the side panels, leg inside the side panel, with the threaded holes over the side panel holes.",
                camera=dict(dir=[0.6, 0.7, 1.0]))
     s.prop(table)
+    seated = []
     for b in fcb_brackets:
         O, rot, C = brk_place[b]; zs = 1 if U.A[b]["centre"][2] > 0 else -1
         opts = [([O, O + (0, 420, 0), (0, 420, 0), (0, 140, 0)], rot), ([O, O + (0, 420, 0), (0, 420, zs * 40), (0, 140, zs * 40), (0, 0, zs * 40)], rot)]
         path, tilt = choose_place(U, [b], opts, pivot=C, tilt_rate=1.4)
         s.place([b], path=path, tilt=tilt, tilt_rate=1.4, pivot=C, dur=2.6, final_allow={"Unit Body"})
+        seated.append((s.t, np.asarray(U.A[b]["centre"], float)))
+    # v4.1: the step label points at the INSTALLATION location of the bracket being fitted (its CAD position at the top of the side
+    # panel), not at the moving bracket — it stays there while the bracket is carried from the worktable, then moves once (0.8 s,
+    # eased) to the second bracket's location after the first is seated (camera.calloutAt: [t, x, y, z] m, model frame)
+    (t1, c1), (_t2, c2) = seated
+    s.camera["calloutAt"] = [[0.0, *[round(float(v) * M_, 5) for v in c1]], [round(t1, 3), *[round(float(v) * M_, 5) for v in c1]],
+                             [round(t1 + 0.8, 3), *[round(float(v) * M_, 5) for v in c2]]]
     s.kit(fcb_brackets, (0, 420, 0))
     s.hw(fcb_brackets, "top of the side panels")
     s.flag("v4.0 (engineering): the filter clamp bolt brackets are supplied with their two holes tapped (#8-32 UNC) — the tapping step "

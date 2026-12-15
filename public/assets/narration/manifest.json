@@ -19,8 +19,8 @@
   "loudnessLUFS": -17.0
  },
  "count": 120,
- "totalBytes": 8215307,
- "totalSeconds": 1354.6,
+ "totalBytes": 8265563,
+ "totalSeconds": 1363.0,
  "entries": {
   "overview": {
    "pos": -2,
@@ -617,10 +617,10 @@
   "unit-step-01": {
    "pos": 0,
    "file": "en-US-heart/unit-step-01-inspect-the-main-body.mp3",
-   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets. Next, check the caulking inside the unit, along the highlighted joints. On the left, along the side wall and around the gauge box. Along the front, at the filter base and around the bracket foot. On the right, along the side wall. Every caulked joint must be smooth and properly applied, dry, continuous over the whole edge, and free of imperfections such as scalps or irregularities.",
-   "duration": 58.3,
-   "bytes": 350587,
-   "hash": "264997317b608c4dc477",
+   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets. Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box. Along the left side wall. Along the front panel. Around the gauge box, at the front panel and the side wall. Along the right side wall. Along the back panel. Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.",
+   "duration": 66.68,
+   "bytes": 400843,
+   "hash": "1a82fac26790eea03a4d",
    "cueStarts": [
     [
      "On each side, check that the bends are s",
@@ -645,27 +645,37 @@
     [
      "Next, check the caulking inside the unit",
      28.88,
-     32.85
+     35.41
     ],
     [
-     "On the left, along the side wall and aro",
-     34.35,
-     37.68
+     "Along the left side wall.",
+     36.91,
+     38.42
     ],
     [
-     "Along the front, at the filter base and ",
-     39.18,
-     42.85
+     "Along the front panel.",
+     40.71,
+     42.08
     ],
     [
-     "On the right, along the side wall.",
-     44.35,
-     46.23
+     "Around the gauge box, at the front panel",
+     44.51,
+     47.67
+    ],
+    [
+     "Along the right side wall.",
+     49.17,
+     50.73
+    ],
+    [
+     "Along the back panel.",
+     52.97,
+     54.31
     ],
     [
      "Every caulked joint must be smooth and p",
-     48.15,
-     58.05
+     56.77,
+     66.43
     ]
    ]
   },
@@ -796,15 +806,15 @@
   "unit-step-16": {
    "pos": 15,
    "file": "en-US-heart/unit-step-16-fit-the-connector-hood-and-mate-the-female-connector.mp3",
-   "text": "Step 16. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Then mate the female connector from below and close its two locking levers. Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
+   "text": "Step 16. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Then mate the female connector from below and close its locking lever. Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
    "duration": 44.21,
    "bytes": 266060,
-   "hash": "0694012ec5ac84bb343f",
+   "hash": "c202df19a9ef8497c498",
    "cueStarts": [
     [
      "Then mate the female connector from belo",
      16.1,
-     20.49
+     20.11
     ],
     [
      "Apply the WARNING label to the female co",

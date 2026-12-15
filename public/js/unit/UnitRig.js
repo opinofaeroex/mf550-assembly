@@ -245,6 +245,17 @@ export class UnitRig {
       this.fxRoot.add(group);
       this.tools[id] = { group, nodes, base, info, inner: gltf.scene };
     }));
+    // v4.1: the supplied female ILME connector (mhv_06_lg25.stp → connector/mhv-06-lg25.glb, build_connector.py) for step 16
+    try {
+      const cr = await fetch(this.base + 'connector/connector.json');
+      if (cr.ok) {
+        const info = await cr.json();
+        const gltf = await loader.loadAsync(this.base + 'connector/' + info.file);
+        const nodes = {};
+        gltf.scene.traverse((o) => { if (o.isMesh) { o.raycast = () => {}; o.castShadow = true; o.receiveShadow = true; } if (o.name) nodes[o.name] = o; });
+        this.connector = { scene: gltf.scene, nodes, info };
+      }
+    } catch (err) { console.warn('[connector]', err); this.connector = null; }
     // placeholder driver bit for the drill (no bit model was supplied): 1/4 in hex, labelled orange
     const d = this.tools.drill;
     if (d) {
@@ -521,13 +532,26 @@ export class UnitRig {
   }
 
   /**
-   * v4.0 the female ILME connector (supply side, representative — not in the supplied CAD): copies of the hood meshes at their CAD
-   * pose under the build's matrices (mirrored at the mating face, the body shortened, the gland moved to its end) and two stainless
-   * locking levers. Attached to the hood (follows it in every later step); keys = its rise to the mated pose, lever = lever angle.
+   * The female ILME connector (supply side). v4.1 (f.model): the supplied STEP model (connector/mhv-06-lg25.glb: housing, single
+   * locking lever turning about its pivot pins, pins). v4.0 fallback (no model file): copies of the hood meshes at their CAD pose
+   * under the build's matrices (mirrored at the mating face, the body shortened, the gland moved to its end) and two stainless
+   * levers. Attached to the hood (follows it in every later step); keys = its rise to the mated pose, lever = lever angle.
    */
   #buildCoupler(f) {
     const g = new THREE.Group(); g.userData = { fx: f, local: new THREE.Matrix4(), levers: [] };
     g.matrixAutoUpdate = false;
+    if (f.model && this.connector) {
+      // v4.1: the supplied STEP model (connector frame → model frame at the mated pose: f.frame, row-major, metres); its lever
+      // turns about its pivot pins (connector.json lever.pivot / axis) — keys f.lever [t, rad], 0 = locked (as modelled)
+      const C = this.connector, F = new THREE.Group(); F.matrixAutoUpdate = false; F.matrix.set(...f.frame);
+      const body = C.nodes.body.clone(), pins = C.nodes.pins ? C.nodes.pins.clone() : null;
+      const pv = new THREE.Vector3().fromArray(C.info.lever.pivot);
+      const hinge = new THREE.Group(); hinge.position.copy(pv); hinge.userData.sign = 1;
+      const lever = C.nodes.lever.clone(); lever.position.sub(pv);
+      hinge.add(lever); F.add(body, hinge); if (pins) F.add(pins);
+      g.add(F); g.userData.levers.push(hinge); g.userData.model = F;
+      return g;
+    }
     this.root.updateMatrixWorld(true);
     const S = new THREE.Matrix4(), P = new THREE.Matrix4(), rel = new THREE.Matrix4(), inv = new THREE.Matrix4(), M = new THREE.Matrix4();
     const N = new THREE.Matrix3(), v = new THREE.Vector3();
@@ -1011,7 +1035,7 @@ export class UnitRig {
           if (a > 0) m.material.opacity = INSPECT.opacity * a * (1 - INSPECT.pulse * (0.5 - 0.5 * Math.cos(2 * Math.PI * INSPECT.pulseHz * (t - t0))));
         }
       } else if (f.type === 'coupler') {
-        // v4.0: brought up under the hood, pushed on, levers closed — then it stays (completed state: mated, levers closed)
+        // v4.0 / v4.1: brought up under the hood, pushed on, lever closed — then it stays (completed state: mated, lever locked)
         if (t !== Infinity && t < f.keys[0][0] - 1e-6) { o.visible = false; continue; }
         o.visible = true;
         o.userData.local.makeTranslation(0, keyNum(f.keys, t), 0);
