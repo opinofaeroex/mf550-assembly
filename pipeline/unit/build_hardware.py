@@ -23,13 +23,14 @@ Inputs (all in the repository):
 Quantities come from the CAD (counted nodes / measured hardware lines) and the authored sequence; the script checks
 that every allocation of an item with CAD nodes adds up to its CAD count and that the clip nuts add up to 14.
 
-v4.0 (Aeroex engineering, 2026-12-14) — two documented additions to the purchasing data, never guessed:
-  IN_HOUSE       components developed and manufactured by AEROEX (no outside supplier): supplier "Developed by AEROEX
-                 Manufacturing", no supplier number; a vendor P/N is kept only if the purchasing list has one
+v4.0 / v4.1 (Aeroex engineering, 2026-12-14) — two documented additions to the purchasing data, never guessed:
+  IN_HOUSE       parts developed and manufactured by AEROEX (no outside supplier): supplier "AEROEX Manufacturing",
+                 classification "In-house part", no supplier number; a vendor P/N is kept only if the purchasing list has
+                 one — the 8 components (v4.0) and, since v4.1, the 230/3/60, MF55-F001, MF55-F002 and orange WARNING labels
   PROVIDED_WITH  the motor information sticker is provided by the motor manufacturer with the motorized impeller: it
                  carries that item's supplier, supplier number, vendor P/N and ERP stock number (the sticker identifies
                  the motor; it is not bought separately)
-The labels without a supplier (230/3/60, MF55-F001 / F002, orange WARNING) stay "Not provided".
+Only the female ILME connector (supply side) has no purchasing data ("Not provided"; model MHV 06 LG25 from its STEP file).
 """
 from __future__ import annotations
 
@@ -113,8 +114,8 @@ NOT_LISTED = {"connector-female"}
 
 # identification where the step data has no measured size line (artwork sizes as applied in the tutorial, module sizes from the CAD)
 SPEC = {
-    "connector-female": "Mates with the TMAV 06 hood (FemaleConnector_MistFit550_UnitAssembly photograph): grey housing, two locking levers, "
-                        "cable gland — part number not supplied; shown as a representative model",
+    "connector-female": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry (supplied STEP model mhv_06_lg25.stp); "
+                        "mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
     "sealant-ht200": "Grey MS-polymer sealant, silicone-free (named in step 3) · caulking dispenser",
     "motorized-impeller": "Drive motor, impeller shroud, back plate and 8 blades (purchased unit) · motor sticker: TMK 250-2-34",
     "label-rotation-arrow": "26 × 77 mm",
@@ -142,9 +143,12 @@ SPEC = {
     "filter-clamp-knob": "Packed separately with the unit — not fitted in the 37 steps",
 }
 
-# v4.0 (engineering): components developed and manufactured in-house by AEROEX, and items provided with another item
-IN_HOUSE_SUPPLIER = "Developed by AEROEX Manufacturing"
-IN_HOUSE = ("motor-bracket", "impeller-guard", "bellmouth-plate", "stage-filter-1", "filter-cover", "clamp-bracket", "gauge-box-cover", "filter-clamp")
+# v4.0 / v4.1 (engineering): parts developed and manufactured in-house by AEROEX (one convention for all of them: supplier
+# "AEROEX Manufacturing", classification "In-house part"), and items provided with another item
+IN_HOUSE_SUPPLIER = "AEROEX Manufacturing"
+IN_HOUSE_CLASS = "In-house part"
+IN_HOUSE = ("motor-bracket", "impeller-guard", "bellmouth-plate", "stage-filter-1", "filter-cover", "clamp-bracket", "gauge-box-cover", "filter-clamp",
+            "label-230", "label-f001", "label-f002", "label-warning-orange")                       # v4.1: the four labels
 PROVIDED_WITH = {"label-motor-info": ("motorized-impeller", "Provided by the motor manufacturer with the motorized impeller (motor "
                                                             "manufacturing): the sticker identifies that motor and is not bought separately")}
 
@@ -171,7 +175,7 @@ STEPS = {
     14: [("connector-hood", 1, "Slide onto the cable, gland first", Y), ("m20-gland-body", 1, "On the hood", Y), ("m20-gland-nut", 1, "On the hood", Y)],
     15: [("cshm-insert", 1, "Each bare conductor into its terminal, locked at once (button down; GND: PE screw)", Y)],
     16: [("connector-hood", 1, "Over the wired insert; four insert screws", N), ("m20-gland-body", 1, "Tighten on the jacket", N),
-         ("connector-female", 1, "Mated from below, both levers closed", Y),
+         ("connector-female", 1, "Mated from below, its locking lever closed", Y),
          ("label-plug-warning", 1, "On the female connector face", Y), ("label-230", 1, "Across both connector halves", Y)],
     17: [("impeller-guard", 1, "Onto the four corner tabs", Y), ("guard-screw", 4, "One per corner — drill", Y)],
     18: [("bellmouth-plate", 1, "Upside down on the supports", Y), ("bellmouth", 1, "Into the plate, throat down", Y), ("bm-screw", 6, "Flange to plate — drill", Y)],
@@ -269,8 +273,8 @@ def main():
         if iid in IN_HOUSE:                                       # v4.0: AEROEX in-house part (keeps a vendor P/N only if listed)
             pn = p["vendorPartNumber"] if p and p.get("vendorPartNumber") not in (None, "", "—") else None
             p = dict(supplier=IN_HOUSE_SUPPLIER, supplierNumber=None, vendorPartNumber=pn, erpStock=p["erpStock"] if p else None,
-                     erpDescription=None, uom=None, qtyPerUom=None, erpStatus=None, match=None, inHouse=True,
-                     note="Developed and manufactured in-house by AEROEX (engineering, v4.0)")
+                     erpDescription=None, uom=None, qtyPerUom=None, erpStatus=None, match=None, inHouse=True, classification=IN_HOUSE_CLASS,
+                     note="Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)")
         # identification: the measured size of the step data where the CAD has it
         cad_name = {"plate-screw": "Self-Tapping Sheet Metal Screw", "guard-screw": "Impeller Guard Sheet Metal Screw", "bm-screw": "Sheet Metal Screw",
                     "data-tag-rivet": "Data Tag Rivet", "bonded-washer": "Bonded Sealed Washer"}.get(iid, key)

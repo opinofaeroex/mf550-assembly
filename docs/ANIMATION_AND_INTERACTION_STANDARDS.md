@@ -247,6 +247,10 @@ not-clear checks are flagged CAD issues (see the engineering report): two bellmo
 hole, and the tap grazing two side-wall clearance holes that are about 0.5 mm off the screw axes.
 
 ---
+**Rule C5 — Stage-frame holds (v4.1).** A part held in the stage frame while the unit turns over (`hold_in_stage`) gets a key of
+the same pose in the CAD frame 1 ms after `stageUntil`: a segment is never interpolated between a stage-frame key and a CAD-frame
+key (before v4.1 the step 19 plate swung through a vertical pose in front of the unit for 0.3 s).
+
 
 ## 5. D. Tool interaction
 
@@ -504,6 +508,17 @@ joints placed on the CAD edges from the reference photographs (tube centres in t
 parts kept solid (`camera.inspect[].keep`), one glide per inspection point, its sentence cued on arrival, the criteria
 spoken while every joint is lit. Criteria only as supplied.
 
+**Rule F15 — Labels of travelling parts (v4.1).** When a step's parts are carried a long way (from the worktable), the step
+label points at the INSTALLATION location (`camera.calloutAt`: `[t, x, y, z]` keys, model frame, eased), never at the moving
+parts' bounding box; an anchored label keeps its side of the leader and changes side only near the viewport edges. It moves
+from one location to the next once, after the previous part is seated (step 27).
+
+**Rule D8 — Supplied component models (v4.1).** A component supplied as its own STEP (the female ILME connector) is converted
+with the tool pipeline's reader (`build_tools.read_parts`, same tessellation) into its own GLB, split by geometry into its
+moving parts (housing, lever, pins), re-framed at its mating face — never re-modelled or mirrored from another part. Its fit
+against the mating part is measured at build time (step checks) and any mismatch between models from different sources is
+flagged, not hidden.
+
 **Rule D7 — Playback rate of a step (v4.0).** A step that must play faster than the standard motion timings (step 15: 2×)
 sets `Step.rate`; durations stay in step time, the sequencer, Quick Look, the narration cues and production divide by the
 rate. The same tool model as an earlier, correct operation is reused rather than a variant (step 20 = step 13's drill,
@@ -695,6 +710,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 | Version | Change |
 |---|---|
 | 4.0 | Unit Installation Training / Production (F13: planned-time playback, automatic advance, Finish completed / incomplete, resume, dashboard mode); step 1 caulking inspection (F14, `caulk_inspect`, `inspect.keep`); step 15 insert + lock per terminal at 2× (D7, `Step.rate`); female ILME connector as a representative fx `coupler` attached to the hood; step 19 plate from the worktable in view (`place(shots=False)`, `place_times`); step 20 with the step-13 drill; AEROEX in-house supplier and items provided with another (`build_hardware.py`); clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20] (`ONLY=v40`). |
+| 4.1 | Step 1 caulking on the Filter Base top edges and the gauge box joints (CaulkingTopEdges, fitted to the CAD; F14); step 19 plate start fixed (C5: CAD-frame key after `stageUntil`); step 16 female connector = the supplied `mhv_06_lg25.stp` (D8, `build_connector.py`, lever about its pivot pins); step 27 label anchored at the installation location (F15, `camera.calloutAt`); one in-house convention (supplier "AEROEX Manufacturing", In-house part) for 12 items; header without component data. Tests: section [21] (`ONLY=v41`). |
 | 3.2 | WORK AREA measured on the six bench photographs (F12): rack, boards and paintwork, the bin wall bin by bin, 13 drills, the tools of the board, documents, right end, storage; `Shapes.js` (prisms, lathes, coils, tubes, louvered bins, printed artwork, procedural surfaces), light tool models (`npm run workarea:models`), merged meshes, profile-dependent shadows and textures. Tests: section [19] (`ONLY=v32`). |
 | 3.1 | Clip nuts of steps 2, 11, 24 installed together in step 2 (39 steps; plan, hardware, narration and the work-area tray follow); hardware panel on the left below the step card (F9b); WORK AREA reference camera, glide entry and per-section narration with voice controls (F11); step 16 second phase in the *Connector_cameraPerspective* view (`fixed_shot`, `shotMax`, glide — D3c) and push arrows on the actuator buttons (seated pose = CAD, verified on the geometry); steps 19–20 solid worktable and supports sized from the measured plate underside; step 21 drill with turning chuck and bit on the shortest collision-free extension. Tests: section [18] (`ONLY=v31`). |
 | 3.0 | Hardware and purchasing data (F9: one record per item, `hardware.json`, "Not provided", hardware panel + step card + BOM + work area); preparation outside the numbered steps (F10: clip-nut preparation, WORK AREA); whole unit turned over with a rigid carrier, stage-frame keys, static props and stage shots (steps 20–21); pre-applied gasket tape (step 25); timed x-ray start; step 15 bare conductors (1/4 in, no crimping) inserted in step 15, locked in step 16. Tests: section [17] (`ONLY=v30`). |

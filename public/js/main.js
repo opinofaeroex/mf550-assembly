@@ -314,13 +314,14 @@ class App {
     const m = this.model.meta;
     $('product-title').textContent = CONFIG.productName;
     document.title = `${CONFIG.productName} · Interactive Assembly Instructions`;
-    $('meta-chips').innerHTML = (this.unit ? [
-      `<span class="chip"><b>${m.partInstances}</b> components</span>`,          // v4.0: no steps / phases indicators in the header
-    ] : [
+    // v4.1: the unit sections show no component counts, labels or numbers in the header (v4.0: no steps / phases indicators) —
+    // the component data stays in the BOM, the hardware panel, the step card and the details panel
+    $('meta-chips').innerHTML = this.unit ? '' : [
       `<span class="chip"><b>${m.partInstances}</b> part instances</span>`,
       `<span class="chip"><b>${this.model.bom.length}</b> BOM lines</span>`,
       `<span class="chip"><b>${this.model.stepCount}</b> steps</span>`,
-    ]).join('');
+    ].join('');
+    $('meta-chips').hidden = this.unit;
     $('btn-help').addEventListener('click', () => $('help-dialog').showModal());
     const note = `Data source: the product's STEP CAD model, converted with ${m.converter}. The STEP file contains geometry, colours, component names and the hierarchy (encoded in body names). `
       + `It does not contain ${m.unavailable.join(', ')}; these are shown as "Not in STEP file"${m.bomSource ? ` unless supplied by the BOM export ${m.bomSource}` : ''}. The assembly order is ${m.sequenceSource}.`;
@@ -960,11 +961,24 @@ class App {
     if (this.unit) {
       const ids = s.nodes.length ? s.nodes : s.focus;
       if (!ids.length || ids.length > 40) { this.stepCallout.hide(); return; }
-      this.stepCallout.set(ids.map((id) => this.loaded.objects.get(id)), null, s.title, s.camera && s.camera.callout);
+      const at = s.camera && s.camera.calloutAt;              // v4.1: keyed installation location (model frame) instead of the moving parts
+      this.stepCallout.set(ids.map((id) => this.loaded.objects.get(id)), null, s.title, s.camera && s.camera.callout,
+        at ? () => this.#calloutAnchor(at) : null);
       return;
     }
     if (this.selection && this.selection.row.item === s.item) { this.stepCallout.hide(); return; }
     this.stepCallout.set(s.nodes.map((id) => this.loaded.objects.get(id)), null, `${s.qty > 1 ? s.qty + '× ' : ''}${displayName(model.node(s.nodes[0]).kind === 'assembly' ? model.node(s.nodes[0]) : s)}`);
+  }
+
+  /** v4.1: world position of a step's keyed callout anchor ([t, x, y, z], model frame, eased between keys) at the step clock. */
+  #calloutAnchor(keys) {
+    const t = this.seq.t, v = this._calloutV || (this._calloutV = new THREE.Vector3());
+    let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= t) i++;
+    const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
+    const u0 = b[0] > a[0] ? Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0]))) : 0, u = u0 * u0 * (3 - 2 * u0);
+    v.set(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u);
+    if (this.rig && this.rig.carrier) v.applyMatrix4(this.rig.carrier);
+    return this.loaded.root.localToWorld(v);
   }
 
   #refreshAppearance() {

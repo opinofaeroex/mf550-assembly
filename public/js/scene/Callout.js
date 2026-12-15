@@ -27,8 +27,14 @@ export class Callout {
     this.onChange = null;          // v1.5: the viewer draws (and re-projects callouts) on demand
   }
 
-  set(objects, num, text, place = null) {
+  /**
+   * anchor (v4.1, optional): () => THREE.Vector3 | null — a world point the leader points at instead of the centre of the
+   * objects (e.g. the installation location while the part is still being carried there); its label keeps its side of the dot
+   * (no left / right flip at the screen centre: it changes side only near the edges).
+   */
+  set(objects, num, text, place = null, anchor = null) {
     this.objects = objects;
+    this.anchor = anchor; this.side = 0;
     this.place = place;            // v2.3: 'outside' = label beside the model's projected box, never over it
     this.num.textContent = num ?? '';
     this.label.classList.toggle('no-num', !num);
@@ -51,15 +57,26 @@ export class Callout {
     }
     this.dot.style.display = ''; this.line.style.display = '';
     const box = this._box.makeEmpty();
-    for (const o of this.objects) box.expandByObject(o);
-    if (box.isEmpty()) return;
-    const p = box.getCenter(this._v).project(camera);
+    let p;
+    const at = this.anchor ? this.anchor() : null;
+    if (at) p = this._v.copy(at).project(camera);
+    else {
+      for (const o of this.objects) box.expandByObject(o);
+      if (box.isEmpty()) return;
+      p = box.getCenter(this._v).project(camera);
+    }
     if (p.z > 1 || p.z < -1) { this.el.style.opacity = '0'; return; }
     this.el.style.opacity = '1';
     const x = (p.x * 0.5 + 0.5) * width;
     const y = (-p.y * 0.5 + 0.5) * height;
-    // label offset toward the upper side away from the screen centre
-    const dx = x < width * 0.5 ? -1 : 1;
+    // label offset toward the upper side away from the screen centre (v4.1 anchored: it keeps its side, changing only near the edges)
+    let dx;
+    if (at) {
+      if (!this.side) this.side = x < width * 0.5 ? -1 : 1;
+      else if (this.side > 0 && x > width * 0.8) this.side = -1;
+      else if (this.side < 0 && x < width * 0.2) this.side = 1;
+      dx = this.side;
+    } else dx = x < width * 0.5 ? -1 : 1;
     let lx = Math.min(width - 90, Math.max(90, x + dx * 70));
     let ly = Math.max(40, y - 70);
     if (this.place === 'outside') {          // v2.3: beside the projected box of the objects, with a longer leader

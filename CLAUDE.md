@@ -97,6 +97,15 @@ sessions.
   `build_hardware.py` (`IN_HOUSE`, `PROVIDED_WITH`) — never guessed. Step 1's caulked joints (`caulk_points`) come from
   Caulking_Reference1/2. The female ILME connector is a representative fx `coupler` (hood geometry mirrored), attached to
   the hood. Run `ONLY=v40 npm test` after changes to these.
+- **v4.1.** Step 1's caulked joints are the Filter Base top edge against the four walls and the gauge box joints
+  (CaulkingTopEdges_UnitBodyAssembly, fitted to the CAD by solving the reference camera from the top rim corners) — inspected
+  from above inside the unit. The female ILME connector is the supplied STEP `mhv_06_lg25.stp`
+  (`pipeline/unit/build_connector.py` → `assets/unit/connector/`, fx `coupler` with `model` + `frame`; lever swung about its
+  pivot pins). Every AEROEX in-house part uses one convention: supplier "AEROEX Manufacturing", classification "In-house
+  part" (`IN_HOUSE`, `IN_HOUSE_CLASS`). A step whose parts travel far may point its label at the installation location
+  (`camera.calloutAt` keys; the label keeps its side). Parts held in the stage frame while the unit turns (`hold_in_stage`)
+  get a CAD-frame key right after `stageUntil` — the runtime never interpolates across the two frames. The header shows no
+  component data. Run `ONLY=v41 npm test` after changes to these.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 

@@ -1,0 +1,43 @@
+{
+ "file": "mhv-06-lg25.glb",
+ "source": "mhv_06_lg25.stp",
+ "model": "ILME MHV 06 LG25 (hood with single locking lever, M25 entry)",
+ "frame": "origin = centre of the mating face, +Y = into the hood (cable entry), +X = lever pivot axis; metres",
+ "nodes": {
+  "body": {
+   "faces": 7719
+  },
+  "lever": {
+   "faces": 8931
+  },
+  "pins": {
+   "faces": 500
+  }
+ },
+ "lever": {
+  "pivot": [
+   0.0,
+   0.0075,
+   0.0
+  ],
+  "axis": [
+   1.0,
+   0.0,
+   0.0
+  ],
+  "locked": 0.0,
+  "note": "modelled locked in the STEP; positive angle about +X raises the grip bar along the hood"
+ },
+ "boundsM": [
+  [
+   -0.038,
+   -0.02332,
+   -0.04449
+  ],
+  [
+   0.038,
+   0.058,
+   0.0215
+  ]
+ ]
+}
