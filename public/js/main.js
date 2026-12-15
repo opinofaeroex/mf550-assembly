@@ -88,6 +88,11 @@ const CHECK_ICONS = {
     + '<path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
 };
 
+/** v4.2: what AR Quick Look does for placement (ARKit), said plainly in the AR dialog. */
+const QL_PLACEMENT = 'Placement: Quick Look looks for a level surface by itself (ARKit plane detection) and anchors the model on it (horizontal plane anchoring in the file). Move the phone slowly until it appears; drag to move it, two fingers to turn it, pinch to scale; tap it to put it back at 100 %.';
+/** v4.2: a feature of the last WebXR session — enabled, not enabled, or not reported by the browser. */
+const arFeat = (v) => (v === true ? 'enabled' : v === false ? 'not offered by this browser (hit-test only)' : 'not reported by this browser');
+
 class App {
   constructor() {
     // v1.5 performance profile (perf/Profiles.js): URL ?profile= > saved choice > automatic
@@ -206,7 +211,7 @@ class App {
 
     this.seq.addEventListener('change', () => this.#onPosition());
     this.seq.addEventListener('animstate', () => this.state.set({ animating: this.seq.animating }));
-    this.seq.addEventListener('pausestate', () => { this.state.set({ playback: this.seq.paused ? 'paused' : 'playing' }); this.#updateAROverlay(); });
+    this.seq.addEventListener('pausestate', () => { this.state.set({ playback: this.seq.paused ? 'paused' : 'playing' }); this.#updateAROverlay(); this.#pauseBadge(); });
     this.state.addEventListener('change', () => this.#renderNavigation());
     this.#trackInsets();
 
@@ -516,6 +521,18 @@ class App {
    * handled by the idle rule). On the overview / parts kit (no step animation) it plays / pauses the narration only.
    * Returns 'pause' | 'resume' | 'narration'.
    */
+  /** v4.2: subtle PAUSED badge while a step is paused (any source); a brief RESUMED when it plays on. */
+  #pauseBadge() {
+    const el = document.getElementById('pause-badge'), txt = document.getElementById('pause-badge-text');
+    if (!el || !txt) return;
+    clearTimeout(this._pbTimer);
+    const paused = this.seq.paused && this.seq.isStep;
+    if (paused) { txt.textContent = 'Paused'; el.classList.remove('is-resumed', 'fade'); el.hidden = false; return; }
+    if (el.hidden) return;                                   // was not shown (e.g. a step change ended a pause off-screen)
+    txt.textContent = 'Resumed'; el.classList.add('is-resumed'); el.classList.remove('fade');
+    this._pbTimer = setTimeout(() => { el.classList.add('fade'); this._pbTimer = setTimeout(() => { el.hidden = true; el.classList.remove('fade'); }, 400); }, 900);
+  }
+
   togglePlayback(source = 'button') {
     const { seq, narrator } = this;
     let action;
@@ -666,7 +683,8 @@ class App {
     });
     // v2.8: either hand; 👍 / 👎 go through the same App.next() / App.prev() as the buttons (👍 on the final step of a
     // timed run opens the run window to finish it); ☝ replays the step animation like the Replay button / P key;
-    // v2.9: ✋ palm up pauses / resumes the step like the Pause button / Space
+    // v2.9: ✋ palm up pauses / resumes the step like the Pause button / Space (v4.2: ✋ open palm shown to the camera; in
+    // production the session timer stops with it — ProductionSession listens to the same pause state)
     this.gestures.addEventListener('trigger', (e) => {
       const { gesture, hand } = e.detail;
       let ok;
@@ -1350,6 +1368,11 @@ class App {
       this.xr && this.xr.reposition();
       $('ar-hint').hidden = false;
     });
+    // v4.2: confirm the previewed placement, turn 45°, reset (confirmed spot, real size, facing the user)
+    $('ar-place').addEventListener('click', () => { if (this.xr) this.xr.confirm(); });
+    $('ar-rotate').addEventListener('click', () => this.xr && this.xr.rotateBy(45));
+    $('ar-reset').addEventListener('click', () => this.xr && this.xr.reset());
+    ov.addEventListener('ar-status', (e) => this.#arStatus(e.detail));
     $('ar-prev').addEventListener('click', () => this.prev('ar'));
     $('ar-next').addEventListener('click', () => this.next('ar'));
     $('ar-replay').addEventListener('click', () => { if (this.seq.isStep) this.seq.replay(); });     // v2.9: same as Replay / P / ☝
@@ -1372,7 +1395,9 @@ class App {
     });
     ov.addEventListener('ar-tracking', (e) => {
       if (!this.xr || !this.xr.placing) return;
-      $('ar-hint').textContent = e.detail.found ? 'Tap to place the assembly' : 'Move your phone slowly to detect the floor';
+      $('ar-hint').textContent = !e.detail.found ? 'Move your phone slowly over the floor or a table to find a surface'
+        : e.detail.level === false ? 'This surface is not level (a wall?) — aim at the floor or a table'
+          : 'Surface found — the outline shows the assembly at real size: tap or press Place here';
     });
     ov.addEventListener('ar-placed', () => {
       $('ar-hint').hidden = true;
@@ -1383,6 +1408,24 @@ class App {
       clearTimeout(this.gestureTimer);
       this.gestureTimer = setTimeout(() => { g.hidden = true; }, 5000);
     });
+  }
+
+  /** v4.2: AR placement status — searching, a level surface found (preview, Place here), an unsuitable surface, placed. */
+  #arStatus(d) {
+    const hint = $('ar-hint'), place = $('ar-place'), st = $('ar-status');
+    hint.dataset.phase = d.phase;
+    place.hidden = d.phase !== 'surface';
+    const placed = d.phase === 'placed';
+    $('ar-rotate').hidden = !placed; $('ar-reset').hidden = !placed;
+    if (placed) {
+      const f = (this.xr && this.xr.features) || {};
+      this.arSession = { ...f, anchored: !!d.anchored };            // honest report of what this session really has
+      st.textContent = d.anchored ? 'Placed at real size · anchored to the surface' : f.anchors === false || d.anchorFailed
+        ? 'Placed at real size · this browser offers no anchors: the model may drift a little' : 'Placed at real size';
+      st.hidden = false;
+      clearTimeout(this.arStatusTimer);
+      this.arStatusTimer = setTimeout(() => { st.hidden = true; }, 3500);
+    } else st.hidden = true;
   }
 
   #setARDetails(open) {
@@ -1460,6 +1503,7 @@ class App {
       // v2.9: unit installation on iPhone / iPad — one AR file per position, with the step's own motion
       body.innerHTML = `${head}
         <p>Safari on iOS/iPadOS has no WebXR. AR Quick Look shows <b>${posName}</b> at real size on your floor${this.seq.isStep ? ', with the step\'s parts and tools moving exactly as in this viewer, in a loop' : ''}. The file is generated on this device.</p>
+        <p>${QL_PLACEMENT}</p>
         <p>Quick Look is a separate viewer: the instructions, narration and buttons stay on this page. To go on, close Quick Look, press <b>NEXT STEP</b> here and open the next step in AR.</p>
         <p class="muted" id="ql-status">Prepare the file, then open it.</p>
         <div class="ar-dialog-actions">
@@ -1473,6 +1517,7 @@ class App {
       body.innerHTML = `${head}
         <p>Safari on iOS/iPadOS has no WebXR, so the model is exported to a USDZ file in your browser, with the same ${CONFIG.explodeScale}× exploded view as this page.</p>
         <p>Quick Look is a separate viewer: it cannot show the BOM, the narration or the step buttons. Use <b>${posName}</b> to stay in step-by-step mode, then come back here and press NEXT STEP.</p>
+        <p>${QL_PLACEMENT}</p>
         <p class="muted" id="ql-status">Choose what to place in your room.</p>
         <div class="ar-dialog-actions">
           <button type="button" class="btn btn-accent" id="ql-step">Prepare ${posName}</button>
@@ -1498,8 +1543,8 @@ class App {
     body.innerHTML = `${head}
       <p>The 3D viewer, automatic camera, exploded view, steps, narration, gestures and BOM all work here. For real AR open this page on:</p>
       <ul class="ar-support">
-        ${li(true, 'Android phone / tablet with ARCore — <b>Chrome</b> (WebXR: place the assembly on the floor at 1:1)')}
-        ${li(true, 'iPhone / iPad — Safari (AR Quick Look)')}
+        ${li(true, 'Android phone / tablet with ARCore — <b>Chrome</b> (WebXR: the floor or a table is found automatically, the outline previews the assembly at 1:1, Place here confirms; anchored where the browser offers anchors)')}
+        ${li(true, 'iPhone / iPad — Safari (AR Quick Look: ARKit finds a level surface and anchors the model on it)')}
       </ul>
       ${caps.overlay ? '<p><b>Camera overlay (not AR):</b> shows the 3D model over this device\'s camera picture. It is not anchored to the room and does not track movement.</p>' : ''}
       <p>Checks for this browser:</p>
@@ -1509,6 +1554,8 @@ class App {
         ${li(caps.immersiveAR, 'immersive-ar sessions (AR tracking)')}
         ${li(caps.quickLook, 'AR Quick Look')}
         ${li(caps.overlay, 'Camera access API (for the camera overlay)')}
+        ${this.arSession ? li(this.arSession.planeDetection === true, `Plane detection in the last AR session: ${arFeat(this.arSession.planeDetection)}`)
+          + li(this.arSession.anchors === true, `Anchors in the last AR session: ${arFeat(this.arSession.anchors)}`) : ''}
       </ul>
       <div class="url-box">${esc(location.href)}</div>
       <div class="ar-dialog-actions">

@@ -11,7 +11,10 @@ import { clock } from '../runs/analytics.js';
  *            session moves on to the next step by itself through the central navigation (App.next — one advance per step, never
  *            twice). A step without a valid planned time is reported and never timed automatically: NEXT moves on.
  *   Timer    wall clock from Start: elapsed, remaining of the target, exceeded (it keeps counting past the target — the session
- *            never stops by itself). Pause stops the step clock (the animation), not the session timer.
+ *            never stops by itself). v4.2: a PAUSE by the operator (Pause button, Space, ✋ open palm) stops the session timer too:
+ *            elapsed and remaining freeze, the step keeps its remaining planned time (its clock counts only while it plays) and
+ *            everything continues from there on Resume. Paused time is summed in the run (production_paused_sec) and left out of
+ *            the elapsed production time; a pause still open when the page is reloaded ends when the session resumes.
  *   Finish   stops the sequence, the animation and the timer and saves the run through RunRecorder.completeRun — 'completed'
  *            when every step before the last was completed and the last step is on screen, otherwise 'incomplete' (finished
  *            early: never shown as completed). The record keeps the session: start, finish, wall-clock time, target, exceeded.
@@ -29,9 +32,12 @@ export class ProductionSession {
     this.summary = null;
     this.message = '';
     this.planned = null;
+    this.pausedSince = null;         // v4.2: wall-clock ms when the operator paused (null = not paused)
+    this.selfPause = false;          // pauses made by the session itself (last step held, saving) never stop the timer
     els.root.hidden = false;
     els.root.addEventListener('click', (e) => this.#onClick(e));
     seq.addEventListener('change', () => this.#onStep());
+    seq.addEventListener('pausestate', () => this.#onPause());
     this.timer = setInterval(() => this.tick(), 200);
     if (!this.target) { this.state = 'error'; this.message = 'The production target (cycle_target_sec in step-targets.json) is not available: the session cannot start.'; }
     else if (recorder.run) this.#resume();
@@ -39,7 +45,33 @@ export class ProductionSession {
   }
 
   get startedAt() { const r = this.recorder.run; return r ? Date.parse(r.production_started_at || r.started_at) : null; }
-  get elapsed() { const s = this.startedAt; return s === null ? 0 : Math.max(0, (this.now() - s) / 1000); }
+  /** v4.2: production time — wall clock since Start minus every operator pause (the open one included). */
+  get pausedSec() {
+    const r = this.recorder.run, done = r && Number.isFinite(r.production_paused_sec) ? r.production_paused_sec : 0;
+    return done + (this.pausedSince !== null ? Math.max(0, (this.now() - this.pausedSince) / 1000) : 0);
+  }
+  get paused() { return this.pausedSince !== null; }
+  get elapsed() { const s = this.startedAt; return s === null ? 0 : Math.max(0, (this.now() - s) / 1000 - this.pausedSec); }
+
+  /** v4.2: the operator paused / resumed the step (any source): the session timer stops / continues with it. */
+  #onPause() {
+    const live = ['running', 'confirm'].includes(this.state);
+    if (this.seq.paused) {
+      if (live && !this.selfPause && this.pausedSince === null) {
+        this.pausedSince = this.now();
+        this.recorder.update({ production_paused_since: new Date(this.pausedSince).toISOString() });
+      }
+    } else this.#endPause();
+    this.render();
+  }
+
+  #endPause() {
+    if (this.pausedSince === null) return;
+    const r = this.recorder.run, prev = r && Number.isFinite(r.production_paused_sec) ? r.production_paused_sec : 0;
+    const add = Math.max(0, (this.now() - this.pausedSince) / 1000);
+    this.pausedSince = null;
+    this.recorder.update({ production_paused_sec: Math.round((prev + add) * 10) / 10, production_paused_since: null });
+  }
 
   /** Planned seconds of a step (0-based) from the targets file; null when it has none (never invented). */
   plannedOf(pos) {
@@ -82,15 +114,17 @@ export class ProductionSession {
 
   async #finish() {
     const complete = this.#complete();
+    this.#endPause();                                                   // v4.2: an open pause ends at Finish
     this.state = 'saving'; this.render();
-    this.seq.pause();
+    this.selfPause = true; this.seq.pause(); this.selfPause = false;
     if (this.app.narrator) this.app.narrator.stop();
-    const finishedAt = this.now(), elapsed = Math.round(((finishedAt - this.startedAt) / 1000) * 10) / 10;
+    const finishedAt = this.now(), elapsed = Math.round(this.elapsed * 10) / 10;
     const pos = this.seq.isStep ? this.seq.pos : null;
     try {
       const snap = await this.recorder.completeRun({ status: complete ? 'completed' : 'incomplete', fields: (run) => ({
         production: { target_sec: this.target, started_at: run.production_started_at || run.started_at, finished_at: new Date(finishedAt).toISOString(),
-          elapsed_sec: elapsed, exceeded: elapsed > this.target, completion: complete ? 'completed' : 'finished_early',
+          elapsed_sec: elapsed, paused_sec: Math.round((run.production_paused_sec || 0) * 10) / 10,
+          exceeded: elapsed > this.target, completion: complete ? 'completed' : 'finished_early',
           steps_completed: run.steps.filter((x) => x.completed_at).length, steps_total: this.steps.length,
           last_step: pos !== null ? pos + 1 : null, missing_plan: run.production_missing_plan || [] },
       }) });
@@ -109,6 +143,10 @@ export class ProductionSession {
   #resume() {
     const r = this.recorder.run;
     this.state = 'running';
+    if (r.production_paused_since) {                                    // v4.2: paused when the page was closed: ends now
+      this.pausedSince = Date.parse(r.production_paused_since);
+      this.#endPause();
+    }
     const done = new Set(r.steps.filter((x) => x.completed_at).map((x) => x.step_number));
     let next = this.steps.findIndex((_, i) => !done.has(i + 1));
     if (next < 0) next = this.steps.length - 1;
@@ -150,7 +188,7 @@ export class ProductionSession {
     if (seq.isStep && this.planned !== null && this.stepClock >= this.planned && this.advancedFor !== seq.pos) {
       this.advancedFor = seq.pos;
       if (seq.pos < seq.last) { this.app.next('production'); return this.render(); }
-      if (this.state === 'running') { this.state = 'done'; seq.pause(); }   // the last step: hold it until Finish
+      if (this.state === 'running') { this.state = 'done'; this.selfPause = true; seq.pause(); this.selfPause = false; }   // the last step: hold it until Finish
     }
     if (this.advancedFor !== seq.pos && this.advancedFor !== -1 && seq.pos !== this.advancedFor) this.advancedFor = -1;
     this.render();
@@ -170,9 +208,10 @@ export class ProductionSession {
     const planned = pos !== null ? this.planned : null;
     const stepLeft = planned !== null ? Math.max(0, planned - this.stepClock) : null;
     const doneCount = run ? run.steps.filter((x) => x.completed_at).length : 0;
-    const key = [this.state, pos, planned, this.message, this.summary ? this.summary.id : '', this.passes, this.state === 'confirm' ? doneCount : ''].join('|');
+    const key = [this.state, pos, planned, this.message, this.summary ? this.summary.id : '', this.passes, this.state === 'confirm' ? doneCount : '', this.paused].join('|');
     els.root.dataset.state = this.state;
     els.root.classList.toggle('is-over', over);
+    els.root.classList.toggle('is-paused', this.paused);
     if (key !== this.key) {
       this.key = key;
       const btn = (id, label, cls, dis = false) => `<button type="button" class="btn ${cls}" data-act="${id}"${dis ? ' disabled' : ''}>${label}</button>`;
@@ -193,7 +232,7 @@ export class ProductionSession {
           : `<span class="prod-result warn">Finished early (incomplete) after ${clock(P.elapsed_sec)} · ${P.steps_completed} of ${P.steps_total} steps · saved</span>`;
       }
       els.root.innerHTML = `<div class="prod-title"><span class="prod-kicker">Unit Installation Production</span><span class="prod-step">${stepTxt}</span><span class="prod-plan">${plannedTxt}</span></div>`
-        + '<div class="prod-clock" role="timer" aria-live="off"><div><span class="prod-l">Elapsed</span><b class="prod-v" data-v="elapsed"></b></div>'
+        + `<div class="prod-clock" role="timer" aria-live="off"><div><span class="prod-l">${this.paused ? '<span class="prod-paused">Paused</span> · timer stopped' : 'Elapsed'}</span><b class="prod-v" data-v="elapsed"></b></div>`
         + '<div><span class="prod-l" data-v="remlabel"></span><b class="prod-v" data-v="remaining"></b></div>'
         + `<div><span class="prod-l">Target</span><b class="prod-v" data-v="target">${this.target ? clock(this.target) : '—'}</b></div></div>`
         + `<div class="prod-actions">${result}${actions}</div>`

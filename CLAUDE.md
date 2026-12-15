@@ -106,6 +106,14 @@ sessions.
   (`camera.calloutAt` keys; the label keeps its side). Parts held in the stage frame while the unit turns (`hold_in_stage`)
   get a CAD-frame key right after `stageUntil` — the runtime never interpolates across the two frames. The header shows no
   component data. Run `ONLY=v41 npm test` after changes to these.
+- **v4.2.** Step 1 caulking: every joint is drawn once (fx `caulk`, `Step.caulk_inspect` asserts it), the gauge box has six
+  joints with the walls (one loop), the step plays at `rate` 2 with its narration cues in real time (`words × rate`). Step 15's
+  label uses `camera.callout = "below"`. The female connector GLB has a `gland` node (supplied M20 gland × 1.25,
+  `build_connector.py`). Step 20 drives every plate screw: `Step.drill_right_angle` (generic right-angle attachment,
+  `standards.RIGHT_ANGLE`, tool track `rightAngle`) where no straight drill reaches. ✋ = open palm shown to the camera
+  (`palmOpen` in `GestureClassifier.js`, 0.4 s hold, `rearmMs.palm`); a pause stops the production timer
+  (`ProductionSession`, `production_paused_sec`). WebXR asks for optional `plane-detection` / `anchors` and reports
+  `xr.features`; preview, `confirm()`, `rotateBy()`, `reset()`. Run `ONLY=v42 npm test` after changes to these.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 

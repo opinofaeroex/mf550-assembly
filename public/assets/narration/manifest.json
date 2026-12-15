@@ -19,8 +19,8 @@
   "loudnessLUFS": -17.0
  },
  "count": 120,
- "totalBytes": 8265563,
- "totalSeconds": 1363.0,
+ "totalBytes": 8213147,
+ "totalSeconds": 1354.3,
  "entries": {
   "overview": {
    "pos": -2,
@@ -617,10 +617,10 @@
   "unit-step-01": {
    "pos": 0,
    "file": "en-US-heart/unit-step-01-inspect-the-main-body.mp3",
-   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets. Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box. Along the left side wall. Along the front panel. Around the gauge box, at the front panel and the side wall. Along the right side wall. Along the back panel. Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.",
-   "duration": 66.68,
-   "bytes": 400843,
-   "hash": "1a82fac26790eea03a4d",
+   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets. Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box. Along the left side wall. Along the front panel. Along the right side wall. Along the back panel. Around the gauge box, along its top, vertical and bottom edges on the front panel and the side wall. Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.",
+   "duration": 56.49,
+   "bytes": 339643,
+   "hash": "b1bf4f0eb7da1db19702",
    "cueStarts": [
     [
      "On each side, check that the bends are s",
@@ -629,53 +629,53 @@
     ],
     [
      "At the back, check the back panel rivets",
-     11.77,
-     15.14
+     11.12,
+     14.49
     ],
     [
      "Then the other side, the same way.",
-     16.64,
-     18.58
+     15.34,
+     17.28
     ],
     [
      "At the front, check the corner bends, th",
-     20.64,
-     25.18
+     18.13,
+     22.67
     ],
     [
      "Next, check the caulking inside the unit",
-     28.88,
-     35.41
+     24.62,
+     31.15
     ],
     [
      "Along the left side wall.",
-     36.91,
-     38.42
+     31.65,
+     33.16
     ],
     [
      "Along the front panel.",
-     40.71,
-     42.08
-    ],
-    [
-     "Around the gauge box, at the front panel",
-     44.51,
-     47.67
+     33.66,
+     35.03
     ],
     [
      "Along the right side wall.",
-     49.17,
-     50.73
+     35.53,
+     37.09
     ],
     [
      "Along the back panel.",
-     52.97,
-     54.31
+     37.59,
+     38.93
+    ],
+    [
+     "Around the gauge box, along its top, ver",
+     39.78,
+     45.73
     ],
     [
      "Every caulked joint must be smooth and p",
-     56.77,
-     66.43
+     46.58,
+     56.24
     ]
    ]
   },
@@ -855,10 +855,10 @@
   "unit-step-20": {
    "pos": 19,
    "file": "en-US-heart/unit-step-20-fasten-the-bellmouth-plate-and-turn-the-unit-upright.mp3",
-   "text": "Step 20. With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. Drive the four middle screws with the cordless drill, the socket and the six inch extension, as in step thirteen, and turn in the four screws beside the back panel and the front angle by hand. Then lift the unit, turn it back upright, and set it down.",
-   "duration": 25.94,
-   "bytes": 156332,
-   "hash": "941331484d517104710e"
+   "text": "Step 20. With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. Drive all eight with the cordless drill: the four middle screws with the socket and the six inch extension, as in step thirteen, and the four screws beside the back panel and the front angle with the right angle attachment. Then lift the unit, turn it back upright, and set it down.",
+   "duration": 27.41,
+   "bytes": 165116,
+   "hash": "041233b5a56be30169b6"
   },
   "unit-step-21": {
    "pos": 20,

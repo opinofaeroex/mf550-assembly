@@ -109,6 +109,13 @@ export class RunRecorder extends EventTarget {
     return this.run;
   }
 
+  /** v4.2: merge extra fields into the run in progress and save it at once (e.g. the production pause total). */
+  update(fields) {
+    if (!this.run || !fields) return;
+    Object.assign(this.run, fields);
+    this.#persist(true);
+  }
+
   setSerial(serial) {
     if (!this.run) return;
     const s = String(serial || '').trim().slice(0, 40);

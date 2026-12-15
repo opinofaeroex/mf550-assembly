@@ -42,6 +42,7 @@
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.5 9.5a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.9-1.1 1.8v.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="17" r="1.2" fill="currentColor"/></symbol>
     <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-volume-off" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-replay" viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6.5 3.5v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 9.2v5.6l4.6-2.8z" fill="currentColor"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
     <symbol id="i-bench" viewBox="0 0 24 24"><path d="M3 11h18M5 11v8M19 11v8M3 5h18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M7 5v4M11 5v3M15 5v4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="7" y="13.5" width="5" height="3" rx=".8" fill="currentColor"/></symbol>
@@ -69,7 +70,7 @@
       <div class="topbar-actions">
         <button class="btn btn-ghost" id="btn-workarea" type="button" title="Work area: stations, tools and hardware of the assembly bench" aria-label="Work area" aria-haspopup="dialog"><svg><use href="#i-bench"/></svg><span class="hide-md">Work area</span></button>
         <a class="btn btn-ghost" id="btn-dashboard" href="dashboard.html" title="Assembly &amp; Performance Dashboard" aria-label="Assembly &amp; Performance Dashboard"><svg><use href="#i-chart"/></svg><span class="hide-md">Dashboard</span></a>
-        <button class="btn btn-ghost" id="btn-gestures" title="Gesture control: thumbs up / down, ☝ replay, ✋ palm up pause — either hand" aria-expanded="false" aria-controls="gesture-panel"><svg><use href="#i-hand"/></svg><span class="hide-sm">Gestures</span></button>
+        <button class="btn btn-ghost" id="btn-gestures" title="Gesture control: thumbs up / down, ☝ replay, ✋ open palm pause — either hand" aria-expanded="false" aria-controls="gesture-panel"><svg><use href="#i-hand"/></svg><span class="hide-sm">Gestures</span></button>
         <button class="btn btn-ghost icon-only" id="btn-help" title="Help &amp; shortcuts" aria-label="Help"><svg><use href="#i-help"/></svg></button>
         <button class="btn btn-accent btn-ar" id="btn-ar" title="Checking AR support…" data-ar="checking" disabled>
           <svg><use href="#i-ar"/></svg><span id="btn-ar-label">View in AR</span><i class="ar-dot" aria-hidden="true"></i>
@@ -160,7 +161,7 @@
             <h3><svg><use href="#i-hand"/></svg>Gesture control</h3>
             <button class="btn btn-ghost icon-only" id="gp-close" aria-label="Close gesture control"><svg><use href="#i-close"/></svg></button>
           </header>
-          <p class="gp-help"><b>Left or right hand:</b> 👍 thumbs up = <b>next step</b> · 👎 thumbs down = <b>previous step</b> · ☝ index finger up = <b>replay the step animation</b> · ✋ open palm facing up = <b>pause / resume</b> the step (animation, camera and voice). Hold the gesture for about a quarter of a second (☝ about half a second, ✋ about 0.6 s); return your hand to neutral before the next one. Works in the camera overlay too.</p>
+          <p class="gp-help"><b>Left or right hand:</b> 👍 thumbs up = <b>next step</b> · 👎 thumbs down = <b>previous step</b> · ☝ index finger up = <b>replay the step animation</b> · ✋ open palm to the camera = <b>pause / resume</b> the step (in production the timer too). Hold about a quarter of a second (☝ and ✋ about half a second); lower your hand before the next one. Works in the camera overlay too.</p>
           <button class="btn btn-accent gp-toggle" id="gp-toggle" aria-pressed="false">Enable gesture control</button>
           <div class="gp-preview" id="gp-preview" hidden><canvas id="gp-canvas"></canvas></div>
           <dl class="gp-status">
@@ -177,6 +178,7 @@
         <video id="gesture-video" class="gesture-video" muted playsinline aria-hidden="true"></video>
         <button class="gesture-chip" id="gesture-chip" hidden aria-label="Gesture control status"><svg><use href="#i-hand"/></svg><span id="gesture-chip-text"></span></button>
         <div class="gesture-toast" id="gesture-toast" hidden role="status" aria-live="assertive"></div>
+        <div class="pause-badge" id="pause-badge" hidden role="status" aria-live="polite"><span class="pb-dot"></span><span id="pause-badge-text">Paused</span></div>
 
         <div class="loader" id="loader" role="status">
           <div class="loader-box">
@@ -295,8 +297,13 @@
     <div class="ar-top">
       <button class="ar-btn" id="ar-exit" aria-label="Exit AR"><svg><use href="#i-close"/></svg></button>
       <div class="ar-hint" id="ar-hint">Move your phone slowly to detect the floor</div>
+      <button class="ar-btn" id="ar-rotate" aria-label="Turn 45°" title="Turn 45°" hidden><svg><use href="#i-rotate"/></svg></button>
+      <button class="ar-btn" id="ar-reset" aria-label="Reset: real size, facing you, on the confirmed spot" title="Reset" hidden><svg><use href="#i-restart"/></svg></button>
       <button class="ar-btn" id="ar-reposition" aria-label="Reposition"><svg><use href="#i-move"/></svg></button>
     </div>
+    <!-- v4.2: preview and confirm (the outline shows the assembly at real size on the detected surface) -->
+    <button class="btn btn-accent ar-place" id="ar-place" type="button" hidden>Place here</button>
+    <div class="ar-status" id="ar-status" hidden role="status" aria-live="polite"></div>
     <div class="ar-info" id="ar-info" hidden>
       <div class="ar-info-head"><span class="step-badge" id="ar-step-badge"></span><span class="ar-tag" id="ar-play-state" hidden>Paused</span><span class="ar-scale-txt" id="ar-scale"></span>
         <button class="ar-link" id="ar-details" type="button" aria-expanded="false" aria-controls="ar-step-body">Instructions</button></div>
@@ -318,7 +325,7 @@
       <button class="ar-btn" id="ar-explode" aria-label="Exploded view"><svg><use href="#i-explode"/></svg></button>
       <button class="ar-btn ar-scale-btn" id="ar-scale-toggle" aria-label="Toggle scale">1:1</button>
     </div>
-    <div class="ar-gesture-hint" id="ar-gesture-hint" hidden>1 finger: rotate · 2 fingers: move &amp; pinch to scale · tap a part for its BOM data</div>
+    <div class="ar-gesture-hint" id="ar-gesture-hint" hidden>1 finger: rotate · 2 fingers: move &amp; pinch to scale · ⟳ turn 45° · ↺ reset · tap a part for its BOM data</div>
   </div>
 
   <dialog class="dialog" id="ar-dialog">
@@ -333,8 +340,8 @@
       <header><h3>How to use</h3><button class="btn btn-ghost icon-only" value="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
       <div class="help-body">
         <p>You control the progression: press <b>NEXT STEP</b> to continue and <b>PREVIOUS STEP</b> to go back (overview → exploded parts kit → steps 1 to the final step). Nothing advances automatically. The current step's animation repeats until you move on; its instruction is spoken once when you enter the step. The highlighted part, the BOM row, the step card and the narration always refer to the same step.</p>
-        <p><b>Hands-free:</b> open <b>Gestures</b> and enable gesture control. With either hand: <b>thumbs up 👍</b> = next step, <b>thumbs down 👎</b> = previous step, <b>index finger up ☝</b> = replay the step animation, <b>open palm facing up ✋</b> = pause / resume the step (animation, camera and voice stop where they are). Hold the gesture briefly, then return your hand to neutral.</p>
-        <p><b>Pause:</b> the Pause button, <kbd>Space</kbd> or ✋ stop the step at the exact frame; Resume (or the same gesture again) continues from there. In the unit installation the production time of the run keeps counting while the animation is paused.</p>
+        <p><b>Hands-free:</b> open <b>Gestures</b> and enable gesture control. With either hand: <b>thumbs up 👍</b> = next step, <b>thumbs down 👎</b> = previous step, <b>index finger up ☝</b> = replay the step animation, <b>open palm shown to the camera ✋</b> (fingers up) = pause / resume the step (animation, camera and voice stop where they are). Hold the gesture briefly, then lower your hand.</p>
+        <p><b>Pause:</b> the Pause button, <kbd>Space</kbd> or ✋ stop the step at the exact frame; Resume (or the same gesture again) continues from there. In Unit Installation Production a pause also stops the session timer: the elapsed and remaining time freeze and the step keeps its remaining planned time until you resume.</p>
         <table class="kbd-table">
           <tr><td><kbd>→</kbd> <kbd>←</kbd></td><td>Next / previous step</td></tr>
           <tr><td><kbd>Space</kbd></td><td>Pause / resume the step (animation and narration)</td></tr>

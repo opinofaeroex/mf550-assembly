@@ -80,7 +80,7 @@ export class NarrationControls {
     els.playLabel.textContent = label;
     els.play.querySelector('use').setAttribute('href', icon);
     els.play.setAttribute('aria-label', `${label} ${what}`);
-    els.play.title = `${label} ${what} (Space${isStep || paused ? ', or an open palm facing up' : ''})`;
+    els.play.title = `${label} ${what} (Space${isStep || paused ? ', or show an open palm to the camera' : ''})`;
     els.play.classList.toggle('is-paused', paused);
     els.arVoice.querySelector('use').setAttribute('href', icon);
     els.arVoice.setAttribute('aria-label', `${label} ${what}`);
@@ -108,7 +108,7 @@ export class NarrationControls {
       error: 'Voice unavailable · written instructions above',
       unsupported: 'Voice narration is not supported in this browser · follow the written instructions',
     }[st] || '';
-    els.status.textContent = paused ? 'Paused · Resume (Space) or show an open palm facing up' : text;
+    els.status.textContent = paused ? 'Paused · Resume (Space) or show an open palm to the camera' : text;
     els.root.dataset.status = st;
     els.voiceKind.textContent = !voice ? 'No voice selected.'
       : voice.kind === 'recorded'

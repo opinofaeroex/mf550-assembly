@@ -23,7 +23,12 @@
  * 'Left' | 'Right' as MediaPipe reports it — the label that matches the landmark geometry, before any swap option): palm
  * direction = ±(index MCP − wrist) × (pinky MCP − wrist), − for a right hand, + for a left hand (y down, z away from
  * the camera, as MediaPipe's world landmarks). Mirroring the picture flips both the cross product and the label, so
- * the result is the same. An open hand facing the camera (the neutral pose) or palm down is never ✋.
+ * the result is the same. Palm down is never ✋.
+ * v4.2 — ✋ is also (and mainly) the OPEN PALM SHOWN TO THE CAMERA, fingers up (PalmGesture): all four fingers extended, the hand
+ * upright in the picture (wrist → middle-finger knuckle within `palmUprightMaxDeg` of the image vertical, fingers up) and the
+ * palm plane facing the camera (its normal within `palmFaceMaxDeg` of the camera axis). This rule does not need the hand label
+ * (the plane's facing, not its side, is tested), so a swapped or missing left / right label never hides it; a raised open hand
+ * is the deliberate "stop" sign — a hand at work (fingers curled, sideways or down, partly in view) is not.
  * Everything else (open hand, pointing down or sideways, fist, victory, partial hand) is 'none' = neutral.
  *
  * Pure function: no DOM, no MediaPipe import, so it is unit-tested with real landmark
@@ -47,6 +52,10 @@ export const DEFAULT_CLASSIFIER = {
   palmMinExtended: 3,      // of index, middle, ring, pinky: reach >= palmMinReach × max(|PIP − wrist|, |MCP − wrist|)
   palmMinReach: 1.12,
   palmMaxTiltDeg: 40,      // palm normal vs. straight up
+  // v4.2 ✋ open palm shown to the camera (fingers up): all four fingers extended, upright, palm plane facing the camera
+  palmOpenMinExtended: 4,
+  palmUprightMaxDeg: 45,   // wrist → middle MCP vs. image up
+  palmFaceMaxDeg: 50,      // palm normal vs. the camera axis (either side of the hand)
 };
 
 const FINGERS = [[5, 6, 8], [9, 10, 12], [13, 14, 16], [17, 18, 20]];   // MCP, PIP, tip
@@ -120,13 +129,33 @@ export function classifyGesture(landmarks, world, frame = {}, cfg = DEFAULT_CLAS
   const p = pointUp(img, shp, palmImg, c);
   Object.assign(metrics, p.metrics);
   if (p.ok) return { gesture: 'point', reason: 'index finger up', metrics: { ...metrics, tiltDeg: p.metrics.pointTiltDeg } };
-  // v2.9 ✋ open palm facing up (world landmarks only: the palm's facing is a 3D property)
+  // v4.2 ✋ open palm shown to the camera, fingers up / v2.9 ✋ open palm facing up (world landmarks only: facing is 3D)
   if (world && world.length >= 21) {
+    const o = palmOpen(shp, img, c);
+    Object.assign(metrics, o.metrics);
+    if (o.ok) return { gesture: 'palm', reason: 'open palm to the camera', metrics };
     const q = palmUp(shp, frame.hand, c);
     Object.assign(metrics, q.metrics);
     if (q.ok) return { gesture: 'palm', reason: 'open palm facing up', metrics: { ...metrics, tiltDeg: q.metrics.palmTiltDeg } };
   }
   return res;
+}
+
+/** v4.2 ✋: an open hand shown to the camera — four fingers extended, upright in the picture, the palm plane facing the camera. */
+function palmOpen(w, img, c) {
+  let extended = 0;
+  for (const [mcp, pip, tip] of FINGERS) {
+    const ref = Math.max(dist(w[pip], w[0]), dist(w[mcp], w[0])) || 1e-6;
+    if (dist(w[tip], w[0]) >= c.palmMinReach * ref) extended++;
+  }
+  const v = sub(img[9], img[0]);
+  const upCos = -v[1] / (Math.hypot(v[0], v[1]) || 1e-6);                 // y down: fingers up = +1
+  const upright = Math.acos(Math.max(-1, Math.min(1, upCos))) * 180 / Math.PI;
+  const a = sub(w[5], w[0]), b = sub(w[17], w[0]);
+  const n = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const face = Math.acos(Math.min(1, Math.abs(n[2]) / (len(n) || 1e-6))) * 180 / Math.PI;   // plane normal vs. the camera axis
+  const metrics = { openExtended: extended, openUprightDeg: +upright.toFixed(1), openFaceDeg: +face.toFixed(1) };
+  return { ok: extended >= c.palmOpenMinExtended && upright <= c.palmUprightMaxDeg && face <= c.palmFaceMaxDeg, metrics };
 }
 
 /** ✋: an open hand (fingers extended) whose palm faces up. Needs the physical hand to know which side is the palm. */

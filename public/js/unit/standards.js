@@ -148,5 +148,12 @@ export const INSPECT = Object.freeze({
   pulseHz: 0.9, pulse: 0.18, // gentle brightness pulse while a face is inspected
 });
 
+/** v4.2 step-1 caulking (fx 'caulk'): every joint drawn ONCE — the tube grows along the joint, then stays lit, steady (no pulse,
+ *  never faded and lit again) until the end of the inspection, when every joint fades out together. */
+export const CAULK = Object.freeze({
+  opacity: 0.92,
+  tip: 1.6,                  // the growing end: a slightly larger bright bead (x tube radius) while the joint is being drawn
+});
+
 /** Door gasket (fx 'gasket'): closed-cell foam, matte. */
 export const GASKET = Object.freeze({ roughness: 0.95 });

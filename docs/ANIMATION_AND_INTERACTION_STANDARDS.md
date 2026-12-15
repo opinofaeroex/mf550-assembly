@@ -499,14 +499,42 @@ the High profile only.
 
 **Rule F13 — Production playback follows the plan (v4.0).** In *Unit Installation Production* a step plays for exactly
 its planned time from `step-targets.json`: a whole number of animation passes at the speed that fills it (`n = round(plan /
-pass)`, `speed = n·pass / plan` — never a frozen slow motion), then one automatic advance through `App.next`. Pause stops the
-step clock, never the session timer. No fallback time is invented: a step without a planned time waits for NEXT. The
-production bar is the one place where elapsed time is shown (F8 still holds for Training).
+pass)`, `speed = n·pass / plan` — never a frozen slow motion), then one automatic advance through `App.next`. No fallback
+time is invented: a step without a planned time waits for NEXT. The production bar is the one place where elapsed time is
+shown (F8 still holds for Training). **v4.2:** a pause by the operator (Pause, Space, ✋) stops the step clock AND the
+session timer — elapsed and remaining freeze, the step keeps its remaining planned time; paused time is summed in the run
+(`production_paused_sec`) and left out of the production time. Pauses made by the session itself (last step held for
+Finish, saving) never stop the timer.
 
 **Rule F14 — Inspection inside the unit (v4.0).** An inspection of hidden joints (step 1 caulking) uses `Step.caulk_inspect`:
 joints placed on the CAD edges from the reference photographs (tube centres in the inside corner), x-ray with the joined
 parts kept solid (`camera.inspect[].keep`), one glide per inspection point, its sentence cued on arrival, the criteria
-spoken while every joint is lit. Criteria only as supplied.
+spoken while every joint is lit. Criteria only as supplied. **v4.2 — every joint ONCE:** a joint is drawn once (fx `caulk`:
+the tube grows from one end to the other while its sentence is spoken) and then stays lit, steady, until the end of the
+inspection — it is never lit, faded and lit again by an overview, a close-up and the criteria. Joints that one view shows
+together are drawn on ONE view with no camera move between them (the four Filter Base edges from above); a close-up only
+where a view from above cannot show the joints (the gauge box: from above the box for its top joints, sweeping below it for
+its bottom joints); the criteria back on the overview with every joint still lit. `caulk_inspect` asserts that no joint is
+drawn twice.
+
+**Rule F16 — Step label off the work (v4.2).** Where the work enters a part from one side (step 15: the motor leads come
+into the insert from above), the step label is placed on the other side of the parts (`camera.callout: "below"` — under
+their projected box, leader up to them, kept inside the view), same text size, following the parts without drifting.
+
+**Rule F17 — ✋ open palm (v4.2).** Pause / resume is the open palm shown to the camera, fingers up, with either hand (four
+fingers extended, upright within 45°, palm plane within 50° of the camera axis — the plane is tested, not its side, so a
+wrong left / right label never hides it; the v2.9 palm-up pose still counts). It fires after a 0.4 s hold (about 0.5–0.6 s
+in all, always under 1 s), toggles once per presentation and re-arms only after 0.45 s without it (a short loss of the
+landmarks neither fires nor re-arms). Feedback stays subtle: a "✋ PAUSED / RESUMED" toast and a small PAUSED badge over the
+view while paused (every pause source).
+
+**Rule F18 — AR placement (v4.2).** WebXR asks for `hit-test` and, optionally, `plane-detection` and `anchors`, and reports
+what the session really enabled (never what was only asked for). A level surface (normal within 25° of vertical) shows a
+PREVIEW — the assembly's bounding box at the current scale with its footprint — and "Place here"; a wall is refused with a
+hint. Confirming sets the bounding-box bottom centre (the stage origin) on the surface at 1:1, facing the user, and creates
+an anchor where offered (the model follows the anchor's corrections). Rotate (drag, ⟳ 45°), scale (pinch, 1:1 / 1:2 / 1:4),
+move (two fingers), Reset (confirmed spot, 1:1, facing the user) and Reposition (anchor dropped, preview again). On iPhone /
+iPad the USDZ asks ARKit for horizontal plane anchoring. Device behaviour is claimed only after a test on a real device.
 
 **Rule F15 — Labels of travelling parts (v4.1).** When a step's parts are carried a long way (from the worktable), the step
 label points at the INSTALLATION location (`camera.calloutAt`: `[t, x, y, z]` keys, model frame, eased), never at the moving
@@ -518,6 +546,15 @@ with the tool pipeline's reader (`build_tools.read_parts`, same tessellation) in
 moving parts (housing, lever, pins), re-framed at its mating face — never re-modelled or mirrored from another part. Its fit
 against the mating part is measured at build time (step checks) and any mismatch between models from different sources is
 flagged, not hidden.
+
+**Rule D9 — No straight access: right-angle attachment, never by hand (v4.2).** A fastener whose axis has an obstacle over
+its head is driven with the same motorized tool fitted with a right-angle attachment (`Step.drill_right_angle`: generic
+attachment — 1/4 in hex bit, gear head, neck, input shank, the supplied drill body turned across the work — labelled as
+not supplied). Per fastener: slide in along the neck at the working height (or over the obstacle), lower onto the head,
+drive home (chuck and bit turn, rotation arrow), lift, slide out. The pose (handle side × roll) is searched for the fewest
+colliding samples of the working pose, the lift and the whole slide; the tool may touch only the fastener and the part under
+its head — never the part the fastener threads into. What stays in collision is recorded (step checks) and flagged, with a
+second check of the attachment without its bit where only the bit is in conflict.
 
 **Rule D7 — Playback rate of a step (v4.0).** A step that must play faster than the standard motion timings (step 15: 2×)
 sets `Step.rate`; durations stay in step time, the sequencer, Quick Look, the narration cues and production divide by the
@@ -710,6 +747,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 | Version | Change |
 |---|---|
 | 4.0 | Unit Installation Training / Production (F13: planned-time playback, automatic advance, Finish completed / incomplete, resume, dashboard mode); step 1 caulking inspection (F14, `caulk_inspect`, `inspect.keep`); step 15 insert + lock per terminal at 2× (D7, `Step.rate`); female ILME connector as a representative fx `coupler` attached to the hood; step 19 plate from the worktable in view (`place(shots=False)`, `place_times`); step 20 with the step-13 drill; AEROEX in-house supplier and items provided with another (`build_hardware.py`); clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20] (`ONLY=v40`). |
+| 4.2 | Step 1: every caulked joint drawn once (F14, fx `caulk`), the gauge box loop of six joints, 2× playback with the voice in sync (D7); step 15 label under the insert (F16, `callout: "below"`); step 16 M25 cable gland (supplied M20 gland × 1.25, D8); step 20 every plate screw driven by the drill — right-angle attachment where there is no straight access (D9); ✋ open palm shown to the camera (F17) and the production timer stopped by a pause (F13); AR surface detection, preview, confirm, anchors, rotate / reset, Quick Look plane anchoring (F18). Tests: section [22] (`ONLY=v42`). |
 | 4.1 | Step 1 caulking on the Filter Base top edges and the gauge box joints (CaulkingTopEdges, fitted to the CAD; F14); step 19 plate start fixed (C5: CAD-frame key after `stageUntil`); step 16 female connector = the supplied `mhv_06_lg25.stp` (D8, `build_connector.py`, lever about its pivot pins); step 27 label anchored at the installation location (F15, `camera.calloutAt`); one in-house convention (supplier "AEROEX Manufacturing", In-house part) for 12 items; header without component data. Tests: section [21] (`ONLY=v41`). |
 | 3.2 | WORK AREA measured on the six bench photographs (F12): rack, boards and paintwork, the bin wall bin by bin, 13 drills, the tools of the board, documents, right end, storage; `Shapes.js` (prisms, lathes, coils, tubes, louvered bins, printed artwork, procedural surfaces), light tool models (`npm run workarea:models`), merged meshes, profile-dependent shadows and textures. Tests: section [19] (`ONLY=v32`). |
 | 3.1 | Clip nuts of steps 2, 11, 24 installed together in step 2 (39 steps; plan, hardware, narration and the work-area tray follow); hardware panel on the left below the step card (F9b); WORK AREA reference camera, glide entry and per-section narration with voice controls (F11); step 16 second phase in the *Connector_cameraPerspective* view (`fixed_shot`, `shotMax`, glide — D3c) and push arrows on the actuator buttons (seated pose = CAD, verified on the geometry); steps 19–20 solid worktable and supports sized from the measured plate underside; step 21 drill with turning chuck and bit on the shortest collision-free extension. Tests: section [18] (`ONLY=v31`). |

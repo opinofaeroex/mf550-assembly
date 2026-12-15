@@ -114,7 +114,8 @@ NOT_LISTED = {"connector-female"}
 
 # identification where the step data has no measured size line (artwork sizes as applied in the tutorial, module sizes from the CAD)
 SPEC = {
-    "connector-female": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry (supplied STEP model mhv_06_lg25.stp); "
+    "connector-female": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry with a black M25 cable gland (supplied STEP "
+                        "model mhv_06_lg25.stp; gland shown as the supplied M20 gland scaled to M25, gland P/N not supplied); "
                         "mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
     "sealant-ht200": "Grey MS-polymer sealant, silicone-free (named in step 3) · caulking dispenser",
     "motorized-impeller": "Drive motor, impeller shroud, back plate and 8 blades (purchased unit) · motor sticker: TMK 250-2-34",
