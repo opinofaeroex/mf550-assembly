@@ -56,6 +56,33 @@ export const KIT_VIEW = Object.freeze({
   maxOffset: 0.75,         // m: long approach paths are not stretched beyond this (never shorter than v2.0)
 });
 
+/**
+ * v4.3 parts kit (position −1, KitView.js): the exploded kit turns about a central vertical axis (the centre of its bounding box)
+ * in a continuous loop — in the 3D view, in WebXR AR (under the anchored stage) and in the Quick Look file (a looping clip) — and
+ * the main components carry labels (BOM_partSection reference; display only, the BOM is unchanged).
+ */
+export const KIT_TURN = Object.freeze({
+  period: 9,               // s per 360° (constant speed, looping)
+  ramp: 0.8,               // s ease-in of the speed when the kit opens (no jerk)
+  holdAfterOrbit: 1.2,     // s the turn waits after the user stops orbiting the view (it pauses while they drag)
+  qlSamples: 73,           // Quick Look: samples per turn (every 5°)
+});
+export const KIT_LABELS = Object.freeze({
+  items: Object.freeze([   // sub-assembly (CAD name) → label (concise; the names of the installation steps)
+    Object.freeze({ group: 'StageFilter1_MechanicalFilter', text: 'Stage Filter 1' }),
+    Object.freeze({ group: 'StageFilter2_MechanicalFilter', text: 'Stage Filter 2' }),
+    Object.freeze({ group: 'HepaFilter', text: 'Fibre Bed Filter' }),
+    Object.freeze({ group: 'Impeller', text: 'Motorized Impeller' }),
+  ]),
+  dx: 70,                  // px from the leader dot to the near edge of the label (outward, away from the kit's centre)
+  dy: -34,                 // px above the dot
+  gap: 6,                  // px kept between two labels (they never overlap)
+  margin: 10,              // px inside the free part of the view
+  switchShare: 0.06,       // a label changes side only once its dot is this share of the width past the kit's centre
+  smoothing: 9,            // 1/s: labels glide to their place (no jumps while the kit turns)
+  ql: Object.freeze({ w: 0.44, h: 0.095, lift: 0.11, lead: 0.004 }),   // m: Quick Look label boards (both faces) and leaders
+});
+
 /** X-ray steps (camera.xray): the rest of the unit is ghosted (main.js). */
 export const XRAY = Object.freeze({
   decalAlpha: 0.18,        // decals fade with the ghosted body so they do not hide the parts inside

@@ -45,6 +45,7 @@ import { PerfMonitor } from './perf/PerfMonitor.js';
 import { UnitRig } from './unit/UnitRig.js';
 import { UnitSequencer } from './unit/UnitSequencer.js';
 import { UnitCamera } from './unit/UnitCamera.js';
+import { KitView } from './unit/KitView.js';
 import { XRAY } from './unit/standards.js';
 import { RunRecorder } from './runs/RunRecorder.js';
 import { RunStore } from './runs/RunStore.js';
@@ -167,6 +168,8 @@ class App {
     this.stepCallout = new Callout($('callout-layer'), 'step');
     this.selCallout = new Callout($('callout-layer'), 'sel');
     this.stepCallout.onChange = this.selCallout.onChange = () => viewer.requestRender();
+    // v4.3: parts kit — turntable + component labels (3D view, WebXR AR; Quick Look file through UnitQuickLook)
+    this.kitView = this.unit ? new KitView({ viewer, model, loaded, layer: $('callout-layer') }) : null;
     this.activeParts = model.steps.map((s) => new Set([...s.nodes.flatMap((id) => model.partsUnder(id)),
       ...(s.tracks ? s.tracks.parts.filter((tr) => !tr.hold && model.node(tr.node).step !== null && model.node(tr.node).step <= model.steps.indexOf(s)).map((tr) => tr.node) : [])]));
     // parts of the (sub-)assembly being worked on; null = whole product
@@ -175,6 +178,7 @@ class App {
 
     viewer.onUpdate.push((dt) => {
       this.seq.update(dt);
+      if (this.kitView) this.kitView.update(dt);
       if (this.unit) { this.#xrayPhase(); this.#inspectPhase(); }
       if (!S.calloutsOnRender) this.#updateCallouts();
     });
@@ -194,7 +198,9 @@ class App {
     viewer.controls.addEventListener('start', () => {   // user orbit / zoom / pan
       viewer.cancelCameraTween();
       this.cameraCtl.pauseByUser();
+      if (this.kitView) this.kitView.hold(true);          // v4.3: the kit's turn waits while the user moves the view
     });
+    viewer.controls.addEventListener('end', () => { if (this.kitView) this.kitView.hold(false); });
 
     this.#initHeader();
     this.#initPanels();
@@ -218,7 +224,7 @@ class App {
     this.#initCameraUI();
     const startStep = this.#deepLinkStep();
     this.seq.goTo(ASSEMBLED, { animate: false });
-    if (startStep !== null) this.seq.goTo(startStep);
+    if (startStep !== null && !this.#prodLocked()) this.seq.goTo(startStep);     // v4.3: production opens on the overview until START
 
     // CAD edges are built after the first frame so the model appears quickly
     // (v1.5: in idle slices, and only for the profile's scope; 'none' builds them when switched on)
@@ -414,14 +420,14 @@ class App {
       const entry = e.detail.entry;
       this.select({ row: this.model.rowByNode.get(entry.nodes[0]), nodeIds: entry.nodes });
     });
-    this.bom.addEventListener('goto-step', (e) => this.seq.goTo(e.detail.index));
+    this.bom.addEventListener('goto-step', (e) => this.#goToUser(e.detail.index, 'step-list'));
 
     this.details = new Details(this.model, {
       root: $('details'), item: $('details-item'), title: $('details-title'), grid: $('details-grid'), goto: $('details-goto'),
     });
     $('details-close').addEventListener('click', () => this.select(null));
     $('details-goto').addEventListener('click', () => {
-      if (this.selection && this.selection.row.steps.length) this.seq.goTo(this.selection.row.steps[0]);
+      if (this.selection && this.selection.row.steps.length) this.#goToUser(this.selection.row.steps[0], 'details');
     });
     $('details-zoom').addEventListener('click', () => this.#zoomToSelection());
     $('details-isolate').addEventListener('click', () => this.#setOpt('isolate', !this.opts.isolate));
@@ -495,7 +501,7 @@ class App {
     const seek = (clientX) => {
       const r = prog.getBoundingClientRect();
       const frac = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-      this.seq.goTo(Math.round(frac * (N + 1)) - 2);
+      this.#goToUser(Math.round(frac * (N + 1)) - 2, 'progress');
     };
     prog.addEventListener('click', (e) => seek(e.clientX));
     prog.addEventListener('keydown', (e) => {
@@ -512,6 +518,8 @@ class App {
    * the new narration and the new step loop (#onPosition).
    */
   next(source = 'button') { return this.#navigate(1, source); }
+  /** v4.3: the production session changed state (Start, Finish): NEXT / PREVIOUS are locked or unlocked. */
+  refreshNavigation() { if (this.seq && this.model) this.#renderNavigation(); }
   prev(source = 'button') { return this.#navigate(-1, source); }
 
   /**
@@ -560,7 +568,32 @@ class App {
     return action;
   }
 
+  /**
+   * v4.3 Unit Installation Production: START is mandatory — before it (and after a session is saved, until the next START) no
+   * input moves the position: NEXT / PREVIOUS buttons, arrow keys, hand gestures, the AR buttons, the progress bar, the step list,
+   * the parts-kit toggle and deep links are refused with one hint. The session's own moves (Start → step 1, the planned-time
+   * advance, the resume after a reload) are made while it runs. Training is never locked.
+   */
+  #prodLocked(source = null) {
+    const ps = this.productionSession;
+    if (!(this.production && ps) || ps.navigable) return false;
+    if (source) {
+      const t = Date.now();
+      if (!this._lockHintAt || t - this._lockHintAt > 2500) { this._lockHintAt = t; this.#toast('Press START to begin the production session — navigation is locked until then.'); }
+      this.state.set({ lastNavigation: { dir: 0, source, ok: false, locked: true, pos: this.seq.pos, t } });
+    }
+    return true;
+  }
+
+  /** v4.3: every position change from the user interface goes through here (production lock). */
+  #goToUser(index, source) {
+    if (this.#prodLocked(source)) return false;
+    this.seq.goTo(index);
+    return true;
+  }
+
   #navigate(dir, source) {
+    if (this.#prodLocked(source)) return false;     // v4.3: production — START first
     // v2.8: NEXT on the final step of a timed run finishes it — the Assembly Run window opens to review and confirm
     // (it never confirms by itself: a click does). Same for every input (button, key, AR button, either hand).
     if (dir > 0 && this.#canFinish()) {
@@ -602,7 +635,9 @@ class App {
       // v4.0 Unit Installation Production: Start / timer / planned-time playback / Finish (js/production/ProductionSession.js);
       // the training run chip is not used — the session is the run
       this.productionSession = new ProductionSession({ app: this, seq: this.seq, recorder: this.runs, steps: this.model.steps,
-        targets: this.stepTargets, els: { root: $('prod-bar') }, toast: (m) => this.#toast(m), now: window.__MF550_RUN_CLOCK__ || (() => Date.now()) });
+        targets: this.stepTargets, els: { root: $('prod-bar') }, toast: (m) => this.#toast(m), now: window.__MF550_RUN_CLOCK__ || (() => Date.now()),
+        version: CONFIG.version, dashboardHref: (id) => `dashboard.html${id ? `?run=${encodeURIComponent(id)}` : ''}` });   // v4.3: verification
+      this.#renderNavigation();                           // v4.3: locked until START
       this.runs.addEventListener('complete', (e) => { try { this.runChannel && this.runChannel.postMessage({ type: 'complete', id: e.detail && e.detail.id }); } catch { /* closed */ } });
       try { this.runChannel = new BroadcastChannel('mf550-runs'); } catch { this.runChannel = null; }
       const link = $('btn-dashboard');
@@ -708,7 +743,7 @@ class App {
   }
 
   #toggleExplode() {
-    this.seq.goTo(this.seq.pos === EXPLODED ? ASSEMBLED : EXPLODED);
+    this.#goToUser(this.seq.pos === EXPLODED ? ASSEMBLED : EXPLODED, 'explode');
   }
 
   /** Keep the model framed beside (desktop) or below (phone) the step card. */
@@ -767,9 +802,12 @@ class App {
   #renderNavigation() {
     const { seq } = this;
     const finish = this.#canFinish();
-    for (const id of ['btn-prev', 'ar-prev']) $(id).disabled = !seq.canPrev;
-    $('btn-next').disabled = !seq.canNext && !finish;
-    $('ar-next').disabled = !seq.canNext;                 // in WebXR AR the run window is not shown: finish after leaving AR
+    const lock = this.#prodLocked();                      // v4.3: production — no navigation before START
+    for (const id of ['btn-prev', 'ar-prev']) $(id).disabled = lock || !seq.canPrev;
+    $('btn-next').disabled = lock || (!seq.canNext && !finish);
+    $('ar-next').disabled = lock || !seq.canNext;         // in WebXR AR the run window is not shown: finish after leaving AR
+    $('btn-explode').disabled = lock; $('ar-explode').disabled = lock;
+    document.body.classList.toggle('prod-locked', lock);
     $('ar-replay').disabled = !seq.isStep;
     const N = this.model.stepCount;
     const nb = $('btn-next');
@@ -778,6 +816,7 @@ class App {
       nb.querySelector('span').innerHTML = finish ? 'Finish<b> run</b>' : 'Next<b> step</b>';
       nb.title = finish ? 'Finish the assembly run: review and confirm (→)' : 'Next step (→)';
     }
+    if (lock) { nb.title = 'Press START first: the production session has not started'; nb.setAttribute('aria-label', 'Next step (locked until START)'); return; }
     nb.setAttribute('aria-label', finish ? `Finish the assembly run (step ${N} of ${N} done): open the Assembly Run window to confirm`
       : seq.canNext ? `Next step (${seq.isStep ? `step ${seq.pos + 2} of ${N}` : seq.pos === ASSEMBLED ? 'parts kit' : `step 1 of ${N}`})`
         : 'Next step (final step reached)');
@@ -890,7 +929,7 @@ class App {
   /** From the work area to a step of the unit installation (the parts tutorial switches to it). */
   #workAreaGoTo(index) {
     this.waPaused = false;
-    if (this.unit) { if (index >= 0) this.seq.goTo(index); return; }
+    if (this.unit) { if (index >= 0) this.#goToUser(index, 'workarea'); return; }
     try { localStorage.setItem('mf550.tutorial', 'unit'); } catch { /* storage unavailable */ }
     const q = new URLSearchParams(location.search); q.set('tutorial', 'unit');
     location.href = `${location.pathname}?${q}${index >= 0 ? `#step=${index + 1}` : ''}`;
@@ -902,6 +941,7 @@ class App {
     this.narrationPausedByPlayback = false;      // v2.9: a new position plays (goTo ends a pause)
     const pos = seq.pos;
     const N = model.stepCount;
+    if (this.kitView) this.kitView.setActive(pos === EXPLODED);   // v4.3: the kit turns and is labelled (identity elsewhere)
     this.cameraCtl.onPosition(pos);            // close-up of this step's components (smooth move)
     if (this.unit) {
       // v2.1: operations seen from below (base clip nuts, impeller lift, bellmouth) and the components
@@ -1231,6 +1271,7 @@ class App {
     else { const r = this.viewer.container; w = r.clientWidth; h = r.clientHeight; }
     this.stepCallout.update(cam, w, h);
     this.selCallout.update(cam, w, h);
+    if (this.kitView) this.kitView.updateLabels(cam, w, h, this.inAR ? null : this.viewer.insets);
   }
 
   // --------------------------------------------------------------------- AR
@@ -1242,7 +1283,7 @@ class App {
     const slug = CONFIG.productName.replace(/\s+/g, '-');
     // v2.9: the unit tutorial bakes its own step motion (UnitRig tracks) into one USDZ per position
     this.quickLook = this.unit
-      ? new UnitQuickLook({ viewer: this.viewer, appearance: this.appearance, model: this.model, rig: this.rig, seq: this.seq })
+      ? new UnitQuickLook({ viewer: this.viewer, appearance: this.appearance, model: this.model, rig: this.rig, seq: this.seq, kitView: this.kitView })
       : new QuickLook({
         viewer: this.viewer, appearance: this.appearance, model: this.model, explode: this.explode,
         fileName: `${slug}-assembly.usdz`,

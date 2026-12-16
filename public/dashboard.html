@@ -82,11 +82,35 @@
       </header>
       <div class="dtable-wrap" id="sum-wrap">
         <table class="dtable" id="sum-table">
-          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Planned (m:ss)</th><th scope="col" class="num">Actual (m:ss)</th><th scope="col" class="num">Variance (m:ss)</th><th scope="col">Status</th></tr></thead>
+          <thead><tr><th scope="col" class="num">Step</th><th scope="col">Step name</th><th scope="col" class="num">Planned (m:ss)</th><th scope="col" class="num">Actual (m:ss)</th><th scope="col" class="num">Variance (m:ss)</th><th scope="col">Status</th><th scope="col" class="vcol" title="Post-assembly verification of each step (v4.3)">Verified</th></tr></thead>
           <tbody id="sum-body"></tbody>
           <tfoot id="sum-foot"></tfoot>
         </table>
         <p class="dstate" id="sum-state" hidden></p>
+      </div>
+      <!-- v4.3: post-assembly verification of the selected unit (checklist in the table above, confirmation here) -->
+      <div class="verify" id="verify" hidden aria-labelledby="verify-title">
+        <div class="verify-head">
+          <h3 id="verify-title">Assembly verification</h3>
+          <span class="verify-state" id="verify-state"></span>
+        </div>
+        <p class="verify-help" id="verify-help"></p>
+        <div class="verify-bulk" id="verify-bulk">
+          <button type="button" class="btn btn-small" id="v-check-all">Check all</button>
+          <button type="button" class="btn btn-small" id="v-select-pending">Select all pending</button>
+          <span class="verify-count" id="verify-count"></span>
+        </div>
+        <label class="verify-notes"><span id="v-notes-label">Observations / problems found</span>
+          <textarea id="v-notes" rows="2" maxlength="2000" placeholder="What was found on the unit (optional for a complete assembly)"></textarea></label>
+        <div class="verify-op">
+          <label class="verify-check"><input type="checkbox" id="v-op-ok"> <span>I confirm this verification (operator)</span></label>
+          <label class="verify-name"><span>Operator name / ID</span><input type="text" id="v-op-name" maxlength="60" autocomplete="off" placeholder="optional"></label>
+        </div>
+        <div class="verify-err" id="verify-err" role="alert" hidden></div>
+        <div class="verify-actions">
+          <button type="button" class="btn btn-accent" id="v-confirm">CONFIRM COMPLETE ASSEMBLY</button>
+        </div>
+        <p class="verify-done" id="verify-done" hidden></p>
       </div>
     </section>
 

@@ -592,6 +592,11 @@ def female_connector_checks(s, U):
     return out
 
 
+# v4.3 (Aeroex engineering): the gland of the motor-cable connector hood is an M25 cable gland (the supplied model, named M20 in
+# TMAV-06-L25_M20-Gland_Assembly.stp, is scaled 25/20 about its seat by scale_gland.py) — corrected names in the published model,
+# BOM, labels, hardware and narration; the CAD names stay in each node's cadSource. Body and nut are one gland.
+CAD_RENAME = {"M20 Cable Gland Body": "M25 Cable Gland Body", "M20 Cable Gland Nut": "M25 Cable Gland Nut"}
+
 CAULK_R = S.CAULK_INSPECT.tube_r
 
 
@@ -623,6 +628,31 @@ def caulk_points(U):
     gauge_low = [((gxf, gyb, gz), (gxf, gyb, gzl)),                       # v4.2: bottom edge on the front panel
                  ((gxf, gyb, gzl), (gxb, gyb, gzl)),                      # v4.2: bottom edge on the side wall
                  ((gxb, gyb, gzl), (gxb, gy, gzl))]                       # v4.2: vertical edge on the side wall (back of the box)
+    # v4.3 (newCaulking1-4): the joints of the filter section, read on the four supplied pictures and fitted to the CAD (camera poses
+    # solved from the bottom rim corners of newCaulking3 / newCaulking4, rms 3-4 px; every marked line within a few pixels of these
+    # edges): the Filter Element Track's top edges (newCaulking2, 4) and bottom edges (newCaulking1, 3, 4) against the Track Mount Leg
+    # webs on both side walls and against the back panel, the Bellmouth Support Track's bottom edges (newCaulking3, 4) on the same
+    # three walls, and the Track Mount Leg along each side wall (newCaulking3, 4: the inside corner under the leg's shelf, where its
+    # outer plate lies against the side wall) — 11 joints
+    ft, bt = U.world.mesh["Filter Element Track"].vertices, U.world.mesh["Bellmouth Support Track"].vertices
+    lg, bpv = U.world.mesh["Track Mount Leg (1)"].vertices, U.world.mesh["Back Panel"].vertices
+    web = float(lg[(lg[:, 1] > -250) & (lg[:, 1] < -200), 2].min())          # leg web inner face (z, right side; mirrored left)
+    plate = float(lg[lg[:, 1] < -295, 2].min())                              # leg outer plate inner face (against the side wall)
+    shelf = float(lg[(lg[:, 2] > web + 1) & (lg[:, 2] < plate - 0.5) & (lg[:, 1] > -288), 1].min())  # underside of the leg's shelf
+    xs, ns = np.unique(np.round(bpv[(bpv[:, 0] < -370) & (bpv[:, 0] > bpv[:, 0].min() + 0.3), 0], 1), return_counts=True)
+    bpx = float(xs[ns.argmax()])                                             # back panel inner face (most vertices: the sheet's holes)
+    assert abs(web - 175.2) < 0.3 and abs(plate - 187.8) < 0.3 and abs(shelf + 283.8) < 0.3 and abs(bpx + 377.9) < 0.3, (web, plate, shelf, bpx)
+    r = CAULK_R; xbk = bpx + r
+    ftop = float(ft[:, 1].max()) + r; fbot = float(ft[:, 1].min()) - r; fx1 = float(ft[:, 0].max())    # above the top / below the bottom
+    bbot = float(bt[:, 1].min()) - r; bx1 = float(bt[:, 0].max()) - r                                   # below the bellmouth track
+    zw = web - r; zp = plate - r; yl = shelf - r; lx1 = float(lg[:, 0].max()) - r
+    run = lambda y, z, x1: ((xbk, y, z), (x1, y, z))                         # along a side wall, from the back panel to the front
+    across = lambda y: ((xbk, y, zw), (xbk, y, -zw))                         # along the back panel, right to left
+    track_top = [((fx1, ftop, -zw), (xbk, ftop, -zw)), across(ftop)[::-1], run(ftop, zw, fx1)]  # left wall, back panel, right wall
+    below_right = [(run(bbot, zw, bx1)[1], run(bbot, zw, bx1)[0]), across(bbot),               # bellmouth support track
+                   (run(fbot, zw, fx1)[1], run(fbot, zw, fx1)[0]), across(fbot),               # filter element track, bottom
+                   (run(yl, zp, lx1)[1], run(yl, zp, lx1)[0])]                                  # track mount leg (1)
+    below_left = [run(bbot, -zw, bx1), run(fbot, -zw, fx1), run(yl, -zp, lx1)]
     w = CAULK_WORDS
     ov = dict(target=(-189.0, 110.0, 0.0), dir=CAULK_OVERVIEW_DIR, radius=CAULK_OVERVIEW_R)   # all four edges in one view
     gc = (-27.0, -32.0, -136.0)                                                       # the gauge box, from inside the unit
@@ -633,27 +663,41 @@ def caulk_points(U):
            dict(view=None, seams=back, cue="Along the back panel", words=w[4]),
            dict(view=dict(target=gc, dir=(-0.75, 0.35, 0.55), radius=70.0), seams=gauge_top, cue="Around the gauge box", words=w[5],
                 then=dict(view=dict(target=gc, dir=(-0.70, -0.45, 0.55), radius=70.0), seams=gauge_low)),
-           dict(view=ov, seams=[], cue="Every caulked joint", words=w[6])]
+           # v4.3: the filter section — through the filter opening in the front panel (the track's top edges), then from below on
+           # each side (newCaulking4 / newCaulking3 directions: bellmouth support track, track bottom edges, track mount leg)
+           dict(view=CAULK_SECTION_VIEW, seams=track_top, cue="In the filter section", words=w[6]),
+           dict(view=CAULK_BELOW_RIGHT, seams=below_right, cue="From below", words=w[7]),
+           dict(view=CAULK_BELOW_LEFT, seams=below_left, cue="Then the same joints", words=w[8]),
+           dict(view=ov, seams=[], cue="Every caulked joint", words=w[9])]
     return pts
 
 
 CAULK_OVERVIEW_DIR = (-0.12, 0.99, 0.0)          # v4.2: from above, the camera over the open top — every inner corner in view
 CAULK_OVERVIEW_R = 205.0
+# v4.3: the filter section views — through the filter opening in the front panel, slightly above the track (newCaulking2), and from
+# below through the open bottom toward each side wall (directions of the fitted newCaulking4 / newCaulking3 cameras)
+CAULK_SECTION_VIEW = dict(target=(-200.0, -205.0, 0.0), dir=(1.0, 0.14, 0.0), radius=170.0)
+CAULK_BELOW_RIGHT = dict(target=(-200.0, -225.0, 70.0), dir=(0.68, -0.57, -0.46), radius=185.0)
+CAULK_BELOW_LEFT = dict(target=(-200.0, -225.0, -70.0), dir=(0.50, -0.65, 0.57), radius=185.0)
 # v4.0 / v4.1 / v4.2: the caulking sentences of step 1 (criteria exactly as supplied: smooth and properly applied, dry, free of scalps
 # and visible irregularities, continuous and covering the required edges — no other criterion); v4.2 order: the four Filter Base
 # edges on the overview, then the gauge box (all six joints), then the criteria
 CAULK_SPEECH = (
-    "Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box.",
+    "Next, check the caulking inside the unit: along the top edges of the filter base, around the gauge box, and in the filter section.",
     "Along the left side wall.",
     "Along the front panel.",
     "Along the right side wall.",
     "Along the back panel.",
     "Around the gauge box, along its top, vertical and bottom edges on the front panel and the side wall.",
+    "In the filter section, along the top edges of the filter element track, on both side walls and the back panel.",
+    "From below, along the bottom edges of the bellmouth support track and the filter element track, and along the track mount leg, on the right side wall and the back panel.",
+    "Then the same joints on the left side wall.",
     "Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.")
 # their spoken lengths (s), measured on the Kokoro Heart recording at the narration speed (manifest cueStarts, as INSPECT_FACES):
 # the camera stays on each inspection point until its sentence has been spoken
-CAULK_WORDS = (6.53, 1.51, 1.37, 1.56, 1.34, 5.95, 9.67)
-CAULK_KEEP = ("Unit Body", "Filter Base", "Impeller Bracket Support", "Impeller Bracket Support (1)", "Gauge Box Enclosure", "Gauge Mounting Panel")
+CAULK_WORDS = (8.04, 1.51, 1.37, 1.56, 1.34, 5.95, 6.87, 10.0, 2.12, 9.67)
+CAULK_KEEP = ("Unit Body", "Filter Base", "Impeller Bracket Support", "Impeller Bracket Support (1)", "Gauge Box Enclosure", "Gauge Mounting Panel",
+              "Filter Element Track", "Bellmouth Support Track", "Track Mount Leg", "Track Mount Leg (1)")   # v4.3: the filter section
 
 
 def define(U):
@@ -715,8 +759,9 @@ def define(U):
                     "dents, every rivet seated flat and tight, every face closed and the paint complete. All closed-end rivets of the main "
                     "body (gauge box included) and the two lower clip nuts of the filter opening are already installed. "
                     "Then check the caulking inside the unit along the highlighted joints: the top edges of the filter base along both side "
-                    "walls, the front panel and the back panel, and the gauge box joints on the front panel and the side wall (its top, vertical and "
-                    "bottom edges). Every caulked "
+                    "walls, the front panel and the back panel, the gauge box joints on the front panel and the side wall (its top, vertical and "
+                    "bottom edges), and in the filter section the top and bottom edges of the filter element track and the bottom edges of the "
+                    "bellmouth support track on both side walls and the back panel, and the track mount legs along both side walls. Every caulked "
                     "joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole "
                     "required edge.",
                speech="Inspect the main body from every side. "
@@ -752,6 +797,12 @@ def define(U):
            "every joint drawn once (no repeated highlight), the four Filter Base edges in one overview from above, the gauge box in one "
            "close-up sweeping from above to below it; step 1 plays at twice the speed (Step.rate 2), the narration at its normal speed "
            "in sync")
+    s.flag("v4.3 (engineering, newCaulking1-4): 11 more caulked joints in the filter section, read on the four supplied pictures and "
+           "fitted to the CAD (camera poses solved from the bottom rim corners, every marked line within a few pixels of a CAD edge): the "
+           "Filter Element Track's top and bottom edges and the Bellmouth Support Track's bottom edges against both Track Mount Leg webs and "
+           "the back panel, and each Track Mount Leg along its side wall — drawn as marked, in the inside corner under the leg's shelf where "
+           "its outer plate lies against the side wall (the leg-to-wall seam itself is above the shelf, not visible); the track top edges "
+           "seen through the filter opening, the rest from below on each side")
 
     # ---------------------------------------------------------------- PHASE 2
     # v3.1 (engineering): every clip nut of the unit is installed in this one step, before the rest of the assembly — the
@@ -979,8 +1030,8 @@ def define(U):
     # ---- motor cable end: hood, jacket cut back, lead ends cut, stripped, twisted, crimped (work position behind the unit)
     HOOD = CX.HOOD["name"]
     s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood and cut back the outer jacket",
-               text="Slide the connector hood onto the motor cable from its end, gland first, and push it up out of the way. Cut the black outer jacket around 1.5 in from the end and pull it off to expose the nine motor leads.",
-               speech="Slide the connector hood onto the motor cable from its end, gland first, and push it up out of the way. Then cut the outer jacket around, one and a half inches from the end, and pull it off to expose the nine motor leads.",
+               text="Slide the connector hood onto the motor cable from its end, M25 cable gland first, and push it up out of the way. Cut the black outer jacket around 1.5 in from the end and pull it off to expose the nine motor leads.",
+               speech="Slide the connector hood onto the motor cable from its end, M25 cable gland first, and push it up out of the way. Then cut the outer jacket around, one and a half inches from the end, and pull it off to expose the nine motor leads.",
                camera=dict(dir=[-0.85, 0.25, 0.6]))
     s.stage(HOOD_ALL, offset=HOOD_PARK, approach=HOOD_START - HOOD_PARK, dur=2.4, label="connector hood threaded onto the cable")
     s.kit(HOOD_ALL, (-720.0, -60.0, 120.0))
@@ -1001,8 +1052,13 @@ def define(U):
     s.t = t_trim + 4.8
     s.leads_fx()
     s.focus = [HOOD]
-    s.flag("Connector hood: ILME TMAV 06 L25 hood with M20 cable gland (supplied TMAV-06-L25_M20-Gland_Assembly.stp, three parts), "
+    s.flag("Connector hood: ILME TMAV 06 L25 hood with M25 cable gland (supplied TMAV-06-L25_M20-Gland_Assembly.stp, three parts), "
            "long side along the back panel as in the CableDisposition / StickerPlug photographs")
+    s.flag("v4.3 (engineering): the hood's cable gland is an M25 cable gland body + nut (the supplied model names them M20) — renamed in the "
+           "model, BOM, labels, hardware and narration (CAD names kept as cadSource) and the supplied gland scaled 25/20 about its seat "
+           "on the hood boss (scale_gland.py): its thread Ø25 fills the hood's M25 entry (bore Ø25.6); purchasing as instructed: the "
+           "record supplied for the gland (NEDCO, supplier #49, EWDEATEMPWR11725, ERP CS-840) — its ERP description still reads "
+           "M20 (182.120S M20 GLAND 8-14MM): confirm the M25 gland part number and update the ERP record")
     s.flag("Outer jacket cut back 1.5 in (engineering v2.4); jacket cutting tool not supplied — the cut is shown without a tool")
 
     # v3.0 (engineering): no ferrules and no crimping — the leads are cut, stripped 1/4 in and the winding pairs twisted.
@@ -1104,10 +1160,10 @@ def define(U):
     # (supply side) is mated from below and its locking lever closed; then the WARNING label goes on the female connector and the
     # electrical configuration label (230/3/60) across both connector halves, as photographed
     s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood and mate the female connector",
-               text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. "
+               text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the M25 cable gland on the jacket. "
                     "Mate the female ILME connector (supply side, MHV 06) from below and close its locking lever. "
                     "Apply the WARNING label (high voltage: do not disconnect the plug while the machine is on) to the female connector, then the electrical configuration label (prewired to 230/3/60, rewire to 460/3/60 per the provided instructions) across both connector halves.",
-               speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. "
+               speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the M25 cable gland on the jacket. "
                       "Then mate the female connector from below and close its locking lever. "
                       "Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. "
                       "Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
@@ -1170,8 +1226,7 @@ def define(U):
     # the four screws are started by hand in one view of the whole guard (no corner-to-corner camera jumps)
     s._shot(s.t - 0.4, U.A["Impeller Guard"]["centre"], radius=190, kind="detail", preferred=(0.9, 1.0, 0.7))
     for n in guard_screws: s.fastener(n, "screw", dur=0.7, shot=False)
-    s.drill(guard_screws, af=6.35, depth=1.5, turns=4, hints=((0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)))
-    s.toolTracks[-1]["bit"] = "placeholder-hex"
+    s.drill(guard_screws, af=6.35, depth=1.5, turns=4, hints=((0, 0, 1), (0, 0, -1), (1, 0, 0), (-1, 0, 0)), bit="placeholder-hex")
     s.hw(["Impeller Guard"], "on the four Filter Base corner tabs")
     s.hw(guard_screws, "impeller guard corners to the Filter Base corner tabs")
     s.focus = ["Impeller Guard"] + guard_screws
@@ -1198,8 +1253,7 @@ def define(U):
     s.place(["Bellmouth Mounting Plate"], path=[(0, 120, 0)], dur=1.6, label="plate laid upside down on the supports")
     s.place(bm, path=[(0, 150, 0)], dur=1.8, final_allow={"Bellmouth Mounting Plate"}, label="bellmouth set into the plate")
     for n in bm_screws: s.fastener(n, "screw", dur=0.7)
-    s.drill(bm_screws, af=6.35, depth=1.5, turns=4, hints=((1, 0, 0), (0, 0, 1)))
-    s.toolTracks[-1]["bit"] = "placeholder-hex"
+    s.drill(bm_screws, af=6.35, depth=1.5, turns=4, hints=((1, 0, 0), (0, 0, 1)), bit="placeholder-hex")
     s.hw(bm + bm_screws, "bellmouth flange to mounting plate (on the worktable)")
     s.kit(["Bellmouth Mounting Plate"], (0, -470, 0)); s.kit(bm, (0, -600, 0)); s.kit(bm_screws, (0, -690, 0))
     s.flag("Six sheet metal screws (v2.9 terminology), no nuts (engineering v2.4/v2.5; \"blunt machine screws\" in the work instruction): the CAD's six hex flange "
@@ -1274,10 +1328,10 @@ def define(U):
 
     s = U.step(phase=4, phaseTitle=P4, title="Fasten the bellmouth plate and turn the unit upright",
                text="With the unit still upside down, start the eight self-tapping pan head sheet metal screws by hand through the plate into the support track, from the top. "
-                    "Drive all eight with the cordless drill: the four middle screws with the 3/8 in socket and 6 in extension (the step 13 tool), the four screws beside the back panel and the front angle with the right-angle drill attachment and a 1/4 in hex bit (no straight access). "
+                    "Drive all eight with the cordless drill and the 1/4 in hex bit of step 18: the four middle screws with the bit on a {EXT} in bit holder extension (the drill body cannot enter the base opening), the four screws beside the back panel and the front angle with the same bit in a compact right-angle adapter (no straight access). "
                     "Then lift the unit, turn it back upright and set it down.",
                speech="With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. "
-                      "Drive all eight with the cordless drill: the four middle screws with the socket and the six inch extension, as in step thirteen, and the four screws beside the back panel and the front angle with the right angle attachment. "
+                      "Drive all eight with the cordless drill and the quarter inch hex bit, as in step eighteen: the four middle screws with the bit on a {EXT_WORDS} inch bit holder extension, and the four screws beside the back panel and the front angle with the same bit in a compact right angle adapter. "
                       "Then lift the unit, turn it back upright, and set it down.",
                camera=dict(dir=[0.9, -0.6, -0.6], xray=True, result=False))
     s.carrier = dict(pivot=list(map(float, P_UNIT)), keys=[[0.0, 0.0, 0.0, 0.0, *map(float, quat_axis_angle(FLIP_AXIS, math.pi)), 0]])
@@ -1301,12 +1355,16 @@ def define(U):
         if len(ok) == len(plate_screws): break
     by_hand = [n for n in plate_screws if n not in reach]
     if reach:
-        # v4.0 (engineering): the SAME tool as step 13 — cordless drill, 3/8 in socket, 6 in extension — with its movement (align,
-        # engage, the screw runs home with the rotation arrow, hop, retract); the v3.1 turning chuck / bit sub-parts are not used
+        # v4.0 (engineering): the drill's movement of step 13 (align, engage, the screw runs home with the rotation arrow, hop,
+        # retract); v4.3 (engineering): with the STEP-18 tool — the 1/4 in hex bit (placeholder) — on a bit holder extension
         s.drill(reach, af=S.STEP21.af, depth=S.STEP21.socket_depth, turns=S.STEP21.turns, hints=hints21, extension=ext or 0.0,
-                fallback=False)
+                fallback=False, bit="placeholder-hex")
+    words = {76.2: "three", 152.4: "six", 228.6: "nine", 304.8: "twelve"}
+    for k_ in ("text", "speech"):                            # v4.3: the extension the collision check chose, in the text and voice
+        s.meta[k_] = s.meta[k_].replace("{EXT}", f"{(ext or 0) / 25.4:.0f}").replace("{EXT_WORDS}", words.get(round(ext or 0, 1), f"{(ext or 0) / 25.4:.0f}"))
     # v4.2: the screws with no straight line of access are driven with the SAME drill fitted with a right-angle attachment (generic,
-    # not supplied) — slid in under the obstacle, lowered onto the screw, driven home, lifted and slid out (no screw by hand)
+    # not supplied) — slid in under the obstacle, lowered onto the screw, driven home, lifted and slid out (no screw by hand);
+    # v4.3: a COMPACT right-angle adapter (bit-holder size, S.RIGHT_ANGLE) with the same 1/4 in hex bit
     if by_hand:
         s.t += 0.3
         s.drill_right_angle(by_hand, under="Bellmouth Mounting Plate")
@@ -1318,16 +1376,19 @@ def define(U):
     s.stage_shot(s.t + 0.4, P_UNIT, FLIP_VIEW, 520, kind="result")
     s.focus = plate_screws
     if reach:
-        s.flag(f"v4.0 (engineering): {len(reach)} of 8 plate screws driven with the step-13 tool — cordless drill, 3/8 in socket"
-               + (f", {ext / 25.4:.0f} in socket extension (generic bar, not supplied — the drill body cannot enter the base opening)" if ext else "")
-               + "; the drive type of the pan heads is not modelled (the socket is shown as in step 13); turns to seat and torque not specified")
+        s.flag(f"v4.3 (engineering): {len(reach)} of 8 plate screws driven with the step-18 tool — cordless drill and 1/4 in hex bit "
+               "(placeholder: no bit model supplied; the 3/8 in socket of v4.0 was the wrong, oversized tool and is removed)"
+               + (f", on a {ext / 25.4:.0f} in bit holder extension (generic, not supplied — the drill body cannot enter the base opening)" if ext else "")
+               + "; the drive type of the pan heads is not modelled; turns to seat and torque not specified")
+        s.flag(NO_BIT)
     if by_hand:
         bad = [c["what"].replace("right-angle drill on ", "") for c in s.checks if c["what"].startswith("right-angle drill on") and not c["clear"]]
         rest_ok = all(c["clear"] for c in s.checks if c["what"].startswith("right-angle head, neck and drill body"))
         s.flag(f"v4.2 (engineering): {len(by_hand)} of 8 plate screws cannot be reached by a straight drill from the base opening (their axis "
                "passes through the back panel flange / filter element track — screws (10), (6) — or the spring nut angle — screws (4), (9); "
                "checked for every extension up to 12 in): they are driven with the same cordless drill fitted with a RIGHT-ANGLE DRILL "
-               "ATTACHMENT and a 1/4 in hex bit (generic model, proportions of a compact attachment — not supplied, no dimensions supplied): "
+               "ATTACHMENT — v4.3: a COMPACT right-angle adapter of bit-holder size (head 22 mm, neck Ø20 mm; the v4.2 attachment was "
+               "oversized) carrying the same 1/4 in hex bit as step 18 (generic model — not supplied, no dimensions supplied): "
                "slid in along the neck at the working height, lowered onto the screw, driven home (chuck and bit turn, rotation arrow), "
                "lifted and slid out; no screw is turned in by hand; turns to seat and torque not specified"
                + (f". Not clear: {', '.join(bad)} — in the CAD the support-track flange lies 23 mm over these heads with no access hole (the "
@@ -1495,8 +1556,7 @@ def define(U):
                speech="Fasten each bracket with two pan head screws. Insert the clamp bolts from below the bracket flange and run on their nuts. Hold each bolt head with the wrench and tighten the nut with the drill.",
                camera=dict(dir=[0.6, 0.7, 1.0]))
     for n in fcb_screws: s.fastener(n, "screw", dur=0.7)
-    s.drill(fcb_screws, af=6.35, depth=1.5, turns=4, hints=((0, -1, 0), (1, 0, 0)))
-    s.toolTracks[-1]["bit"] = "placeholder-hex"
+    s.drill(fcb_screws, af=6.35, depth=1.5, turns=4, hints=((0, -1, 0), (1, 0, 0)), bit="placeholder-hex")
     for n in ("Filter Clamp Hex Bolt", "Filter Clamp Hex Bolt (1)"):
         s.fastener(n, "bolt", engage=0.0, gap=30, dur=1.0, allow={"Filter Clamp Bolt Bracket", "Filter Clamp Bolt Bracket (1)"})
     for n in ("Hex Nut", "Hex Nut (1)"):
@@ -1582,8 +1642,7 @@ def define(U):
              hints=((0, 0, -1), (0, -1, 0), (0, 1, 0)))
     s.place(["Gauge Box Cover"], path=[(0, 0, -120)], dur=1.6, final_allow={"Unit Body", "Gauge Box Enclosure"})
     for n in gauge_screws: s.fastener(n, "screw", dur=0.8)
-    s.drill(gauge_screws, af=6.35, depth=1.5, turns=4, hints=((0, -1, 0), (1, 0, 0)))
-    s.toolTracks[-1]["bit"] = "placeholder-hex"
+    s.drill(gauge_screws, af=6.35, depth=1.5, turns=4, hints=((0, -1, 0), (1, 0, 0)), bit="placeholder-hex")
     s.needle(gauge, GAUGE_FACE, (1, 0, 0), GAUGE_ZERO, [(0.0, 0.0)], kit=True)   # v2.5: pointer at rest (not in the CAD gauge)
     s.hw(["Gauge Box Cover"] + gauge_screws, "gauge box side opening")
     s.flag("Gauge tubing / pressure connection is not in the CAD — engineering confirmation; the gauge is turned 90° by its stem flats "

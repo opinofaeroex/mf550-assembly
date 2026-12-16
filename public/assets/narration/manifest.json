@@ -19,8 +19,8 @@
   "loudnessLUFS": -17.0
  },
  "count": 120,
- "totalBytes": 8213147,
- "totalSeconds": 1354.3,
+ "totalBytes": 8388539,
+ "totalSeconds": 1383.5,
  "entries": {
   "overview": {
    "pos": -2,
@@ -617,10 +617,10 @@
   "unit-step-01": {
    "pos": 0,
    "file": "en-US-heart/unit-step-01-inspect-the-main-body.mp3",
-   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets. Next, check the caulking inside the unit, along the top edges of the filter base and around the gauge box. Along the left side wall. Along the front panel. Along the right side wall. Along the back panel. Around the gauge box, along its top, vertical and bottom edges on the front panel and the side wall. Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.",
-   "duration": 56.49,
-   "bytes": 339643,
-   "hash": "b1bf4f0eb7da1db19702",
+   "text": "Step 1. Inspect the main body from every side. On each side, check that the bends are straight and undamaged, and that every rivet is seated flat and tight. At the back, check the back panel rivets along both edges. Then the other side, the same way. At the front, check the corner bends, the bottom bend and the gauge box rivets. Next, check the caulking inside the unit: along the top edges of the filter base, around the gauge box, and in the filter section. Along the left side wall. Along the front panel. Along the right side wall. Along the back panel. Around the gauge box, along its top, vertical and bottom edges on the front panel and the side wall. In the filter section, along the top edges of the filter element track, on both side walls and the back panel. From below, along the bottom edges of the bellmouth support track and the filter element track, and along the track mount leg, on the right side wall and the back panel. Then the same joints on the left side wall. Every caulked joint must be smooth and properly applied, dry, free of scalps and visible irregularities, and continuous over the whole required edge.",
+   "duration": 80.34,
+   "bytes": 482779,
+   "hash": "3048267683b1ccc72481",
    "cueStarts": [
     [
      "On each side, check that the bends are s",
@@ -645,37 +645,52 @@
     [
      "Next, check the caulking inside the unit",
      24.62,
-     31.15
+     32.66
     ],
     [
      "Along the left side wall.",
-     31.65,
-     33.16
+     33.16,
+     34.67
     ],
     [
      "Along the front panel.",
-     33.66,
-     35.03
+     35.17,
+     36.54
     ],
     [
      "Along the right side wall.",
-     35.53,
-     37.09
+     37.04,
+     38.6
     ],
     [
      "Along the back panel.",
-     37.59,
-     38.93
+     39.1,
+     40.44
     ],
     [
      "Around the gauge box, along its top, ver",
-     39.78,
-     45.73
+     41.29,
+     47.24
+    ],
+    [
+     "In the filter section, along the top edg",
+     48.09,
+     54.96
+    ],
+    [
+     "From below, along the bottom edges of th",
+     55.81,
+     65.82
+    ],
+    [
+     "Then the same joints on the left side wa",
+     66.66,
+     68.77
     ],
     [
      "Every caulked joint must be smooth and p",
-     46.58,
-     56.24
+     70.43,
+     80.09
     ]
    ]
   },
@@ -790,10 +805,10 @@
   "unit-step-14": {
    "pos": 13,
    "file": "en-US-heart/unit-step-14-fit-the-connector-hood-and-cut-back-the-outer-jacket.mp3",
-   "text": "Step 14. Slide the connector hood onto the motor cable from its end, gland first, and push it up out of the way. Then cut the outer jacket around, one and a half inches from the end, and pull it off to expose the nine motor leads.",
-   "duration": 15.14,
-   "bytes": 91532,
-   "hash": "bb1730470caa9ce37bc9"
+   "text": "Step 14. Slide the connector hood onto the motor cable from its end, M25 cable gland first, and push it up out of the way. Then cut the outer jacket around, one and a half inches from the end, and pull it off to expose the nine motor leads.",
+   "duration": 16.8,
+   "bytes": 101612,
+   "hash": "93b4881e648f4daf43ac"
   },
   "unit-step-15": {
    "pos": 14,
@@ -806,10 +821,10 @@
   "unit-step-16": {
    "pos": 15,
    "file": "en-US-heart/unit-step-16-fit-the-connector-hood-and-mate-the-female-connector.mp3",
-   "text": "Step 16. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the cable gland on the jacket. Then mate the female connector from below and close its locking lever. Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
+   "text": "Step 16. Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the M25 cable gland on the jacket. Then mate the female connector from below and close its locking lever. Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
    "duration": 44.21,
    "bytes": 266060,
-   "hash": "c202df19a9ef8497c498",
+   "hash": "09b2e68a308581459512",
    "cueStarts": [
     [
      "Then mate the female connector from belo",
@@ -855,10 +870,10 @@
   "unit-step-20": {
    "pos": 19,
    "file": "en-US-heart/unit-step-20-fasten-the-bellmouth-plate-and-turn-the-unit-upright.mp3",
-   "text": "Step 20. With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. Drive all eight with the cordless drill: the four middle screws with the socket and the six inch extension, as in step thirteen, and the four screws beside the back panel and the front angle with the right angle attachment. Then lift the unit, turn it back upright, and set it down.",
-   "duration": 27.41,
-   "bytes": 165116,
-   "hash": "041233b5a56be30169b6"
+   "text": "Step 20. With the unit still upside down, start the eight self tapping sheet metal screws by hand from the top, through the plate into the support track. Drive all eight with the cordless drill and the quarter inch hex bit, as in step eighteen: the four middle screws with the bit on a six inch bit holder extension, and the four screws beside the back panel and the front angle with the same bit in a compact right angle adapter. Then lift the unit, turn it back upright, and set it down.",
+   "duration": 31.1,
+   "bytes": 187292,
+   "hash": "ba6f065188dcdfd04109"
   },
   "unit-step-21": {
    "pos": 20,

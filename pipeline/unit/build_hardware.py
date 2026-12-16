@@ -66,8 +66,10 @@ CAT = OrderedDict([
     ("cable-tie", ("Cable tie, small (natural nylon)", "Consumable", "Cable tie, small (natural nylon)", [], ("representative", "cable-tie"), "hardware")),
     ("hex-flange-bolt", ("Hex flange bolt (1/4-20 × 3/4)", "Fastener", "Hex Flange Bolt", ["Hex Flange Bolt*"], ("cad", "bolt"), "hardware")),
     ("connector-hood", ("Connector hood (TMAV 06)", "Electrical", "Connector Hood", ["Connector Hood"], ("cad", "iso"), "hardware")),
-    ("m20-gland-body", ("M20 cable gland body", "Electrical", "M20 Cable Gland Body", ["M20 Cable Gland Body"], ("cad", "iso"), "hardware")),
-    ("m20-gland-nut", ("M20 cable gland nut", "Electrical", "M20 Cable Gland Nut", ["M20 Cable Gland Nut"], ("cad", "iso"), "hardware")),
+    # v4.3 (engineering): the hood's gland is M25 — its purchasing row is the one supplied for the gland (CSV item "M20 Cable Gland
+    # Body / Nut", same supplier as instructed); the CAD parts are published as M25 (steps_unit.CAD_RENAME)
+    ("m25-gland-body", ("M25 cable gland body", "Electrical", "M20 Cable Gland Body", ["M25 Cable Gland Body"], ("cad", "iso"), "hardware")),
+    ("m25-gland-nut", ("M25 cable gland nut", "Electrical", "M20 Cable Gland Nut", ["M25 Cable Gland Nut"], ("cad", "iso"), "hardware")),
     ("cshm-insert", ("CSHM 06 connector insert", "Electrical", "CSHM 06 Connector Insert", ["CSHM 06 Connector Insert", "Actuator Button*"], ("cad", "insert"), "hardware")),
     ("connector-female", ("Female ILME connector (supply side)", "Electrical", "Female ILME connector (supply side)", [],
                           ("photo", "connector-female.jpg"), "hardware")),
@@ -109,13 +111,22 @@ CAT = OrderedDict([
     ("filter-clamp-knob", ("Filter clamp knob (packed separately)", "Component", "Filter Clamp Knob", ["Filter Clamp Knob*"], ("cad", "front"), "hardware")),
 ])
 
+# v4.3 (engineering): the hood's cable gland is M25; its purchasing data is the record supplied for the gland (same supplier, as
+# instructed) — the ERP description of that record still reads M20 (kept as supplied, never rewritten here)
+V43_NOTE = {
+    "m25-gland-body": "M25 cable gland (engineering v4.3): purchasing record of the gland as supplied (NEDCO, CS-840, same supplier as "
+                      "instructed); its ERP description reads 182.120S M20 GLAND 8-14MM — confirm the M25 gland part number and update the "
+                      "ERP record. Body and nut come together; no M25→M20 reducer is needed with an M25 gland.",
+    "m25-gland-nut": "Part of the M25 cable gland (purchasing record CS-840 of the gland) — no separate purchase.",
+}
+
 # v4.0: items that are not in the purchasing list (no row): no purchasing data, shown as "Not provided"
 NOT_LISTED = {"connector-female"}
 
 # identification where the step data has no measured size line (artwork sizes as applied in the tutorial, module sizes from the CAD)
 SPEC = {
     "connector-female": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry with a black M25 cable gland (supplied STEP "
-                        "model mhv_06_lg25.stp; gland shown as the supplied M20 gland scaled to M25, gland P/N not supplied); "
+                        "model mhv_06_lg25.stp; gland shown as a representative M25 gland — the supplied gland model scaled — gland P/N not supplied); "
                         "mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
     "sealant-ht200": "Grey MS-polymer sealant, silicone-free (named in step 3) · caulking dispenser",
     "motorized-impeller": "Drive motor, impeller shroud, back plate and 8 blades (purchased unit) · motor sticker: TMK 250-2-34",
@@ -173,9 +184,9 @@ STEPS = {
     10: [("cable-tie", 1, "Motor cable to the bracket tab; cut the tail", Y)],
     11: [("clip-nut", 4, "On the bracket supports (installed in step 2): the bracket rests over them", N)],
     13: [("hex-flange-bolt", 4, "Bracket into the clip nuts — drill, 3/8 in socket", Y)],
-    14: [("connector-hood", 1, "Slide onto the cable, gland first", Y), ("m20-gland-body", 1, "On the hood", Y), ("m20-gland-nut", 1, "On the hood", Y)],
+    14: [("connector-hood", 1, "Slide onto the cable, gland first", Y), ("m25-gland-body", 1, "On the hood", Y), ("m25-gland-nut", 1, "On the hood", Y)],
     15: [("cshm-insert", 1, "Each bare conductor into its terminal, locked at once (button down; GND: PE screw)", Y)],
-    16: [("connector-hood", 1, "Over the wired insert; four insert screws", N), ("m20-gland-body", 1, "Tighten on the jacket", N),
+    16: [("connector-hood", 1, "Over the wired insert; four insert screws", N), ("m25-gland-body", 1, "Tighten on the jacket", N),
          ("connector-female", 1, "Mated from below, its locking lever closed", Y),
          ("label-plug-warning", 1, "On the female connector face", Y), ("label-230", 1, "Across both connector halves", Y)],
     17: [("impeller-guard", 1, "Onto the four corner tabs", Y), ("guard-screw", 4, "One per corner — drill", Y)],
@@ -271,6 +282,7 @@ def main():
             p = dict(supplier=r["vendor"], supplierNumber=num(r["supplier_no"]), vendorPartNumber=r["vendor_pn"], erpStock=r["erp_stock"],
                      erpDescription=r["erp_description"], uom=r["erp_uom"] or None, qtyPerUom=num(r["qty_per_uom"]),
                      erpStatus=r["erp_status"] or None, match=r["match"], note=r["basis"])
+        if p and iid in V43_NOTE: p["note"] = V43_NOTE[iid]            # v4.3: the M25 gland on the gland's supplied purchasing row
         if iid in IN_HOUSE:                                       # v4.0: AEROEX in-house part (keeps a vendor P/N only if listed)
             pn = p["vendorPartNumber"] if p and p.get("vendorPartNumber") not in (None, "", "—") else None
             p = dict(supplier=IN_HOUSE_SUPPLIER, supplierNumber=None, vendorPartNumber=pn, erpStock=p["erpStock"] if p else None,
@@ -278,7 +290,8 @@ def main():
                      note="Developed and manufactured in-house by AEROEX Manufacturing (engineering, v4.0 / v4.1)")
         # identification: the measured size of the step data where the CAD has it
         cad_name = {"plate-screw": "Self-Tapping Sheet Metal Screw", "guard-screw": "Impeller Guard Sheet Metal Screw", "bm-screw": "Sheet Metal Screw",
-                    "data-tag-rivet": "Data Tag Rivet", "bonded-washer": "Bonded Sealed Washer"}.get(iid, key)
+                    "data-tag-rivet": "Data Tag Rivet", "bonded-washer": "Bonded Sealed Washer",
+                    "m25-gland-body": "M25 Cable Gland Body", "m25-gland-nut": "M25 Cable Gland Nut"}.get(iid, key)
         h = hw.get(cad_name) or next((hw[b] for b in (re.sub(r"[*@].*$|^@", "", x) for x in nodes) if b in hw), None)
         spec = SPEC.get(iid) or " · ".join(x for x in ([h.get("size"), h.get("length"), h.get("drive")] if h else []) if x and x != "—") or None
         kind, arg = image

@@ -859,3 +859,8 @@ html.workarea-open .gesture-chip, html.workarea-open .gesture-toast { display: n
 .btn-danger { background: #b3402c; color: #fff; border: 0; }
 html[data-mode="production"] .speed { display: none; }            /* the planned times set the playback speed */
 html[data-mode="production"] #run-ctl { display: none !important; }
+
+/* v4.3 Unit Installation Production: navigation is locked until START */
+body.prod-locked .progress { cursor: not-allowed; }
+body.prod-locked .progress .progress-track, body.prod-locked .progress .tick { opacity: .55; }
+body.prod-locked #prod-bar .prod-start { box-shadow: 0 0 0 3px rgba(255,122,26,.35); }

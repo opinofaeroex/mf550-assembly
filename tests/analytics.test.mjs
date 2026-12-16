@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { analytics, bottleneckOf, clock, completedOn, localDate, planOf, planWindows, readTargets, summarize, workflowSteps, STATUS } from '../public/js/runs/analytics.js';
 import { fmtMin, fmtMinSigned } from '../public/js/dashboard/charts.js';
 import { RunRecorder } from '../public/js/runs/RunRecorder.js';
+import { newVerification, validate, confirmVerification, resultOf, awaitingVerification } from '../public/js/runs/verification.js';
 
 let failures = 0, n = 0;
 const check = (ok, msg) => { n++; console.log(`${ok ? '  ✓' : '  ✗'} ${msg}`); if (!ok) failures++; };
@@ -215,6 +216,33 @@ check(mm === '3.0 min | 1.5 min | 0.8 min | 60.0 min | 180.0 min | −1.0 min | 
   check(visits1 === 1 && st1 && st1.visits === 1 && Math.abs(st1.active_ms - 10000) <= 1000 && /could not be saved/.test(failed || '') && stillActive
     && c1 && c1 === c2 && c3 === null && stored.length === 1 && stored[0].steps.filter((x) => x.completed_at).length === N && second && second !== c1.id && rec.lastCompleted === null,
     '16 recorder: a replay of the step is not a new visit; a failed save keeps the run in progress (no restart); two completions at once save ONE record; the next unit starts a new run id');
+}
+
+// 17 v4.3 post-assembly verification (verification.js): flows, validator, confirmation — the record's status follows the result
+{
+  const comp = run('vc', { secs: full(60), status: 'completed' }); comp.mode = 'production';
+  const v = newVerification(comp, steps, { required: true });
+  const ok0 = v.flow === 'complete' && v.steps.length === N && v.steps.every((r) => r.checked) && resultOf(v) === 'complete' && awaitingVerification({ ...comp, verification: v });
+  const noOp = validate(v);                                                       // the operator has not confirmed
+  v.steps[4].checked = false;
+  const noObs = validate(v); v.operator.confirmed = true;
+  const noObs2 = validate(v); v.steps[4].observation = 'bolt missing';
+  const good = validate(v);
+  const out = confirmVerification(comp, v, { now: '2026-12-15T10:00:00Z' });
+  let threw = false; try { const w = newVerification(comp, steps); w.steps[0].checked = false; confirmVerification(comp, w); } catch { threw = true; }
+  check(ok0 && !noOp.ok && noOp.errors.some((e) => e.field === 'operator') && !noObs.ok && noObs.errors.some((e) => e.step_number === 5 && e.field === 'observation') && !noObs2.ok && good.ok
+    && good.result === 'incomplete' && out.status === 'incomplete' && comp.status === 'completed' && out.verification.original_status === 'completed' && out.verification.state === 'confirmed'
+    && out.verification.steps[4].outcome === 'not_verified' && out.completed_at === comp.completed_at && threw && !awaitingVerification(out),
+    '17 verification (completed unit): every step checked by default; an unchecked step needs an observation and the operator must confirm; one unchecked step makes the record INCOMPLETE (original status kept); nothing changes while invalid');
+  const inc = run('vi', { secs: full((i) => (i < 6 ? 60 : null)), status: 'incomplete' }); inc.mode = 'production';
+  const w = newVerification(inc, steps, { required: true });
+  const pend = w.steps.filter((r) => r.recorded === 'pending');
+  const bad = validate({ ...w, operator: { confirmed: true } });
+  for (const r of pend) r.checked = true; w.operator.confirmed = true; w.observations = 'cable damaged';
+  const o2 = confirmVerification(inc, w);
+  check(w.flow === 'incomplete' && pend.length === N - 6 && bad.errors.filter((e) => e.field === 'pending').length === N - 6 && o2.status === 'incomplete' && o2.verification.result === 'incomplete'
+    && o2.verification.steps.filter((r) => r.outcome === 'confirmed_pending').length === N - 6 && o2.steps.filter((x) => x.completed_at).length === 6,
+    '17 verification (incomplete unit): every pending step must be confirmed as not completed (Select all pending); confirmed INCOMPLETE — no pending step is ever marked completed');
 }
 
 console.log(failures ? `\n${failures} of ${n} calculation check(s) failed` : `\n${n} calculation checks passed`);

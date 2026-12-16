@@ -20,10 +20,11 @@ BACK_FACE_X = -378.6
 # the panel (model x) and the hood axis is vertical (model y), gland up. Open end at the photographed height.
 HOOD = dict(name="Connector Hood", axis_local=(68.5, 223.0, -0.5), axis_x=-404.5, axis_z=-17.6, y_open=-204.0,
             R=((0, 1, 0), (0, 0, 1), (1, 0, 0)),          # rows: model x, y, z from hood x, y, z
-            gland_z=(77.3, 115.5),                          # gland body + nut, hood frame (cable passes along the axis)
+            gland_z=(75.0, 122.75),                         # gland body + nut, hood frame (cable passes along the axis); v4.3: M25 —
+                                                            # the supplied gland (77.3–115.5) scaled 25/20 about its seat (86.5)
             rgb=(0.14, 0.15, 0.16), gland_rgb=(0.010, 0.010, 0.011))
 HOOD["y_top"] = HOOD["y_open"] + (HOOD["gland_z"][1] - HOOD["axis_local"][2])   # top of the gland nut
-HOOD_PARTS = (HOOD["name"], "M20 Cable Gland Body", "M20 Cable Gland Nut")       # supplied product names
+HOOD_PARTS = (HOOD["name"], "M20 Cable Gland Body", "M20 Cable Gland Nut")       # supplied CAD names (v4.3: shown as M25, steps_unit.CAD_RENAME)
 
 # ---- v2.4: ILME CSHM 06 insert with its six SQUICH actuator buttons as separate bodies (supplied
 # Electrical_Connector_cshm_06.step: 7 solids — insert body with the male contacts and fixing screws, six

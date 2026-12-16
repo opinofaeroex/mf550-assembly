@@ -596,15 +596,15 @@
    }
   },
   {
-   "id": "m20-gland-body",
-   "name": "M20 cable gland body",
+   "id": "m25-gland-body",
+   "name": "M25 cable gland body",
    "category": "Electrical",
    "purchasingKey": "M20 Cable Gland Body",
    "spec": null,
    "nodes": [
     "n227"
    ],
-   "image": "assets/unit/hardware/m20-gland-body.png",
+   "image": "assets/unit/hardware/m25-gland-body.png",
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
@@ -625,7 +625,7 @@
     "qtyPerUom": 1,
     "erpStatus": "ACTIVE",
     "match": "Medium",
-    "note": "M20 cable gland 182.120S, clamping range 8–14 mm; ERP note \"(FOR UNIT ASSEMBLY)\". Body and nut come together. The ERP also lists an M25(M)→M20(F) reducer for unit assembly (CS-465) that is not in the CAD — confirm whether the hood entry needs it, and the motor-cable OD for the clamping range."
+    "note": "M25 cable gland (engineering v4.3): purchasing record of the gland as supplied (NEDCO, CS-840, same supplier as instructed); its ERP description reads 182.120S M20 GLAND 8-14MM — confirm the M25 gland part number and update the ERP record. Body and nut come together; no M25→M20 reducer is needed with an M25 gland."
    },
    "workArea": "hardware",
    "packedSeparately": false,
@@ -637,15 +637,15 @@
    }
   },
   {
-   "id": "m20-gland-nut",
-   "name": "M20 cable gland nut",
+   "id": "m25-gland-nut",
+   "name": "M25 cable gland nut",
    "category": "Electrical",
    "purchasingKey": "M20 Cable Gland Nut",
    "spec": null,
    "nodes": [
     "n228"
    ],
-   "image": "assets/unit/hardware/m20-gland-nut.png",
+   "image": "assets/unit/hardware/m25-gland-nut.png",
    "imageKind": "cad",
    "quantityPerUnit": 1,
    "relatedSteps": [
@@ -664,7 +664,7 @@
     "qtyPerUom": 1,
     "erpStatus": "ACTIVE",
     "match": "Medium",
-    "note": "Part of the M20 cable gland (CS-840) — no separate purchase."
+    "note": "Part of the M25 cable gland (purchasing record CS-840 of the gland) — no separate purchase."
    },
    "workArea": "hardware",
    "packedSeparately": false,
@@ -731,7 +731,7 @@
    "name": "Female ILME connector (supply side)",
    "category": "Electrical",
    "purchasingKey": "Female ILME connector (supply side)",
-   "spec": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry with a black M25 cable gland (supplied STEP model mhv_06_lg25.stp; gland shown as the supplied M20 gland scaled to M25, gland P/N not supplied); mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
+   "spec": "ILME MHV 06 LG25 — hood with a single locking lever, M25 cable entry with a black M25 cable gland (supplied STEP model mhv_06_lg25.stp; gland shown as a representative M25 gland — the supplied gland model scaled — gland P/N not supplied); mates with the TMAV 06 hood (FemaleConnector_Ilme photograph) — supplier and vendor P/N not supplied",
    "nodes": [],
    "image": "assets/unit/hardware/connector-female.jpg",
    "imageKind": "photo",
@@ -2332,13 +2332,13 @@
      "isNew": true
     },
     {
-     "id": "m20-gland-body",
+     "id": "m25-gland-body",
      "qty": 1,
      "use": "On the hood",
      "isNew": true
     },
     {
-     "id": "m20-gland-nut",
+     "id": "m25-gland-nut",
      "qty": 1,
      "use": "On the hood",
      "isNew": true
@@ -2368,7 +2368,7 @@
      "isNew": false
     },
     {
-     "id": "m20-gland-body",
+     "id": "m25-gland-body",
      "qty": 1,
      "use": "Tighten on the jacket",
      "isNew": false

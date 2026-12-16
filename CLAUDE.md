@@ -114,6 +114,16 @@ sessions.
   (`palmOpen` in `GestureClassifier.js`, 0.4 s hold, `rearmMs.palm`); a pause stops the production timer
   (`ProductionSession`, `production_paused_sec`). WebXR asks for optional `plane-detection` / `anchors` and reports
   `xr.features`; preview, `confirm()`, `rotateBy()`, `reset()`. Run `ONLY=v42 npm test` after changes to these.
+- **v4.3.** The parts kit turns on `viewer.turn` (group between the stage and the model root; `KitView.js`, `KIT_TURN` /
+  `KIT_LABELS` in `unit/standards.js`) with four DOM labels (non-overlapping) — identity on every step; the Quick Look kit file
+  gets the turn and label boards from `KitView.quickLookRig`. Step 1 has 21 caulked joints (filter section: `caulk_points`,
+  `CAULK_SECTION_VIEW`, `CAULK_BELOW_*`). Corrected part names: `steps_unit.CAD_RENAME` (published name, CAD name in
+  `cadSource`; `build_unit` restores the CAD names on input); the M25 gland geometry was scaled once by `scale_gland.py`
+  (refuses a second run). Step 20 uses the step-18 bit (`drill(..., bit="placeholder-hex")`) and the compact
+  `RIGHT_ANGLE` adapter; `drill_right_angle` first minimises colliding samples of head / neck / body. Production: START locks
+  navigation (`App.#prodLocked`, `ProductionSession.navigable`); finishing opens `run.verification`
+  (`runs/verification.js`), confirmed on the dashboard (checkbox column, validator on BACK TO ASSEMBLY) before the next unit.
+  Run `ONLY=v43 npm test` after changes to these.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 

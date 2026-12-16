@@ -133,8 +133,8 @@
     "cable-tie",
     "hex-flange-bolt",
     "connector-hood",
-    "m20-gland-body",
-    "m20-gland-nut",
+    "m25-gland-body",
+    "m25-gland-nut",
     "cshm-insert",
     "connector-female",
     "guard-screw",
@@ -569,12 +569,12 @@
    "location": "Hardware bins (bin not identified in the photographs)"
   },
   {
-   "id": "m20-gland-body",
+   "id": "m25-gland-body",
    "station": "hardware",
    "location": "Hardware bins (bin not identified in the photographs)"
   },
   {
-   "id": "m20-gland-nut",
+   "id": "m25-gland-nut",
    "station": "hardware",
    "location": "Hardware bins (bin not identified in the photographs)"
   },
@@ -965,8 +965,8 @@
    "tools": [],
    "hardware": [
     "connector-hood",
-    "m20-gland-body",
-    "m20-gland-nut"
+    "m25-gland-body",
+    "m25-gland-nut"
    ]
   },
   {
@@ -988,7 +988,7 @@
    ],
    "hardware": [
     "connector-hood",
-    "m20-gland-body",
+    "m25-gland-body",
     "connector-female",
     "label-plug-warning",
     "label-230"

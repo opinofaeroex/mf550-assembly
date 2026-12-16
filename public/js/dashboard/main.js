@@ -2,6 +2,7 @@ import { CONFIG } from '../config.js';
 import { DataService } from '../runs/DataService.js';
 import { clock, completedOn, localDate, localTime } from '../runs/analytics.js';
 import { stepUnitBars, unitsVsTime, planTimeline, makeTip, UNIT_COLOURS, MAX_UNITS, DUR_COLOUR, COUNT_COLOUR, TARGET_COLOUR, PLAN_COLOURS } from './charts.js';
+import { verificationOf, validate, confirmVerification, resultOf, stepRequired } from '../runs/verification.js';
 
 /**
  * Assembly & Performance Dashboard (v2.7, v2.8) — dashboard.html. Reads the recorded runs of the unit installation
@@ -12,6 +13,12 @@ import { stepUnitBars, unitsVsTime, planTimeline, makeTip, UNIT_COLOURS, MAX_UNI
  * v2.9: the 45-minute cycle plan — durations shown as minutes:seconds (45:00, 1:15: the step allocations are whole
  * 15-second multiples, so every figure adds up exactly); CYCLE PLAN VS ACTUAL panel (planned, elapsed, remaining,
  * schedule status, progress and a plan / actual timeline) for the selected unit.
+ *
+ * v4.3: POST-ASSEMBLY VERIFICATION of the selected unit (runs/verification.js): a "Verified" checkbox column beside the status
+ * of every step, bulk actions, observations, the operator's confirmation and CONFIRM COMPLETE / INCOMPLETE ASSEMBLY — saved in the
+ * unit's record through the existing persistence (this device's store, or the API's PUT). BACK TO ASSEMBLY validates first: a
+ * production unit awaiting its verification blocks it (rows highlighted, the reason shown, every selection kept); once valid the
+ * verification is saved and the assembly view opens on its initial production screen (clean state). No record is ever deleted.
  *
  * State: selectedUnitId (run id), selectedDate (YYYY-MM-DD, local), range (days of history up to selectedDate, 0 = all),
  * unitSel (units shown in the grouped bars: run id → colour slot), stepView ('all' or a phase number).
@@ -35,6 +42,7 @@ const DEFAULT_UNITS = 4;                                     // latest units sho
 
 const S = {
   ds: null, steps: null, data: null, summary: null, error: null, loading: true,
+  record: null, verify: null, saving: false,                 // v4.3: the selected unit's record and its verification (working copy)
   selectedUnitId: params.get('run') || null, selectedDate: /^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '') ? params.get('date') : today(),
   range: 30, unitSel: null, stepView: 'all',               // unitSel: Map(run id → colour slot); null = the latest units
 };
@@ -80,6 +88,7 @@ function bindControls() {
   $('sel-range').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; S.range = +b.dataset.range; renderAll(); });
   $('btn-refresh').addEventListener('click', () => load());
   bindDelete();
+  bindVerify();
   for (const b of $('sel-range').querySelectorAll('[data-range]')) b.setAttribute('aria-checked', String(+b.dataset.range === S.range));
 }
 
@@ -94,11 +103,13 @@ async function load({ quiet = false } = {}) {
       S.data = data; S.error = null;
       const ids = new Set(data.recent_runs.map((r) => r.id));
       if (!S.selectedUnitId || !ids.has(S.selectedUnitId)) {
+        const wait = data.recent_runs.find((r) => r.verification && r.verification.required && r.verification.state !== 'confirmed');   // v4.3
         const live = data.recent_runs.find((r) => r.status === 'in_progress');
         const last = data.runs.at(-1);
-        S.selectedUnitId = (live || last || data.recent_runs[0] || {}).id || null;
+        S.selectedUnitId = (wait || live || last || data.recent_runs[0] || {}).id || null;
       }
       S.summary = S.selectedUnitId ? await S.ds.summary(S.selectedUnitId) : null;
+      await loadRecord();
     } catch (err) {
       console.warn('[dashboard]', err.message, err.info || '');
       if (!quiet || !S.data) { S.error = err; S.data = null; S.summary = null; }
@@ -106,7 +117,7 @@ async function load({ quiet = false } = {}) {
       S.loading = false; inflight = null;
       $('dash').setAttribute('aria-busy', 'false'); $('dash').classList.remove('is-refreshing');
     }
-    renderAll();
+    S.refreshing = quiet; renderAll(); S.refreshing = false;
   })();
   return inflight;
 }
@@ -115,6 +126,7 @@ async function selectRun(id) {
   S.selectedUnitId = id;
   syncUrl();
   try { S.summary = id ? await S.ds.summary(id) : null; S.error = null; } catch (err) { S.error = err; S.summary = null; }
+  await loadRecord();
   renderAll();
 }
 
@@ -133,6 +145,7 @@ function renderAll() {
   renderKpis();
   renderPlan();
   renderTable();
+  renderVerify();
   renderCharts();
   renderFoot();
 }
@@ -246,7 +259,8 @@ function renderSelector() {
   for (const r of runs) {
     const o = document.createElement('option'); o.value = r.id;
     const t = r.completed_at || r.started_at;
-    o.textContent = `${r.unit_serial_number || 'No serial'} · ${MODE_TEXT[r.mode] || 'Training'} · ${RUN_STATUS[r.status]} · ${localDate(t, tz)} ${localTime(t, tz)}`;
+    const vf = r.verification ? (r.verification.state === 'confirmed' ? ` · verified ${r.verification.result === 'incomplete' ? 'INCOMPLETE' : 'complete'}` : r.verification.required ? ' · verification pending' : '') : '';
+    o.textContent = `${r.unit_serial_number || 'No serial'} · ${MODE_TEXT[r.mode] || 'Training'} · ${RUN_STATUS[r.status]}${vf} · ${localDate(t, tz)} ${localTime(t, tz)}`;
     sel.appendChild(o);
   }
   sel.value = S.selectedUnitId || '';
@@ -385,6 +399,9 @@ function renderPlanKey(withActual) {
 }
 
 function renderTable() {
+  // v4.3: a background refresh never rebuilds the rows under an observation being typed (focus and text are kept)
+  const ae = document.activeElement;
+  if (ae && ae.classList && ae.classList.contains('vobs') && S.verify && S.verify.dirty && S.summary && S.verify.id === S.summary.id && S.refreshing) return;
   const body = $('sum-body'), foot = $('sum-foot'), st = $('sum-state'), meta = $('sum-meta');
   body.replaceChildren(); foot.replaceChildren(); meta.replaceChildren();
   const s = S.summary;
@@ -404,17 +421,19 @@ function renderTable() {
     if (step && step.phase !== phase) {
       phase = step.phase;
       const pr = document.createElement('tr'); pr.className = 'phase-row';
-      td(pr, `Phase ${step.phase} · ${step.phase_title}`).colSpan = 6; body.appendChild(pr);
+      td(pr, `Phase ${step.phase} · ${step.phase_title}`).colSpan = 7; body.appendChild(pr);
     }
     const tr = document.createElement('tr');
     if (r.status === 'in_progress') tr.className = 'is-live';
+    tr.dataset.step = String(r.step_number);
     td(tr, String(r.step_number).padStart(2, '0'), 'sn');
-    td(tr, r.step_name, 'name');
+    const nameCell = td(tr, r.step_name, 'name');
     td(tr, r.target_duration_sec === null ? '—' : mins(r.target_duration_sec), 'num' + (r.target_duration_sec === null ? ' muted-val' : ''));
     const act = r.actual_duration_sec !== null ? mins(r.actual_duration_sec) : r.status === 'in_progress' && r.recorded_sec !== null ? `${mins(r.recorded_sec)} …` : '—';
     td(tr, act, 'num' + (r.actual_duration_sec === null ? ' muted-val' : ''));
     td(tr, r.variance_sec === null ? '—' : signedMin(r.variance_sec), 'num ' + (r.variance_sec === null ? 'muted-val' : r.variance_sec > 0 ? 'var-over' : 'var-under'));
     td(tr, '').appendChild(badge(r.status, STATUS_TEXT[r.status]));
+    verifyCell(tr, nameCell, r);
     body.appendChild(tr);
   }
   const ft = document.createElement('tr');
@@ -425,9 +444,202 @@ function renderTable() {
   const v = s.total_variance_sec;
   td(ft, v === null ? '—' : signedMin(v), 'num ' + (v === null ? 'muted-val' : v > 0 ? 'var-over' : 'var-under'));
   const last = td(ft, '');
-  last.appendChild(s.status === 'completed' ? badge('completed', `Completed ${s.completed_time}`) : s.status === 'in_progress' ? badge('in_progress', 'In progress')
-    : s.status === 'incomplete' ? badge('incomplete', 'Finished early · incomplete') : badge('abandoned', 'Abandoned'));
+  const vd = s.verification && s.verification.state === 'confirmed' ? s.verification : null;     // v4.3: the verified result
+  last.appendChild(s.status === 'completed' ? badge('completed', `Completed ${s.completed_time}${vd ? ' · verified' : ''}`) : s.status === 'in_progress' ? badge('in_progress', 'In progress')
+    : s.status === 'incomplete' ? badge('incomplete', vd ? 'INCOMPLETE · verified' : 'Finished early · incomplete') : badge('abandoned', 'Abandoned'));
+  const vc = td(ft, '', 'vcell');
+  if (S.verify && S.verify.v && S.verify.id === s.id) { const v = S.verify.v; vc.textContent = `${v.steps.filter((x) => x.checked).length}/${v.steps.length}`; vc.title = 'Steps checked'; }
   foot.appendChild(ft);
+}
+
+// ------------------------------------------------------------------------------------------------ v4.3 verification
+/** The selected unit's record and its verification (working copy: the operator's selections are kept across refreshes). */
+async function loadRecord() {
+  const id = S.selectedUnitId;
+  if (!id || !S.summary || !['completed', 'incomplete'].includes(S.summary.status)) { if (!S.verify || S.verify.id !== id) S.verify = null; S.record = null; return; }
+  let rec = null;
+  try { rec = await S.ds.record(id); S.recordError = null; } catch (err) { rec = null; S.recordError = err.message || String(err); }
+  S.record = rec;
+  const base = rec ? verificationOf(rec, S.ds.steps, { appVersion: CONFIG.version }) : null;
+  if (!base) { S.verify = S.recordError ? { id, v: null, error: S.recordError } : null; return; }
+  if (S.verify && S.verify.id === id && S.verify.v && S.verify.dirty && base.state !== 'confirmed') return;   // keep the selections
+  S.verify = { id, v: JSON.parse(JSON.stringify(base)), dirty: false, errors: null };
+}
+
+const vRow = (n) => (S.verify && S.verify.v ? S.verify.v.steps.find((x) => x.step_number === n) : null);
+const vErr = (n) => (S.verify && S.verify.errors ? S.verify.errors.find((e) => e.step_number === n) : null);
+
+/** The "Verified" cell of a step row (checkbox while pending, the result once confirmed) and its observation. */
+function verifyCell(tr, nameCell, row) {
+  const c = td(tr, '', 'vcell');
+  const V = S.verify && S.verify.id === S.summary.id ? S.verify : null;
+  const r = V ? vRow(row.step_number) : null;
+  if (!r) { c.textContent = '—'; c.classList.add('muted-val'); return; }
+  const v = V.v, req = stepRequired(v, r);
+  if (v.state === 'confirmed') {
+    const m = document.createElement('span'); m.className = 'vmark';
+    if (r.recorded === 'pending' && v.flow === 'incomplete') { m.classList.add('pend'); m.textContent = 'NOT DONE'; m.title = 'Confirmed not completed'; }
+    else if (r.checked) { m.classList.add('ok'); m.textContent = '✓'; m.title = 'Verified'; }
+    else { m.classList.add('no'); m.textContent = '✗'; m.title = 'Not verified'; }
+    c.appendChild(m);
+    if (r.observation) { const o = document.createElement('span'); o.className = 'vobs-text'; o.textContent = `Observation: ${r.observation}`; nameCell.appendChild(o); }
+    if (!r.checked) tr.classList.add('v-unchecked');
+    return;
+  }
+  const cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'vchk'; cb.dataset.step = String(r.step_number); cb.checked = !!r.checked;
+  cb.setAttribute('aria-label', req ? `Step ${r.step_number}: confirm that it was not completed` : `Step ${r.step_number} verified`);
+  cb.title = req ? 'Pending step: check to confirm it was NOT completed' : 'Checked = done and verified on the unit (uncheck with an observation)';
+  c.appendChild(cb);
+  if (!r.checked && !req) {
+    tr.classList.add('v-unchecked');
+    const o = document.createElement('input'); o.type = 'text'; o.className = 'vobs'; o.dataset.step = String(r.step_number); o.maxLength = 300;
+    o.placeholder = 'Observation (required): what was found'; o.value = r.observation || ''; o.setAttribute('aria-label', `Step ${r.step_number} observation`);
+    nameCell.appendChild(o);
+  }
+  if (vErr(r.step_number)) tr.classList.add('v-err');
+}
+
+function renderVerify() {
+  const box = $('verify'), V = S.verify && S.summary && S.verify.id === S.summary.id ? S.verify : null;
+  if (!V || S.error) { box.hidden = true; return; }
+  box.hidden = false;
+  const st = $('verify-state'); st.replaceChildren();
+  if (!V.v) { $('verify-help').textContent = `The verification needs the unit's record, which could not be read (${V.error}).`; for (const id of ['verify-bulk', 'verify-err', 'verify-done']) $(id).hidden = true; box.classList.add('is-confirmed'); return; }
+  const v = V.v, confirmed = v.state === 'confirmed', res = resultOf(v);
+  box.classList.toggle('is-confirmed', confirmed);
+  box.dataset.flow = v.flow; box.dataset.state = v.state;
+  st.appendChild(confirmed ? badge(v.result === 'complete' ? 'v_complete' : 'v_incomplete', v.result === 'complete' ? 'Verified complete' : 'Verified INCOMPLETE')
+    : badge('v_pending', v.required ? 'Verification required' : 'Verification (optional)'));
+  $('verify-help').textContent = confirmed ? ''
+    : v.flow === 'complete'
+      ? 'The session saved this unit as completed. Every step is checked: uncheck a step that is not done correctly on the unit and write what was found — one unchecked step makes the unit INCOMPLETE. Then confirm.'
+      : 'The session was finished early: this unit is INCOMPLETE. Check each pending step to confirm it was not completed (Select all pending), note the problems, then confirm. Pending steps are never marked as completed.'
+        + (v.required ? '' : '');
+  $('v-check-all').hidden = v.flow !== 'complete'; $('v-select-pending').hidden = v.flow !== 'incomplete';
+  const pend = v.steps.filter((r) => stepRequired(v, r));
+  $('verify-count').textContent = v.flow === 'complete' ? `${v.steps.filter((r) => r.checked).length} of ${v.steps.length} steps checked`
+    : `${pend.filter((r) => r.checked).length} of ${pend.length} pending steps confirmed`;
+  $('v-notes-label').textContent = v.flow === 'complete' ? 'Observations / problems found' : 'Problems found (why the assembly is incomplete)';
+  $('v-notes').placeholder = v.flow === 'complete' ? 'What was found on the unit (optional when every step is verified)' : 'What stopped the assembly, what is missing or damaged';
+  const notes = $('v-notes'); if (document.activeElement !== notes) notes.value = v.observations || '';
+  $('v-op-ok').checked = !!(v.operator && v.operator.confirmed);
+  const nm = $('v-op-name'); if (document.activeElement !== nm) nm.value = (v.operator && v.operator.name) || '';
+  const btn = $('v-confirm'); btn.textContent = res === 'complete' ? 'CONFIRM COMPLETE ASSEMBLY' : 'CONFIRM INCOMPLETE ASSEMBLY'; btn.disabled = S.saving;
+  btn.dataset.result = res;
+  const err = $('verify-err'), errs = V.errors || [];
+  err.hidden = !errs.length; err.replaceChildren();
+  if (errs.length) {
+    const b = document.createElement('b'); b.textContent = V.blockedBack ? 'BACK TO ASSEMBLY is blocked — the verification is not complete:' : 'The verification cannot be confirmed yet:';
+    const ul = document.createElement('ul'), li = (t) => { const x = document.createElement('li'); x.textContent = t; ul.appendChild(x); };
+    const pend = errs.filter((e) => e.field === 'pending').map((e) => e.step_number), obs = errs.filter((e) => e.field === 'observation');
+    if (pend.length) li(`${pend.length} pending step${pend.length > 1 ? 's are' : ' is'} not confirmed as not completed (step${pend.length > 1 ? 's' : ''} ${spans(pend)}) — check ${pend.length > 1 ? 'them' : 'it'} or use "Select all pending".`);
+    for (const e of obs.slice(0, 8)) li(e.message);
+    if (obs.length > 8) li(`… and ${obs.length - 8} more unchecked steps without an observation (highlighted in the table).`);
+    for (const e of errs.filter((x) => x.step_number === null)) li(e.message);
+    err.append(b, ul);
+  }
+  document.querySelector('.verify-check').classList.toggle('v-err', errs.some((e) => e.field === 'operator'));
+  box.classList.toggle('has-error', !!errs.length);
+  const done = $('verify-done'); done.hidden = !confirmed;
+  if (confirmed) {
+    const who = v.operator && v.operator.name ? ` by ${v.operator.name}` : ' by the operator';
+    done.textContent = `${v.result === 'complete' ? 'Verified COMPLETE' : 'Verified INCOMPLETE'} on ${localDate(v.confirmed_at, tz)} ${localTime(v.confirmed_at, tz)}${who}`
+      + ` · ${v.steps.filter((r) => r.checked && !(r.recorded === 'pending' && v.flow === 'incomplete')).length} of ${v.steps.length} steps verified done`
+      + (v.original_status === 'completed' && v.result === 'incomplete' ? ' · saved as completed by the session, now INCOMPLETE' : '')
+      + (v.observations ? ` · Observations: ${v.observations}` : '');
+  }
+}
+
+/** "7–12, 15, 20–37": step numbers as ranges. */
+function spans(ns) {
+  const out = []; let a = null, b = null;
+  for (const n of [...ns].sort((x, y) => x - y)) { if (a !== null && n === b + 1) b = n; else { if (a !== null) out.push(a === b ? `${a}` : `${a}–${b}`); a = b = n; } }
+  if (a !== null) out.push(a === b ? `${a}` : `${a}–${b}`);
+  return out.join(', ');
+}
+
+function touch() { if (S.verify) { S.verify.dirty = true; if (S.verify.errors) S.verify.errors = validate(S.verify.v).errors.length ? S.verify.errors : null; } }
+
+function bindVerify() {
+  const body = $('sum-body');
+  body.addEventListener('change', (e) => {
+    const cb = e.target.closest('.vchk'); if (!cb || !S.verify || !S.verify.v) return;
+    const r = vRow(+cb.dataset.step); if (!r) return;
+    r.checked = cb.checked; if (r.checked) r.observation = r.observation || '';
+    touch(); recheck(); renderTable(); renderVerify();
+    if (!cb.checked) { const o = body.querySelector(`.vobs[data-step="${cb.dataset.step}"]`); if (o) o.focus(); }
+  });
+  body.addEventListener('input', (e) => {
+    const o = e.target.closest('.vobs'); if (!o || !S.verify || !S.verify.v) return;
+    const r = vRow(+o.dataset.step); if (r) { r.observation = o.value; touch(); }
+  });
+  body.addEventListener('focusout', (e) => { if (e.target.closest('.vobs') && S.verify && S.verify.errors) { recheck(); renderTable(); renderVerify(); } });
+  $('v-check-all').addEventListener('click', () => { if (!S.verify || !S.verify.v) return; for (const r of S.verify.v.steps) r.checked = true; touch(); recheck(); renderTable(); renderVerify(); });
+  $('v-select-pending').addEventListener('click', () => { const v = S.verify && S.verify.v; if (!v) return; for (const r of v.steps) if (stepRequired(v, r)) r.checked = true; touch(); recheck(); renderTable(); renderVerify(); });
+  $('v-notes').addEventListener('input', (e) => { if (S.verify && S.verify.v) { S.verify.v.observations = e.target.value; touch(); } });
+  $('v-op-name').addEventListener('input', (e) => { if (S.verify && S.verify.v) { S.verify.v.operator = { ...(S.verify.v.operator || {}), name: e.target.value }; touch(); } });
+  $('v-op-ok').addEventListener('change', (e) => { if (S.verify && S.verify.v) { S.verify.v.operator = { ...(S.verify.v.operator || {}), confirmed: e.target.checked }; touch(); recheck(); renderVerify(); } });
+  $('v-confirm').addEventListener('click', () => confirmVerify());
+  $('btn-back').addEventListener('click', onBack);
+}
+
+/** Errors shown so far are re-evaluated as the operator fixes them (the highlight follows; nothing new is flagged early). */
+function recheck() { if (S.verify && S.verify.errors && S.verify.v) { const e = validate(S.verify.v).errors; S.verify.errors = e.length ? e : null; if (!e.length) S.verify.blockedBack = false; } }
+
+/** CONFIRM (and BACK TO ASSEMBLY): validate, then save the verified record. Resolves true once saved (or nothing to save). */
+async function confirmVerify({ fromBack = false } = {}) {
+  const V = S.verify;
+  if (!V || !V.v || V.v.state === 'confirmed') return true;
+  if (S.saving) return false;
+  const chk = validate(V.v);
+  if (!chk.ok) {
+    V.errors = chk.errors; V.blockedBack = fromBack;
+    renderTable(); renderVerify();
+    const first = chk.errors.find((e) => e.step_number !== null);
+    const row = first ? document.querySelector(`#sum-body tr[data-step="${first.step_number}"]`) : null;
+    (row || $('verify')).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    flash(fromBack ? 'BACK TO ASSEMBLY is blocked: complete the verification (highlighted).' : 'The verification is not complete (highlighted).');
+    return false;
+  }
+  S.saving = true; renderVerify();
+  try {
+    const rec = (await S.ds.record(V.id)) || S.record;
+    if (!rec) throw new Error('the unit record no longer exists');
+    const updated = confirmVerification(rec, V.v, { now: new Date().toISOString() });
+    await S.ds.save(updated);
+    try { if (S.channel) S.channel.postMessage({ type: 'verified', id: V.id }); } catch { /* channel closed */ }
+    S.verify = { id: V.id, v: updated.verification, dirty: false, errors: null };
+    S.saving = false;
+    await load({ quiet: true });
+    flash(`Unit ${unitName(updated)} verified: ${updated.verification.result === 'complete' ? 'COMPLETE' : 'INCOMPLETE'} — saved.`);
+    return true;
+  } catch (err) {
+    S.saving = false;
+    V.errors = [{ step_number: null, field: 'save', message: `Not saved: ${err.message || err}. Nothing was changed — try again.` }];
+    renderVerify();
+    return false;
+  }
+}
+
+/** v4.3: BACK TO ASSEMBLY — the validator. */
+async function onBack(e) {
+  const V = S.verify && S.verify.v && S.verify.v.state !== 'confirmed' ? S.verify : null;
+  const needsThis = !!(V && (V.v.required || V.dirty));
+  const other = (S.data ? S.data.recent_runs : []).find((r) => r.id !== S.selectedUnitId && r.verification && r.verification.required && r.verification.state !== 'confirmed');
+  if (!needsThis && !other) return;                                     // nothing to verify: the link works as before
+  e.preventDefault();
+  if (needsThis) {
+    const prod = V.v.required || V.v.session.mode === 'production';
+    const ok = await confirmVerify({ fromBack: true });
+    if (!ok) return;
+    const more = (S.data ? S.data.recent_runs : []).find((r) => r.id !== V.id && r.verification && r.verification.required && r.verification.state !== 'confirmed');
+    if (more) { await selectRun(more.id); flash(`Unit ${unitName(more)} also awaits its verification — verify it before going back.`); return; }
+    location.href = prod ? './?mode=production' : $('btn-back').getAttribute('href');      // the initial production screen, clean
+    return;
+  }
+  await selectRun(other.id);
+  if (S.verify && S.verify.v) { S.verify.errors = validate(S.verify.v).errors; S.verify.blockedBack = true; renderTable(); renderVerify(); }
+  flash(`BACK TO ASSEMBLY is blocked: unit ${unitName(other)} awaits its verification.`);
 }
 
 /** First day (YYYY-MM-DD) of the history window ending on selectedDate (null = all). */

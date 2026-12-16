@@ -12,6 +12,7 @@ import { RunStore } from './RunStore.js';
  *                   GET  {base}/api/assemblies/:id/summary              -> summarize() shape
  *                   PUT  {base}/api/assemblies/:id                      <- run record (the recorder, create or update)
  *                   DELETE {base}/api/assemblies/:id                    v2.9: delete ONE stored unit (dashboard)
+ *                   GET  {base}/api/assemblies/:id                      v4.3: the run record (verification on the dashboard)
  *                 No credentials are sent or stored by the frontend (the API is expected to authorise the station by
  *                 its network / an auth proxy — README); responses are validated before use and never replaced by
  *                 made-up data when the request fails (the error is shown with a retry).
@@ -72,6 +73,32 @@ export class DataService {
     const d = await this.#get(`/api/assemblies/${encodeURIComponent(id)}/summary`);
     if (!d || d.id !== id || !Array.isArray(d.steps)) throw new DataError('Unexpected summary response (id, steps expected)');
     return d;
+  }
+
+  /** v4.3: the stored run record itself (the dashboard's verification reads and updates it). null when it does not exist. */
+  async record(id) {
+    if (!id) return null;
+    if (this.mode === 'local') { await this.store.open(); return this.store.get(id); }
+    this.cache.delete(`${this.base}/api/assemblies/${encodeURIComponent(id)}`);
+    return this.#get(`/api/assemblies/${encodeURIComponent(id)}`, 0);
+  }
+
+  /**
+   * v4.3: save an updated run record (the verification) through the EXISTING persistence — this device's store, or the API's
+   * PUT (the recorder's own call). Rejects with a DataError when it could not be saved (nothing is changed then).
+   */
+  async save(run) {
+    if (!run || !run.id) throw new DataError('No run to save');
+    this.cache.clear();
+    if (this.mode === 'local') {
+      try { await this.store.put(run); return true; } catch (err) { throw new DataError(`this device's storage refused it (${err && err.message ? err.message : err})`); }
+    }
+    let res;
+    try {
+      res = await this.fetch(`${this.base}/api/assemblies/${encodeURIComponent(run.id)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(run), credentials: 'omit' });
+    } catch (err) { throw new DataError(`The assembly API at ${this.base} could not be reached`, { cause: err && err.message }); }
+    if (!res.ok) throw new DataError(`The assembly API answered ${res.status} ${res.statusText || ''}`.trim(), { status: res.status });
+    return true;
   }
 
   /**

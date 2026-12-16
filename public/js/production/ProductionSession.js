@@ -1,4 +1,5 @@
-import { clock } from '../runs/analytics.js';
+import { clock, workflowSteps } from '../runs/analytics.js';
+import { newVerification, awaitingVerification } from '../runs/verification.js';
 
 /**
  * ProductionSession (v4.0) — Unit Installation Production: an operator assembles a real unit against the 45-minute target.
@@ -18,12 +19,18 @@ import { clock } from '../runs/analytics.js';
  *   Finish   stops the sequence, the animation and the timer and saves the run through RunRecorder.completeRun — 'completed'
  *            when every step before the last was completed and the last step is on screen, otherwise 'incomplete' (finished
  *            early: never shown as completed). The record keeps the session: start, finish, wall-clock time, target, exceeded.
+ *   v4.3     START is mandatory: before it the position never changes (App: NEXT, keys, gestures, AR, step list are locked);
+ *            one Start per session. Finish opens the unit's VERIFICATION (run.verification, verification.js — required): the
+ *            next unit can start only once that unit is verified and confirmed on the Dashboard (BACK TO ASSEMBLY / CONFIRM),
+ *            also after a reload (the store is checked for a production unit awaiting verification).
  *   Refresh  the run in progress is resumed by the recorder (its own mode only): the timer continues from the recorded start
  *            (the time the page was closed counts — it is production time) and the first step not completed plays again.
  */
 export class ProductionSession {
-  constructor({ app, seq, recorder, steps, targets, els, toast = () => {}, now = () => Date.now() }) {
-    Object.assign(this, { app, seq, recorder, steps, targets, els, toast, now });
+  constructor({ app, seq, recorder, steps, targets, els, toast = () => {}, now = () => Date.now(), version = null, dashboardHref = () => 'dashboard.html' }) {
+    Object.assign(this, { app, seq, recorder, steps, targets, els, toast, now, version, dashboardHref });
+    this.awaiting = null;            // v4.3: { id, serial } of a saved production unit awaiting its verification (or null)
+    this.gateReady = false;
     this.target = targets && targets.cycle ? targets.cycle : null;       // 2700 s (45:00) — cycle_target_sec
     this.state = 'ready';            // ready | running | done (last step's planned time over) | confirm | saving | finished | error
     this.stepClock = 0;              // real seconds the current step has played (pauses excluded)
@@ -42,6 +49,23 @@ export class ProductionSession {
     if (!this.target) { this.state = 'error'; this.message = 'The production target (cycle_target_sec in step-targets.json) is not available: the session cannot start.'; }
     else if (recorder.run) this.#resume();
     this.render();
+    this.refreshGate();
+    try { this.channel = new BroadcastChannel('mf550-runs'); this.channel.addEventListener('message', (e) => { if (e.data && ['verified', 'deleted'].includes(e.data.type)) this.refreshGate(); }); } catch { this.channel = null; }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.refreshGate(); });
+  }
+
+  /** v4.3: is a saved production unit still waiting for its verification (this device's records)? */
+  async refreshGate() {
+    try {
+      const all = this.recorder.store && this.recorder.store.all ? await this.recorder.store.all() : [];
+      const wait = all.filter((r) => (r.mode || 'training') === 'production' && awaitingVerification(r))
+        .sort((a, b) => String(b.finished_at || b.completed_at || '').localeCompare(String(a.finished_at || a.completed_at || '')));
+      this.awaiting = wait.length ? { id: wait[0].id, serial: wait[0].unit_serial_number || null } : null;
+    } catch (err) { console.warn('[production] verification check:', err && err.message); this.awaiting = null; }
+    this.gateReady = true;
+    if (!this.awaiting && /Verify the saved unit|is not verified yet/.test(this.message)) this.message = '';
+    this.key = null; this.render();
+    return this.awaiting;
   }
 
   get startedAt() { const r = this.recorder.run; return r ? Date.parse(r.production_started_at || r.started_at) : null; }
@@ -51,6 +75,8 @@ export class ProductionSession {
     return done + (this.pausedSince !== null ? Math.max(0, (this.now() - this.pausedSince) / 1000) : 0);
   }
   get paused() { return this.pausedSince !== null; }
+  /** v4.3: the position may change (NEXT, keys, gestures, AR) only while a session runs — START is mandatory. */
+  get navigable() { return ['running', 'done', 'confirm'].includes(this.state); }
   get elapsed() { const s = this.startedAt; return s === null ? 0 : Math.max(0, (this.now() - s) / 1000 - this.pausedSec); }
 
   /** v4.2: the operator paused / resumed the step (any source): the session timer stops / continues with it. */
@@ -82,7 +108,12 @@ export class ProductionSession {
 
   // ------------------------------------------------------------------ session
   start() {
-    if (this.state !== 'ready' && this.state !== 'finished') return false;
+    if (this.state !== 'ready' && this.state !== 'finished') return false;       // v4.3: one Start per session (no duplicate init)
+    if (!this.gateReady) { this.refreshGate().then(() => { if (!this.awaiting) this.start(); }); return false; }
+    if (this.awaiting) {                                                          // v4.3: the saved unit is verified first
+      this.message = `Unit ${this.awaiting.serial || '(no serial)'} is not verified yet: open the Dashboard, check its steps and confirm the verification. Then start the next unit.`;
+      this.key = null; this.render(); return false;
+    }
     const missing = this.steps.map((s, i) => (this.plannedOf(i) === null ? i + 1 : null)).filter((x) => x !== null);
     const run = this.recorder.start({ production_started_at: new Date(this.now()).toISOString(), production_target_sec: this.target,
       production_missing_plan: missing });
@@ -121,17 +152,21 @@ export class ProductionSession {
     const finishedAt = this.now(), elapsed = Math.round(this.elapsed * 10) / 10;
     const pos = this.seq.isStep ? this.seq.pos : null;
     try {
-      const snap = await this.recorder.completeRun({ status: complete ? 'completed' : 'incomplete', fields: (run) => ({
-        production: { target_sec: this.target, started_at: run.production_started_at || run.started_at, finished_at: new Date(finishedAt).toISOString(),
+      const snap = await this.recorder.completeRun({ status: complete ? 'completed' : 'incomplete', fields: (run) => {
+        const production = { target_sec: this.target, started_at: run.production_started_at || run.started_at, finished_at: new Date(finishedAt).toISOString(),
           elapsed_sec: elapsed, paused_sec: Math.round((run.production_paused_sec || 0) * 10) / 10,
           exceeded: elapsed > this.target, completion: complete ? 'completed' : 'finished_early',
           steps_completed: run.steps.filter((x) => x.completed_at).length, steps_total: this.steps.length,
-          last_step: pos !== null ? pos + 1 : null, missing_plan: run.production_missing_plan || [] },
-      }) });
+          last_step: pos !== null ? pos + 1 : null, missing_plan: run.production_missing_plan || [] };
+        // v4.3: the unit's verification is opened (required before the next unit): the Dashboard checks it step by step
+        const verification = newVerification({ ...run, production }, workflowSteps(this.steps), { required: true, now: new Date(finishedAt).toISOString(), appVersion: this.version });
+        return { production, verification };
+      } });
+      this.awaiting = { id: snap.id, serial: snap.unit_serial_number || null }; this.gateReady = true;
       this.summary = snap;
       this.state = 'finished';
       this.message = '';
-      this.toast(complete ? 'Production session saved: completed.' : 'Production session saved as incomplete (finished early).');
+      this.toast((complete ? 'Production session saved: completed.' : 'Production session saved as incomplete (finished early).') + ' Verify the unit on the Dashboard before the next one.');
     } catch (err) {
       this.state = complete ? 'done' : 'running';
       this.message = `The session could not be saved (${err.message}). It is still in progress — try Finish again.`;
@@ -208,8 +243,9 @@ export class ProductionSession {
     const planned = pos !== null ? this.planned : null;
     const stepLeft = planned !== null ? Math.max(0, planned - this.stepClock) : null;
     const doneCount = run ? run.steps.filter((x) => x.completed_at).length : 0;
-    const key = [this.state, pos, planned, this.message, this.summary ? this.summary.id : '', this.passes, this.state === 'confirm' ? doneCount : '', this.paused].join('|');
+    const key = [this.state, pos, planned, this.message, this.summary ? this.summary.id : '', this.passes, this.state === 'confirm' ? doneCount : '', this.paused, this.awaiting ? this.awaiting.id : ''].join('|');
     els.root.dataset.state = this.state;
+    if (this.state !== this.lastState) { this.lastState = this.state; if (this.app.refreshNavigation) this.app.refreshNavigation(); }   // v4.3: lock / unlock
     els.root.classList.toggle('is-over', over);
     els.root.classList.toggle('is-paused', this.paused);
     if (key !== this.key) {
@@ -217,12 +253,18 @@ export class ProductionSession {
       const btn = (id, label, cls, dis = false) => `<button type="button" class="btn ${cls}" data-act="${id}"${dis ? ' disabled' : ''}>${label}</button>`;
       let actions = '';
       if (this.state === 'ready' || this.state === 'error') actions = btn('start', 'Start', 'btn-accent prod-start', this.state === 'error');
-      else if (this.state === 'finished') actions = btn('start', 'Start next unit', 'btn-accent prod-start');
+      else if (this.state === 'finished' || (this.state === 'ready' && this.awaiting)) {
+        // v4.3: the saved unit is verified on the Dashboard first (its step checklist, CONFIRM) — then the next unit starts
+        const id = this.awaiting ? this.awaiting.id : this.summary ? this.summary.id : null;
+        actions = (this.awaiting ? `<a class="btn btn-accent prod-verify" data-act="verify" href="${esc(this.dashboardHref(id))}">Verify unit in Dashboard</a>` : '')
+          + btn('start', this.state === 'finished' ? 'Start next unit' : 'Start', 'btn-ghost prod-start', !!this.awaiting);
+      }
       else if (this.state === 'confirm') actions = `<span class="prod-confirm">Finish now? ${doneCount} of ${this.steps.length} steps completed — it is saved as incomplete.</span>`
         + btn('finish', 'Finish (incomplete)', 'btn-danger') + btn('cancel', 'Continue', 'btn-ghost');
       else actions = btn('finish', 'Finish', this.state === 'done' ? 'btn-accent prod-finish' : 'btn-ghost prod-finish', this.state === 'saving');
-      const stepTxt = pos !== null ? `Step ${pos + 1} / ${this.steps.length} · ${esc(this.steps[pos].title)}` : (this.state === 'finished' ? 'Session saved' : 'Not started');
-      const plannedTxt = pos === null ? '' : planned === null ? '<span class="prod-warn">No planned time — press NEXT when done</span>'
+      const stepTxt = pos !== null && this.navigable ? `Step ${pos + 1} / ${this.steps.length} · ${esc(this.steps[pos].title)}`
+        : this.state === 'finished' ? 'Session saved' : this.awaiting ? 'Waiting for the verification of the last unit' : 'Not started';
+      const plannedTxt = pos === null || !this.navigable ? '' : planned === null ? '<span class="prod-warn">No planned time — press NEXT when done</span>'
         : `Planned <b>${clock(planned)}</b> · <span data-v="left"></span> left${this.passes > 1 ? ` · animation ×${this.passes}` : ''}`;
       let result = '';
       if (this.state === 'finished' && this.summary) {
@@ -250,6 +292,7 @@ export class ProductionSession {
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
     const a = b.dataset.act;
+    if (a === 'verify') return;                                         // a link: the Dashboard opens on that unit
     if (a === 'start') this.start();
     else if (a === 'finish') this.requestFinish();
     else if (a === 'cancel') { this.state = this.seq.pos === this.seq.last && this.stepClock >= (this.planned || Infinity) ? 'done' : 'running'; this.render(); }

@@ -54,8 +54,9 @@ def m25_gland():
     body = M["V::M20 Cable Gland Body"]; thread = body[body[:, 1] < seat_y - 1.0]           # the thread in the hood bore
     c = np.array([(thread[:, 0].min() + thread[:, 0].max()) / 2, seat_y, (thread[:, 2].min() + thread[:, 2].max()) / 2])
     ms = []
+    k = 1.0 if "META::gland_m25" in M else GLAND_SCALE                  # v4.3: the cache gland is already M25 (scale_gland.py)
     for n in GLAND_PARTS:
-        V = (M[f"V::{n}"].astype(float) - c) * GLAND_SCALE + (0.0, ENTRY_Y, 0.0)
+        V = (M[f"V::{n}"].astype(float) - c) * k + (0.0, ENTRY_Y, 0.0)
         ms.append(trimesh.Trimesh(V, M[f"F::{n}"], process=False))
     return trimesh.util.concatenate(ms)
 # STEP (mm) -> connector frame (m): x' = x, y' = z, z' = -y

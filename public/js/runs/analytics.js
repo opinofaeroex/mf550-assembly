@@ -147,6 +147,7 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
     id: run.id, workflow: run.workflow, workflow_version: run.workflow_version || null,
     unit_serial_number: run.unit_serial_number || null, status: run.status,
     mode: run.mode || 'training', production: run.production || null, finished_at: run.finished_at || null,   // v4.0
+    verification: run.verification || null,                                     // v4.3: post-assembly verification (verification.js)
     started_at: run.started_at, completed_at: run.status === 'completed' ? run.completed_at || null : null,
     assembly_date: localDate(run.status === 'completed' && run.completed_at ? run.completed_at : run.started_at, tz),
     completed_time: run.status === 'completed' ? localTime(run.completed_at, tz) : null,
@@ -260,7 +261,8 @@ export function analytics(runs, steps, targets, { tz = 'UTC', recent = 200 } = {
       steps: s.steps.map((x) => ({ step_number: x.step_number, actual_duration_sec: x.actual_duration_sec })),
     })),
     recent_runs: listed.map((r) => ({ id: r.id, unit_serial_number: r.unit_serial_number || null, status: r.status, mode: r.mode || 'training',
-      started_at: r.started_at, completed_at: r.status === 'completed' ? r.completed_at || null : null, finished_at: r.finished_at || null })),
+      started_at: r.started_at, completed_at: r.status === 'completed' ? r.completed_at || null : null, finished_at: r.finished_at || null,
+      verification: r.verification ? { required: !!r.verification.required, state: r.verification.state, result: r.verification.result || null } : null })),   // v4.3
   };
 }
 
