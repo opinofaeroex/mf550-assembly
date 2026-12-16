@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { ShapeKit, flatten } from './Shapes.js';
+import { applyToolColourFixes } from '../unit/toolFixes.js';   // v4.4
 import { esc } from '../ui/text.js';
 import { HardwareCatalog, NOT_PROVIDED } from '../unit/Hardware.js';
 import { sectionOf, workAreaNarration } from './narration.js';
@@ -167,7 +168,7 @@ export class WorkArea {
     // socket and in the photographed colours); the tutorial's own model if a copy is missing
     await Promise.all([...toolIds].map(async (id) => {
       for (const dir of ['workarea/tools', 'unit/tools']) {
-        try { tools[id] = (await loader.loadAsync(`${this.base}${dir}/${id}.glb`)).scene; return; } catch { tools[id] = null; }
+        try { tools[id] = (await loader.loadAsync(`${this.base}${dir}/${id}.glb`)).scene; applyToolColourFixes(tools[id], id); return; } catch { tools[id] = null; }
       }
     }));
     let unitNodes = null;

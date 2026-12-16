@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import sys
 from collections import Counter, OrderedDict
@@ -452,18 +453,20 @@ class Step:
     # ---------------------------------------------------------------- tools
     def _drill_mesh(self, af, ext=0.0):
         """Drill collision mesh with the socket (tool y 0..50.5 mm) scaled radially as on screen.
-        v2.2: ext = socket extension bar (mm): the drill body sits ext further back, a Ø12 mm bar between."""
-        key = ("drill", round(af, 2)) if not ext else ("drill", round(af, 2), round(ext, 1))
+        v2.2: ext = socket extension bar (mm): the drill body sits ext further back, a Ø12 mm bar between.
+        v4.4: the bar runs from the socket / bit holder up to the chuck's nose (no gap), the drill body centred on it."""
+        key = ("drill", round(af, 2)) if not ext else ("drill", round(af, 2), round(ext, 1), "v44")
         if key not in self.u.tmesh:
             m = self.u.tmesh["drill"].copy(); v = m.vertices.copy()
             sel = v[:, 1] < 50.6; k = af / SOCKET_SUPPLIED_AF
             v[sel, 0] *= k; v[sel, 2] *= k
-            if ext: v[~sel, 1] += ext
+            if ext: v[~sel, 1] += ext; v[~sel, 2] -= S.DRILL.chuck_axis_z_mm
             m.vertices = v
             if ext:
-                bar = trimesh.creation.cylinder(radius=S.DRILL.ext_r, height=ext + 6, sections=12)
+                y0, y1 = 47.5, S.DRILL.chuck_nose_mm + ext + 0.5
+                bar = trimesh.creation.cylinder(radius=S.DRILL.ext_r, height=y1 - y0, sections=12)
                 bar.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, (1, 0, 0)))
-                bar.apply_translation((0, 50.5 + (ext + 6) / 2 - 3, 0))
+                bar.apply_translation((0, (y0 + y1) / 2, 0))
                 m = trimesh.util.concatenate([m, bar])
             self.u.tmesh[key] = m
         return self.u.tmesh[key]
@@ -506,50 +509,264 @@ class Step:
             self.u.tmesh[key] = trimesh.util.concatenate(([hexb] if key[2] else []) + [head, neck, shank, body])
         return self.u.tmesh[key]
 
+    def _ra_poses(self, eng, off, side, lift, out):
+        """Sampled poses of one right-angle screw: working, lowering, lift and the whole slide out and in (v4.3: dense)."""
+        RA = S.RIGHT_ANGLE
+        return ([eng + off, eng] + [eng + off * u for u in (0.25, 0.5, 0.75)] + [eng + side * lift * u for u in (0.2, 0.4, 0.6, 0.8, 1.0)]
+                + [eng + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 12)]
+                + [eng + off + side * lift * u for u in (0.5, 1.0)]
+                + [eng + off + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 12)])
+
+    def _ra_score(self, variant, q, x, lift, out, stop_on_body=False):
+        """(n_rest, n_hit, worst): samples where the head, neck or drill body collide, samples where anything collides (the
+        bit alone may be blocked by a CAD flange over the screw), deepest penetration per part."""
+        mesh = self._ra_mesh(variant); mesh_nb = self._ra_mesh(variant, bit=False)
+        worst = {}; n_hit = 0; n_rest = 0
+        for P in self._ra_poses(x["eng"], x["off"], x["side"], lift, out):
+            hh = self._pose_hits(mesh, P, q, x["allow"]); n_hit += bool(hh)
+            if hh:
+                rest = bool(self._pose_hits(mesh_nb, P, q, x["allow"])); n_rest += rest
+                if rest and stop_on_body: return n_rest, n_hit, hh
+            for nm, dd in hh.items(): worst[nm] = max(worst.get(nm, 0), dd)
+        return n_rest, n_hit, worst
+
+    def _ra_candidates(self, side, hints):
+        """(variant, q, out) — variant of the drill's handle x roll about the screw axis; duplicates left out."""
+        out_l = []
+        for variant in ("side+", "side-", "up"):
+            seen = []
+            for h in hints:
+                for k in range(S.TOOL.roll_steps):
+                    rot = quat_axis_angle(side, k * math.pi / (S.TOOL.roll_steps / 2))
+                    xh = quat_to_mat(rot) @ unit(h)
+                    if np.linalg.norm(xh - side * (xh @ side)) < 1e-3: continue
+                    q = frame_quat(side, xh)
+                    if any(abs(float(np.dot(q, s_))) > 1 - 1e-6 for s_ in seen): continue
+                    seen.append(q)
+                    out_l.append((variant, q, quat_to_mat(q) @ np.array([-1.0, 0, 0])))   # the neck's direction: the head comes from there
+        return out_l
+
+    def _ra_move(self, mesh, a, qa, b, qb, side, allow):
+        """v4.4: the move between two screws (slid out of one -> in front of the next): a straight line (raised away from the
+        work if needed: up, across, down — TOOL.hop_raise); where the orientation changes, the tool turns on the way (slerp),
+        sampled every 10 mm and 5°. Returns the raise (mm) of the first clear path, None if none is clear."""
+        turn = math.degrees(2 * math.acos(min(1.0, abs(float(np.dot(qa, qb))))))
+        for extra in S.TOOL.hop_raise:
+            pts = [a, a + side * extra, b + side * extra, b] if extra else [a, b]
+            qs_ = [qa, qa, qb, qb] if extra else [qa, qb]
+            clear = True
+            for k in range(len(pts) - 1):
+                p0, p1, q0, q1 = pts[k], pts[k + 1], qs_[k], qs_[k + 1]
+                m = max(2, int(math.ceil(max(float(np.linalg.norm(p1 - p0)) / 10.0, (turn if q0 is not q1 else 0) / 5.0))) + 1)
+                for u in np.linspace(0, 1, m):
+                    if self._pose_hits(mesh, p0 * (1 - u) + p1 * u, slerp(q0, q1, u), allow): clear = False; break
+                if not clear: break
+            if clear: return extra
+        return None
+
+    def _ra_plan(self, info, hints):
+        """v4.4: the right-angle screws in ONE track, the drill turned as little as possible. Per drill variant: every orientation
+        (roll about the screw axis) is scored per screw (head, neck and drill body clear on the whole working pose / lift / slide,
+        then the fewest bit-only contacts, then the lowest lift); screws are grouped — the orientation that serves the longest
+        chain of screws (nearest next, translation-only hops clear) first, then the rest — and the groups joined by one turn in
+        the open, checked. The plan with the fewest groups (then the smallest total turn, the fewest contacts) wins.
+        Returns (variant, visits, moves) or None."""
+        RA = S.RIGHT_ANGLE
+        side = info[0]["side"]; allow_all = set().union(*[x["allow"] for x in info]); n = len(info)
+        cands = self._ra_candidates(side, hints)
+        table = []
+        for variant, q, out in cands:
+            per = []
+            for x in info:
+                best_l = None
+                for lift in RA.lifts:
+                    n_rest, n_hit, worst = self._ra_score(variant, q, x, lift, out, stop_on_body=True)
+                    if n_rest: continue
+                    if best_l is None or n_hit < best_l[1]: best_l = (lift, n_hit, worst)
+                    if not n_hit: break
+                per.append(best_l)
+            table.append(per)
+        slid_out = lambda i, c: info[i]["eng"] + side * table[c][i][0] + cands[c][2] * RA.slide
+        far_in = lambda i, c: info[i]["eng"] + info[i]["off"] + side * table[c][i][0] + cands[c][2] * RA.slide
+        hop_cache = {}
+        def hop(i, j, c):
+            k = (i, j, c)
+            if k not in hop_cache:
+                hop_cache[k] = self._ra_move(self._ra_mesh(cands[c][0]), slid_out(i, c), cands[c][1], far_in(j, c), cands[c][1], side, allow_all)
+            return hop_cache[k]
+        def chain(c, pool):
+            """Longest chain of screws in `pool` served by candidate c: nearest next, every hop clear (translation only)."""
+            ok = [i for i in pool if table[c][i] is not None]
+            best = []
+            for s0 in ok:
+                ch, hops = [s0], []
+                while True:
+                    rest = [i for i in ok if i not in ch]
+                    if not rest: break
+                    j = min(rest, key=lambda i: np.linalg.norm(info[i]["head"] - info[ch[-1]]["head"]))
+                    h = hop(ch[-1], j, c)
+                    if h is None: break
+                    ch.append(j); hops.append(h)
+                if len(ch) > len(best[0] if best else []): best = (ch, hops)
+            return best if best else None
+        best_plan = None
+        for variant in ("side+", "side-", "up"):
+            cv = [c for c in range(len(cands)) if cands[c][0] == variant]
+            pool = set(range(n)); groups = []
+            while pool:
+                opts = []
+                for c in cv:
+                    ch = chain(c, pool)
+                    if not ch: continue
+                    hits = sum(table[c][i][1] for i in ch[0]); lifts = sum(table[c][i][0] for i in ch[0])
+                    opts.append((-len(ch[0]), hits, lifts, c, ch))
+                if not opts: groups = None; break
+                opts.sort(key=lambda o: o[:3])
+                groups.append(opts[:6]); pool -= set(opts[0][4][0])
+            if not groups: continue
+            # join the groups: for each group the first of its best options whose turn from the previous group is clear
+            visits, moves, total_turn, hits = [], [], 0.0, 0; ok = True
+            for gi, opts in enumerate(groups):
+                chosen = None
+                for o in opts:
+                    c, (ch, hops) = o[3], o[4]
+                    if gi and set(ch) & {v["i"] for v in visits}: continue
+                    if gi:
+                        pv = visits[-1]
+                        for chx, hx in ((ch, hops), (ch[::-1], None)):
+                            if hx is None:              # the chain walked the other way round: its hops again
+                                hx = [hop(a_, b_, c) for a_, b_ in zip(chx, chx[1:])]
+                                if any(h is None for h in hx): continue
+                            r = self._ra_move(self._ra_mesh(variant), slid_out(pv["i"], pv["c"]), pv["q"], far_in(chx[0], c), cands[c][1], side, allow_all)
+                            if r is not None: chosen = (c, chx, hx, r); break
+                    else:
+                        chosen = (c, ch, hops, None)
+                    if chosen: break
+                if not chosen: ok = False; break
+                c, ch, hops, r = chosen
+                if gi:
+                    moves.append({"raise": float(r), "turn": True})
+                    total_turn += math.degrees(2 * math.acos(min(1.0, abs(float(np.dot(visits[-1]["q"], cands[c][1]))))))
+                for k_, i in enumerate(ch):
+                    lift, n_hit, worst = table[c][i]
+                    visits.append(dict(i=i, c=c, q=cands[c][1], out=cands[c][2], lift=lift, n_hit=n_hit, worst=worst)); hits += n_hit
+                    if k_: moves.append({"raise": float(hops[k_ - 1]), "turn": False})
+            if not ok or len(visits) != n: continue
+            key = (len(groups), round(total_turn, 1), hits, sum(v["lift"] for v in visits))
+            if best_plan is None or key < best_plan[0]: best_plan = (key, variant, visits, moves)
+        return None if best_plan is None else best_plan[1:]
+
     def drill_right_angle(self, names, hints=((1, 0, 0), (0, 0, 1), (-1, 0, 0), (0, 0, -1)), turns=S.RIGHT_ANGLE.turns, label=None,
                           depth=None, under=None):
         """v4.2: drive screws with the cordless drill and a right-angle attachment (generic, not supplied; S.RIGHT_ANGLE) where an
-        obstacle over the head leaves no straight line of access. Per screw, one tool track: the head slides in along the neck's
-        axis at the working height (lift above the screw), is lowered onto the screw (bit in the recess), the drill drives the
-        screw home (chuck and bit turn, rotation arrow), the head is lifted and slid out again. The pose (variant of the drill's
-        handle x roll about the screw axis) is the first for which the working pose, the lift and the whole slide are clear of the
-        installed parts; every track is sampled again against the installed parts (checks)."""
+        obstacle over the head leaves no straight line of access. Per screw: the head slides in along the neck's axis at the
+        working height (lift above the screw), is lowered onto the screw (bit in the recess), the drill drives the screw home
+        (chuck and bit turn, rotation arrow), the head is lifted and slid out again. The pose (variant of the drill's handle x
+        roll about the screw axis) is the first for which the working pose, the lift and the whole slide are clear of the
+        installed parts; every track is sampled again against the installed parts (checks).
+        v4.4: ONE orientation for all the screws where one is clear for every screw (head, neck and drill body clear; the
+        fewest bit-only contacts) — one track: between two screws the tool only TRANSLATES (slid out of one, a straight hop,
+        slid in under the next), the drill never turns about the screw axis. Where no orientation serves every screw (access
+        from opposite sides), the screws are grouped by orientation (_ra_plan): inside a group the tool only translates, between
+        two groups it turns ONCE, in the open, on a checked path; else one orientation per screw (flagged)."""
         RA = S.RIGHT_ANGLE
         for name in names: self._carried(name)
+        # the tool may touch only the screw itself and the part under its head (never the part the screw threads into: a
+        # flange of that part over the head is an obstacle like any other)
+        info = []
         for name in names:
             p = self.u.A[name]; head = np.asarray(p["head"], float); last = self._last(name)
             side = unit(last[1:4]) if np.linalg.norm(last[1:4]) > 0.05 else unit(p["axis"])
             dep = depth if depth is not None else S.STEP21.socket_depth
-            eng = head - side * dep; off = np.array(last[1:4], float)
-            # the tool may touch only the screw itself and the part under its head (never the part the screw threads into: a
-            # flange of that part over the head is an obstacle like any other)
-            allow = {name} | ({under} if under else set())
+            info.append(dict(name=name, head=head, side=side, eng=head - side * dep, off=np.array(last[1:4], float), last=last,
+                             allow={name} | ({under} if under else set())))
+        plan = self._ra_plan(info, hints) if len(info) > 1 and all(np.allclose(x["side"], info[0]["side"], atol=1e-3) for x in info) else None
+        if plan is None:
+            if len(info) > 1:
+                self.flag("v4.4 (engineering): no common orientation of the right-angle tool with clear moves between the screws — one "
+                          "orientation per screw (the drill is slid out and turned between screws)")
+            return self._drill_right_angle_each(info, hints, turns, label)
+        variant, visits, moves = plan
+        mesh = self._ra_mesh(variant); allow_all = set().union(*[x["allow"] for x in info])
+        R, T = self._ra_frame(variant)
+        groups = len({tuple(np.round(v["q"], 6)) for v in visits})
+        tr = dict(tool="drill", keys=[], label=label, bit="right-angle",
+                  rightAngle=dict(variant=variant, R=[list(map(float, r)) for r in R], T=[float(x) for x in T],
+                                  bitAF=RA.bit_af * M, bitLen=RA.bit_len * M, head=[v * M for v in RA.head], neckR=RA.neck_r * M,
+                                  neckLen=RA.neck_len * M, shank=RA.shank * M), common=True, orientations=groups)
+        order = [v["i"] for v in visits]
+        spin_ang = 0.0; bad = []
+        for n_, v in enumerate(visits):
+            i, q, out, lift, n_hit, worst = v["i"], v["q"], v["out"], v["lift"], v["n_hit"], v["worst"]
+            x = info[i]; name, eng, off, side, head = x["name"], x["eng"], x["off"], x["side"], x["head"]
+            self.checks.append(dict(what=f"right-angle drill on {name}", samples=len(self._ra_poses(eng, off, side, lift, out)), clear=not worst,
+                                    collisions={a: round(b, 2) for a, b in worst.items()}, orientation="common",
+                                    **({"collidingSamples": n_hit} if worst else {})))
+            if worst: bad.append(name)
+            t0 = self.t
+            far = eng + off + side * lift + out * RA.slide
+            if n_ == 0:
+                self._tool_key(tr, t0, far, q)
+            else:                                                              # v4.4: to the next screw
+                mv = moves[n_ - 1]; pv = visits[n_ - 1]; px = info[pv["i"]]
+                a = px["eng"] + px["side"] * pv["lift"] + pv["out"] * RA.slide   # where the tool was slid out of the last screw
+                up = side * mv["raise"]
+                turn = math.degrees(2 * math.acos(min(1.0, abs(float(np.dot(pv["q"], q))))))
+                dist = float(np.linalg.norm(far - a)) + 2 * mv["raise"]
+                # same orientation: a hop that only TRANSLATES; else (a new group) one turn about the screw axis, in the open
+                dur = RA.hop_dur + dist * M / RA.hop_speed + turn / RA.turn_speed
+                if mv["raise"]:
+                    self._tool_key(tr, t0 + 0.25 * dur, a + up, pv["q"]); self._tool_key(tr, t0 + 0.75 * dur, far + up, q)
+                self._tool_key(tr, t0 + dur, far, q)
+                t0 += dur
+            self._tool_key(tr, t0 + RA.slide_dur, eng + off + side * lift, q)                         # slid in over the screw
+            self._tool_key(tr, t0 + RA.slide_dur + RA.lower_dur * max(1.0, lift / RA.lifts[0]) ** 0.5, eng + off, q)   # bit in the recess
+            spin_t0 = tr["keys"][-1][0] + 0.05; spin_t1 = spin_t0 + S.DRILL.s_per_turn * turns
+            self._tool_key(tr, spin_t0, eng + off, q)
+            self._tool_key(tr, spin_t1, eng, q)                                                     # follows the screw home
+            sgn = -1.0 if float(unit(self.parts[name]["axis"]) @ side) > 0 else 1.0
+            ang0 = x["last"][8]
+            self._key(name, spin_t0, off, ang=ang0, ease=0)
+            self._key(name, spin_t1, (0, 0, 0), ang=ang0 + sgn * 2 * math.pi * turns, ease=0)
+            for part in ("chuck", "bit"):                                     # cumulative: no turning back during the hops
+                self._sub(tr, part, spin_t0, spin_ang, 0); self._sub(tr, part, spin_t1, spin_ang - 2 * math.pi * turns, 0)
+            spin_ang -= 2 * math.pi * turns
+            t2 = spin_t1 + S.DRILL.after
+            self._tool_key(tr, t2, eng, q)
+            t3 = t2 + RA.lower_dur * max(1.0, lift / RA.lifts[0]) ** 0.5
+            self._tool_key(tr, t3, eng + side * lift, q)                                            # lifted off the screw
+            self._tool_key(tr, t3 + RA.out_dur, eng + side * lift + out * RA.slide, q)              # slid out
+            self.fx.append(dict(type="spinArrow", centre=list(map(float, head + side * (RA.bit_len * 0.45))), axis=list(map(float, side)),
+                                sense=S.SPIN_ARROW.sense, radius=float(RA.arrow_r), t=[round(spin_t0, 3), round(spin_t1, 3)], turns=turns))
+            self._shot(spin_t0 - S.DRILL.shot_lead, head + side * 20.0, radius=70.0, axis=side, kind="tool", tool=(mesh, eng, q))
+            self.t = t3 + RA.out_dur
+        self.t += 0.15
+        self._check_tool_path(dict(tr, tool="right-angle drill"), mesh, allow_all)
+        if bad:                                         # where the bit is not clear: is the rest of the tool (head, neck, drill) clear?
+            self._check_tool_path(dict(tr, tool="right-angle head, neck and drill body (bit excluded)"), self._ra_mesh(variant, bit=False), allow_all)
+        self.toolTracks.append(tr)
+        self._ra_label()
+        return self
+
+    def _ra_label(self):
+        ra_label = "compact right-angle adapter with the same 1/4 in hex bit (not supplied: generic)"   # v4.3
+        cur = next((t for t in self.toolsUsed if t["id"] == "drill"), None)
+        if cur is None: self._use_tool("drill", f"Cordless drill + {ra_label}")
+        elif ra_label not in cur["label"]: cur["label"] += f" · {ra_label}"
+
+    def _drill_right_angle_each(self, info, hints, turns, label):
+        """v4.2/v4.3: one orientation (and one track) per screw — used where no single orientation is clear for all of them."""
+        RA = S.RIGHT_ANGLE
+        for x in info:
+            name, head, side, eng, off, last, allow = x["name"], x["head"], x["side"], x["eng"], x["off"], x["last"], x["allow"]
             best = None
             for lift in RA.lifts:                                             # slid in just over the head, else over the obstacle
-                for variant in ("side+", "side-", "up"):
-                    mesh = self._ra_mesh(variant); mesh_nb = self._ra_mesh(variant, bit=False)
-                    for h in hints:
-                        for k in range(S.TOOL.roll_steps):
-                            rot = quat_axis_angle(side, k * math.pi / (S.TOOL.roll_steps / 2))
-                            xh = quat_to_mat(rot) @ unit(h)
-                            if np.linalg.norm(xh - side * (xh @ side)) < 1e-3: continue
-                            q = frame_quat(side, xh)
-                            out = quat_to_mat(q) @ np.array([-1.0, 0, 0])      # the neck's direction: the head comes in from there
-                            worst = {}; n_hit = 0; n_rest = 0
-                            poses = ([eng + off, eng] + [eng + off * u for u in (0.25, 0.5, 0.75)] + [eng + side * lift * u for u in (0.2, 0.4, 0.6, 0.8, 1.0)]
-                                     + [eng + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 12)]     # v4.3: as dense as the path
-                                     + [eng + off + side * lift * u for u in (0.5, 1.0)]                         # check, and the slide IN
-                                     + [eng + off + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 12)])   # (screw not yet home)
-                            for P in poses:
-                                hh = self._pose_hits(mesh, P, q, allow); n_hit += bool(hh)
-                                if hh: n_rest += bool(self._pose_hits(mesh_nb, P, q, allow))   # v4.3: head, neck or drill body
-                                for nm, dd in hh.items(): worst[nm] = max(worst.get(nm, 0), dd)
-                            # v4.3: first the fewest samples where the head, neck or drill body collide (the bit alone may be blocked by
-                            # a CAD flange over the screw, flagged), then the fewest colliding samples (fcl depths are coarse)
-                            score = 1000 * n_rest + n_hit + 1e-3 * sum(worst.values())
-                            if best is None or score < best[0] - 1e-6: best = (score, variant, q, out, worst, lift, n_hit)
-                            if not worst: break
-                        if best[0] == 0: break
+                for variant, q, out in self._ra_candidates(side, hints):
+                    n_rest, n_hit, worst = self._ra_score(variant, q, x, lift, out)
+                    # v4.3: first the fewest samples where the head, neck or drill body collide (the bit alone may be blocked by
+                    # a CAD flange over the screw, flagged), then the fewest colliding samples (fcl depths are coarse)
+                    score = 1000 * n_rest + n_hit + 1e-3 * sum(worst.values())
+                    if best is None or score < best[0] - 1e-6: best = (score, variant, q, out, worst, lift, n_hit)
                     if best[0] == 0: break
                 if best[0] == 0: break
             score, variant, q, out, worst, lift, n_bad = best
@@ -558,7 +775,7 @@ class Step:
                                     **({"collidingSamples": n_bad} if worst else {})))
             R, T = self._ra_frame(variant)
             tr = dict(tool="drill", keys=[], label=label, bit="right-angle",
-                      rightAngle=dict(variant=variant, R=[list(map(float, r)) for r in R], T=[float(x) for x in T],
+                      rightAngle=dict(variant=variant, R=[list(map(float, r)) for r in R], T=[float(x_) for x_ in T],
                                       bitAF=RA.bit_af * M, bitLen=RA.bit_len * M, head=[v * M for v in RA.head], neckR=RA.neck_r * M,
                                       neckLen=RA.neck_len * M, shank=RA.shank * M))
             t0 = self.t
@@ -588,10 +805,7 @@ class Step:
                 self._check_tool_path(dict(tr, tool="right-angle head, neck and drill body (bit excluded)"), self._ra_mesh(variant, bit=False), allow)
             self.toolTracks.append(tr)
             self.t = t3 + RA.out_dur + 0.15
-        ra_label = "compact right-angle adapter with the same 1/4 in hex bit (not supplied: generic)"   # v4.3
-        cur = next((t for t in self.toolsUsed if t["id"] == "drill"), None)
-        if cur is None: self._use_tool("drill", f"Cordless drill + {ra_label}")
-        elif ra_label not in cur["label"]: cur["label"] += f" · {ra_label}"
+        self._ra_label()
         return self
 
     SWEEP = S.TOOL.retract_sweep

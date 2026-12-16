@@ -363,6 +363,9 @@ class RIGHT_ANGLE:
     slide_dur = 0.7               # s
     lower_dur = 0.3               # s
     out_dur = 0.6                 # s
+    hop_dur = 0.5                 # v4.4: s base of a hop between two screws (one orientation for all: the tool only translates)
+    hop_speed = 0.25              # v4.4: m/s along the hop (added to hop_dur)
+    turn_speed = 150.0            # v4.4: °/s of a turn about the screw axis between two groups of screws (added to the hop)
     turns = 4                     # turns shown while the screw runs home (seating turns not specified, as STEP21)
     arrow_r = 9.0                 # mm: rotation arrow radius round the bit
 
@@ -476,6 +479,9 @@ class AIRFLOW:
 
 
 DRILL.ext_r = 6.0                 # v2.2: Ø12 mm socket extension bar (collision mesh and on screen)
+DRILL.chuck_nose_mm = 82.5        # v4.4: nose face of the supplied drill's chuck (measured, drill frame y) — the extension reaches it
+DRILL.chuck_axis_z_mm = -4.0      # v4.4: the supplied chuck's axis lies 4 mm off the socket axis (drill frame z, measured): on an
+                                  #       extension the drill body is centred on the bar (coaxial: bit, bar and chuck in one line)
 WRENCH.approach_side = 70         # v2.2: mm, slid on sideways along the handle (wrench(approach="handle"))
 TAP.visual_pitch = 0.8            # mm per turn of the tap on screen (thread not specified)
 DRILL.extension_mm = 152.4        # v2.2: 6 in socket extension where the drill body cannot reach (not supplied: generic)

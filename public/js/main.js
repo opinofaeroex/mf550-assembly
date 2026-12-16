@@ -193,6 +193,7 @@ class App {
     // v2.1: the unit camera follows the per-operation shots of the step clock (after seq.update)
     // v2.9: a paused step freezes the camera too (the shots follow the stopped step clock; no smoothing drift)
     if (this.unit) viewer.onCamera.push((dt) => this.cameraCtl.update(this.seq.paused ? 0 : dt));
+    if (this.kitView) this.kitView.cameraCtl = this.cameraCtl;   // v4.4: the kit's 3D tour moves the camera only while it is automatic
     const plans = await this.cameraPlans;
     if (!this.unit) this.cameraCtl.usePrecomputed(plans, CameraController.planKey(model, this.cameraCtl.cfg, viewer.camera.fov, [CONFIG.explodeScale, CONFIG.explodeSoftCap]));
     viewer.controls.addEventListener('start', () => {   // user orbit / zoom / pan

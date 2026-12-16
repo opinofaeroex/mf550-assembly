@@ -89,7 +89,9 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .plan-line .pseg:hover rect, .plan-line .aseg:hover rect { filter: brightness(1.25); }
 
 /* ---------- summary table ---------- */
-.dtable-wrap { overflow: auto; max-height: min(560px, 62vh); border-top: 1px solid var(--line); }
+/* v4.4: no inner scroll box — the table is as tall as its rows (all 37 steps at once; the page scrolls, never the table);
+   only a too-narrow screen may scroll it sideways */
+.dtable-wrap { overflow-x: auto; overflow-y: hidden; max-height: none; border-top: 1px solid var(--line); }
 .dtable { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .dtable th, .dtable td { padding: 6px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid rgba(42, 54, 67, .55); }
 .dtable td.name { white-space: normal; min-width: 220px; }
@@ -99,6 +101,44 @@ body.dash-page { overflow: auto; min-height: 100%; }
 .dtable td.sn { color: var(--text-3); font-family: var(--mono); text-align: right; }
 .dtable tr.phase-row td { padding: 8px 12px 4px; background: var(--panel); font: 650 10.5px/1.3 var(--sans); color: var(--accent-2); text-transform: uppercase; letter-spacing: .06em; border-bottom: 0; }
 .dtable tr.is-live td { background: rgba(58, 160, 255, .07); }
+
+/* v4.4 (List_StatusVerifiedProcess): the summary table compact — 12 px text, 18 px rows, thin phase rows, smaller badges and
+   checkboxes; header and totals in the flow (not sticky: there is no scroll box to stick to). Step names are never cut. */
+#sum-table { font-size: 12px; }
+#sum-table th, #sum-table td { padding: 1px 10px 0; line-height: 16px; vertical-align: middle; }
+#sum-table td.name { min-width: 200px; }
+#sum-table thead th { position: static; padding: 5px 10px 4px; font-size: 10px; line-height: 12px; }
+#sum-table tfoot td { position: static; padding: 4px 10px; }
+#sum-table tr.phase-row td { padding: 3px 10px 0; font-size: 9.5px; line-height: 12px; }
+#sum-table .sbadge { padding: 0 6px; gap: 4px; font-size: 9.5px; line-height: 15px; }
+#sum-table .sbadge::before { font-size: 10px; }
+#sum-table td.vcell input[type="checkbox"] { width: 15px; height: 15px; margin: 0; vertical-align: middle; }
+#sum-table td.vcell .vmark { font-size: 11px; }
+#sum-table .vobs { margin: 2px 0 3px; padding: 2px 6px; font-size: 11.5px; }
+#sum-table .vobs-text { margin-top: 0; font-size: 11px; line-height: 14px; }
+#sum-table tr.head2 { display: none; }
+/* responsive: where the whole table is taller than the window (a shorter screen) but wide enough, the rows flow into two
+   side-by-side halves (each with its header; totals under the right half) — still one table, one row per step, no scroll box
+   (dashboard main.js fitSummary decides by measuring; a narrow screen keeps one column and the page scrolls) */
+#sum-table.split { display: block; }
+#sum-table.split thead, #sum-table.split tbody { display: block; columns: 2; column-gap: 24px; }
+#sum-table.split tfoot { display: block; width: calc(50% - 12px); margin-left: auto; }
+#sum-table.split tr, #sum-table.split tr.head2 { display: table; width: 100%; table-layout: fixed; break-inside: avoid; }
+#sum-table.split tr.phase-row { break-after: avoid; }
+#sum-table.split { font-size: 11.5px; }
+#sum-table.split th, #sum-table.split td { padding: 0 5px; line-height: 15px; }
+#sum-table.split thead th { padding: 3px 5px 2px; font-size: 9px; line-height: 11px; }
+#sum-table.split tr.phase-row td { padding: 3px 5px 0; }
+#sum-table.split td.name { min-width: 0; }
+#sum-table.split th:nth-child(1), #sum-table.split td:nth-child(1) { width: 32px; }
+#sum-table.split th:nth-child(3), #sum-table.split td:nth-child(3), #sum-table.split th:nth-child(4), #sum-table.split td:nth-child(4) { width: 46px; }
+#sum-table.split th:nth-child(5), #sum-table.split td:nth-child(5) { width: 54px; }
+#sum-table.split th:nth-child(6), #sum-table.split td:nth-child(6) { width: 106px; }
+#sum-table.split th:nth-child(7), #sum-table.split td:nth-child(7) { width: 56px; }
+#sum-table.split .sbadge { font-size: 9px; padding: 0 5px; }
+#sum-table.split tr.phase-row td { width: auto; }
+#sum-table.split thead th { white-space: normal; }
+#sum-table.split tfoot td { white-space: normal; }
 .var-over { color: var(--accent-2); }
 .var-under { color: var(--ok); }
 .muted-val { color: var(--text-3); }

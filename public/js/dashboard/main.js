@@ -450,7 +450,30 @@ function renderTable() {
   const vc = td(ft, '', 'vcell');
   if (S.verify && S.verify.v && S.verify.id === s.id) { const v = S.verify.v; vc.textContent = `${v.steps.filter((x) => x.checked).length}/${v.steps.length}`; vc.title = 'Steps checked'; }
   foot.appendChild(ft);
+  fitSummary();
 }
+
+/**
+ * v4.4: every step of the summary at once, never an inner scroll box. One column of compact rows where the table fits the
+ * window's height; where it is taller (a shorter screen) and the window is wide enough (SPLIT_MIN_W), its rows flow into two
+ * side-by-side halves (CSS columns, one header each, totals under the right half) — the same rows, data-driven, one per step.
+ * A narrow window keeps the single column (the page scrolls). Measured after each render and on resize.
+ */
+const SPLIT_MIN_W = 1100;
+function fitSummary() {
+  const t = $('sum-table');
+  if (!t || t.hidden) return;
+  const was = t.classList.contains('split');
+  t.classList.remove('split');
+  const top = document.querySelector('.topbar'), head = top ? top.getBoundingClientRect().height : 0;
+  const avail = window.innerHeight - head - 16;
+  const split = t.getBoundingClientRect().height > avail && window.innerWidth >= SPLIT_MIN_W;
+  t.classList.toggle('split', split);
+  S.summaryLayout = { split, avail: Math.round(avail), height: Math.round(t.getBoundingClientRect().height) };
+  if (split !== was) t.dispatchEvent(new CustomEvent('layout', { detail: S.summaryLayout }));
+}
+let fitRaf = 0;
+window.addEventListener('resize', () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(fitSummary); });
 
 // ------------------------------------------------------------------------------------------------ v4.3 verification
 /** The selected unit's record and its verification (working copy: the operator's selections are kept across refreshes). */

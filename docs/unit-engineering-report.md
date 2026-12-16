@@ -125,7 +125,7 @@ v2.1 rules (stricter than v2.0):
 | 17. Install the impeller guard | 10 | 10 | — |
 | 18. Assemble the inlet bellmouth on its mounting plate | 15 | 15 | — |
 | 19. Turn the unit over and install the bellmouth plate assembly | 2 | 2 | — |
-| 20. Fasten the bellmouth plate and turn the unit upright | 24 | 18 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76; right-angle drill on Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 26.33; right-angle drill path (8 keys) → Bellmouth Support Track: 26.33 |
+| 20. Fasten the bellmouth plate and turn the unit upright | 20 | 15 | screw Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 8.76; screw Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 8.76; right-angle drill on Self-Tapping Pan Head Screw (10) → Bellmouth Support Track: 26.33; right-angle drill on Self-Tapping Pan Head Screw (6) → Bellmouth Support Track: 26.33 |
 | 21. Install Stage Filter 1 | 1 | 1 | — |
 | 22. Install Stage Filter 2 | 1 | 1 | — |
 | 23. Apply the black silicone to the door gasket | 3 | 3 | — |
