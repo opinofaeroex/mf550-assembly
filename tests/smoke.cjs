@@ -4115,19 +4115,24 @@ async function testV44(browser) {
     out.views = [];
     for (let k = 0; k < 4; k++) {
       const s = tl.segs.find((x) => x.kind === 'hold' && x.to === k);
-      K.seqT = (s.t0 + s.t1) / 2 - 1.0; K.lastT = performance.now(); await wait(1300);   // the labels have glided to their place
+      K.seqT = (s.t0 + s.t1) / 2 - 1.0; K.lastT = performance.now(); await wait(400);
+      // the sequence waits (as while the user drags) so the view stays; the labels glide to their place (settled: < 0.5 px a frame)
+      K.hold(true); let prevR = null;
+      for (let w = 0; w < 40; w++) { a.viewer.requestRender(); await wait(150); const cur = K.rects(); if (prevR && cur.length === prevR.length && cur.every((x, i) => Math.abs(x.x - prevR[i].x) < 0.5 && Math.abs(x.y - prevR[i].y) < 0.5)) break; prevR = cur; }
       const c = cam(), r = rects(), W = a.viewer.container.clientWidth, H = a.viewer.container.clientHeight, ins = a.viewer.insets || {};
       let inView = true; for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
         const p = new THREE.Vector3(x, y, z).project(a.viewer.camera), sx = (p.x * 0.5 + 0.5) * W, sy = (-p.y * 0.5 + 0.5) * H; if (sx < (ins.left || 0) - 2 || sx > W + 2 || sy < -2 || sy > H + 2) inView = false; }
       out.views.push({ phase: K.phase, view: K.view, ...c, n: r.length, ov: overlap(r), places: r.map((x) => `${x.text}:${x.place}`).sort().join('|'),
         above: r.every((x) => (x.place === 'below' ? x.y >= x.dot[1] - 2 : x.y + x.h <= x.dot[1] + 2)), inView, angle: K.angle,
         rs: r.map((x) => [x.text, x.place, Math.round(x.x), Math.round(x.y), Math.round(x.w), Math.round(x.h), x.dot.map(Math.round)]) });
+      K.holding = false; K.held = 0;
     }
     K.seqT = tl.total - 0.02; K.lastT = performance.now(); await wait(120); out.back = cam(); await wait(400); out.loop = { t: K.seqT, phase: K.phase };
     // labels: the leader dot on the top centre of the component's main body (model frame), carried by the turn
-    K.seqT = 4.0; K.lastT = performance.now(); await wait(300);
+    K.seqT = 4.0; K.lastT = performance.now(); await wait(300); K.hold(true); a.viewer.requestRender(); await wait(400);   // the kit still: dots and anchors compared in one pose
     out.anch = K.labels.map((l) => ({ text: l.text, top: l.top && Math.abs(l.top.y - l.box.max.y) < 1e-9 && Math.abs(l.bottom.y - l.box.min.y) < 1e-9, prefer: l.prefer, place: l.place, dot: l.dotAt,
       proj: (() => { const p = a.loaded.root.localToWorld((l.place === 'below' ? l.bottom : l.top).clone()).project(a.viewer.camera); return [(p.x * 0.5 + 0.5) * a.viewer.container.clientWidth, (-p.y * 0.5 + 0.5) * a.viewer.container.clientHeight]; })() }));
+    K.holding = false; K.held = 0;
     // AR / Quick Look presentation: the same four sides turned to the viewer, one direction, back to 360°
     const pa = []; for (let t = 0; t <= tl.total; t += 0.05) pa.push(presentAngle(t, tl));
     // one direction (mod 360°)
