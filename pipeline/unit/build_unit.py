@@ -527,7 +527,7 @@ class Step:
             best = None
             for lift in RA.lifts:                                             # slid in just over the head, else over the obstacle
                 for variant in ("side+", "side-", "up"):
-                    mesh = self._ra_mesh(variant)
+                    mesh = self._ra_mesh(variant); mesh_nb = self._ra_mesh(variant, bit=False)
                     for h in hints:
                         for k in range(S.TOOL.roll_steps):
                             rot = quat_axis_angle(side, k * math.pi / (S.TOOL.roll_steps / 2))
@@ -535,20 +535,24 @@ class Step:
                             if np.linalg.norm(xh - side * (xh @ side)) < 1e-3: continue
                             q = frame_quat(side, xh)
                             out = quat_to_mat(q) @ np.array([-1.0, 0, 0])      # the neck's direction: the head comes in from there
-                            worst = {}; n_hit = 0
-                            poses = ([eng + off, eng] + [eng + side * lift * u for u in (0.35, 0.7, 1.0)]
-                                     + [eng + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 7)])
+                            worst = {}; n_hit = 0; n_rest = 0
+                            poses = ([eng + off, eng] + [eng + off * u for u in (0.25, 0.5, 0.75)] + [eng + side * lift * u for u in (0.2, 0.4, 0.6, 0.8, 1.0)]
+                                     + [eng + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 12)]     # v4.3: as dense as the path
+                                     + [eng + off + side * lift * u for u in (0.5, 1.0)]                         # check, and the slide IN
+                                     + [eng + off + side * lift + out * d_ for d_ in np.linspace(0, RA.slide, 12)])   # (screw not yet home)
                             for P in poses:
                                 hh = self._pose_hits(mesh, P, q, allow); n_hit += bool(hh)
+                                if hh: n_rest += bool(self._pose_hits(mesh_nb, P, q, allow))   # v4.3: head, neck or drill body
                                 for nm, dd in hh.items(): worst[nm] = max(worst.get(nm, 0), dd)
-                            score = n_hit + 1e-3 * sum(worst.values())        # fewest colliding samples (fcl depths are coarse)
-                            if best is None or score < best[0] - 1e-6: best = (score, variant, q, out, worst, lift)
+                            # v4.3: first the fewest samples where the head, neck or drill body collide (the bit alone may be blocked by
+                            # a CAD flange over the screw, flagged), then the fewest colliding samples (fcl depths are coarse)
+                            score = 1000 * n_rest + n_hit + 1e-3 * sum(worst.values())
+                            if best is None or score < best[0] - 1e-6: best = (score, variant, q, out, worst, lift, n_hit)
                             if not worst: break
                         if best[0] == 0: break
                     if best[0] == 0: break
                 if best[0] == 0: break
-            score, variant, q, out, worst, lift = best
-            n_bad = int(score)
+            score, variant, q, out, worst, lift, n_bad = best
             mesh = self._ra_mesh(variant)
             self.checks.append(dict(what=f"right-angle drill on {name}", samples=12, clear=not worst, collisions={a: round(b, 2) for a, b in worst.items()},
                                     **({"collidingSamples": n_bad} if worst else {})))
@@ -584,7 +588,7 @@ class Step:
                 self._check_tool_path(dict(tr, tool="right-angle head, neck and drill body (bit excluded)"), self._ra_mesh(variant, bit=False), allow)
             self.toolTracks.append(tr)
             self.t = t3 + RA.out_dur + 0.15
-        ra_label = "right-angle drill attachment with 1/4 in hex bit (not supplied: generic)"
+        ra_label = "compact right-angle adapter with the same 1/4 in hex bit (not supplied: generic)"   # v4.3
         cur = next((t for t in self.toolsUsed if t["id"] == "drill"), None)
         if cur is None: self._use_tool("drill", f"Cordless drill + {ra_label}")
         elif ra_label not in cur["label"]: cur["label"] += f" · {ra_label}"
@@ -623,7 +627,7 @@ class Step:
         tr.setdefault("sub", {}).setdefault(part, []).append([round(t, 3), round(float(val), 4), ease])
 
     def drill(self, names, af=None, hints=((0, -1, 0), (1, 0, 0), (0, 0, 1)), turns=S.DRILL.turns, label=None, depth=None, fallback=True,
-              extension=0.0, spin=False):
+              extension=0.0, spin=False, bit=None):
         """Drill + socket sized to the measured hex: align, engage, turn the fastener home, retract.
         Fasteners the drill body cannot reach (no collision-free roll) are tightened with the
         supplied adjustable wrench instead (hex heads / nuts only) — recorded in the step flags."""
@@ -641,7 +645,7 @@ class Step:
                 dep = depth if depth is not None else max(S.DRILL.depth_min, hh * S.DRILL.depth_share)
                 q, hit = self._tool_pose_free("drill", outer - side * dep, side, {name} | set(p.get("contacts", [])), hints, mesh=self._drill_mesh(haf))
                 (blocked if hit and p.get("across_flats") and af is None else ok).append(name)
-            if ok: self.drill(ok, af=af, hints=hints, turns=turns, label=label, depth=depth, fallback=False, spin=spin)
+            if ok: self.drill(ok, af=af, hints=hints, turns=turns, label=label, depth=depth, fallback=False, spin=spin, bit=bit)
             for name in blocked:
                 k = self._last(name); side = unit(k[1:4]) if np.linalg.norm(k[1:4]) > 0.05 else unit(self.u.A[name]["axis"])
                 self.wrench(name, side=side, strokes=2, bolt="Nut" not in name)
@@ -651,6 +655,7 @@ class Step:
         tool = "drill"; info = self.u.tools[tool]
         tr = dict(tool=tool, keys=[], label=label)
         if extension: tr["extension"] = float(extension)
+        if bit: tr["bit"] = bit                         # v4.3: 'placeholder-hex' = the 1/4 in hex bit (no bit model supplied)
         for name in names:
             self._carried(name)
         poses = []                                      # (name, side, engaged point, quaternion, offset, angle0)
@@ -725,8 +730,12 @@ class Step:
         self._check_tool_path(tr, mesh, allow_all)
         tr["socketScale"] = round(tr.get("socketAF", SOCKET_SUPPLIED_AF) / SOCKET_SUPPLIED_AF, 4)
         self.toolTracks.append(tr)
-        self._use_tool("drill", f"Cordless drill + {socket_label(tr['socketAF'])} socket" + ("" if abs(tr["socketScale"] - 1) < 0.02 else " (socket resized from the supplied 9/16 in model)")
-                       + (f" + {fmt(extension / 25.4, 1)} in extension (not supplied: generic bar)" if extension else ""))
+        if bit == "placeholder-hex":                    # v4.3: the bit is named as such (not as a resized socket)
+            self._use_tool("drill", "Cordless drill + 1/4 in hex bit (placeholder: driver bit not supplied)"
+                           + (f" + {fmt(extension / 25.4, 1)} in bit holder extension (not supplied: generic)" if extension else ""))
+        else:
+            self._use_tool("drill", f"Cordless drill + {socket_label(tr['socketAF'])} socket" + ("" if abs(tr["socketScale"] - 1) < 0.02 else " (socket resized from the supplied 9/16 in model)")
+                           + (f" + {fmt(extension / 25.4, 1)} in extension (not supplied: generic bar)" if extension else ""))
         if getattr(self, "_held_wrench", None):               # v2.2: drill turns the fastener while a wrench holds its mate
             self._held_wrench["end"] = self.t
         return self
@@ -2343,12 +2352,51 @@ def report(U, out_md):
     out_md.write_text("\n".join(L) + "\n")
 
 
+def _rows(asm):
+    return [*asm["nodes"], *asm["bom"], *asm.get("partsList", [])]
+
+
+def _cad_names(asm):
+    """v4.3: a published file carries corrected names (steps_unit.CAD_RENAME) with the CAD name in `cadSource` — restore the CAD
+    names so the build matches the analysis and the mesh cache."""
+    for n in _rows(asm):
+        src = n.pop("cadSource", None)
+        if not src: continue
+        new = n["name"]; n["name"] = src
+        for k in ("cad", "path", "label"):
+            if isinstance(n.get(k), str): n[k] = n[k].replace(new, src)
+
+
+def _display_names(asm, rename):
+    """v4.3: corrected part names (engineering) in the published file — name, CAD instance, path and label; the CAD name is kept in
+    `cadSource` (traceability to the supplied STEP)."""
+    for n in _rows(asm):
+        if n["name"] not in rename: continue
+        old, new = n["name"], rename[n["name"]]
+        n["cadSource"] = old; n["name"] = new
+        for k in ("cad", "path", "label"):
+            if isinstance(n.get(k), str): n[k] = n[k].replace(old, new)
+    def sub(x):
+        for old, new in rename.items():
+            if x == old or x.startswith(old + "-"): return new + x[len(old):]
+        return x
+    for st in asm["steps"]:                                     # the steps' hardware lines and per-instance geometry notes
+        for h in st.get("hardware") or []:
+            if isinstance(h.get("name"), str): h["name"] = sub(h["name"])
+        if isinstance(st.get("flag"), dict): st["flag"] = {sub(k): v for k, v in st["flag"].items()}
+        for h in st.get("hardware") or []:
+            if isinstance(h.get("type"), str): h["type"] = sub(h["type"])
+    fl = asm.get("meta", {}).get("planning", {}).get("flagged")
+    if isinstance(fl, dict): asm["meta"]["planning"]["flagged"] = {sub(k): v for k, v in fl.items()}
+
+
 def main():
     # node / BOM source: converter assembly.json of the grouped STEP, or (default) the published file itself
     conv = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "public/assets/unit/assembly.json"
     out = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "public/assets/unit/assembly.json"
     analysis = json.load(open(HERE / "unit-analysis.json"))
     asm = json.load(open(conv))
+    _cad_names(asm)                                  # v4.3: back to the CAD names (renamed parts: cadSource) for the build
     tools = json.load(open(ROOT / "public/assets/unit/tools/tools.json"))
     decals = json.load(open(ROOT / "public/assets/unit/decals/decals.json"))
     U = Unit(analysis, asm, tools, decals)
@@ -2378,6 +2426,7 @@ def main():
     asm["steps"] = steps
     asm["meta"].update(tutorial="unit", sequenceSource="authored installation sequence (pipeline/unit/steps_unit.py), validated against the CAD",
                        stepCount=len(steps), units="metres", productDisplay="Mist-Fit 550")
+    _display_names(asm, getattr(steps_unit, "CAD_RENAME", {}))   # v4.3: corrected part names (the CAD name kept in cadSource)
     json.dump(asm, open(out, "w"), separators=(",", ":"))
     report(U, ROOT / "docs/unit-engineering-report.md")
     # v2.4: natural-voice recordings of the unit steps must match their spoken text (tools/narration/generate.py)

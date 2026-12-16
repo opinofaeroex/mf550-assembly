@@ -331,10 +331,11 @@ class PRESS_ARROW:
 
 
 class STEP21:
-    """v3.1 step 21 (v4.0: step 20): the eight plate screws driven from the top of the turned-over unit — v4.0 with the step-13 tool
-    (cordless drill, 3/8 in socket, socket extension) and its movement."""
-    af = 9.44                     # v4.0: mm — the step-13 3/8 in socket (same tool model and movement as step 13, engineering)
-    socket_depth = 1.5            # mm: engagement over the pan head
+    """v3.1 step 21 (v4.0: step 20): the eight plate screws driven from the top of the turned-over unit — v4.0 with the step-13 tool;
+    v4.3 (engineering): with the STEP-18 tool — the cordless drill and the 1/4 in hex bit (placeholder, as in step 18) — set back on
+    a bit holder extension where the drill body cannot enter the base opening (the 3/8 in socket was the wrong, oversized tool)."""
+    af = 6.35                     # v4.3: mm — the step-18 1/4 in hex bit (placeholder-hex, same model and movement as step 18)
+    socket_depth = 1.5            # mm: engagement in the pan head (as step 18)
     turns = 4                     # turns shown while the screw runs home (seating turns not specified)
     extensions = (0.0, 76.2, 152.4, 228.6, 304.8)   # mm (0, 3, 6, 9, 12 in): the shortest one that reaches every screw is used
 
@@ -346,11 +347,13 @@ class RIGHT_ANGLE:
     head; the input neck runs at right angles to the screw axis into the drill chuck, so the drill body lies across, beside the
     work. Generic proportions of a compact right-angle attachment (no model or dimensions supplied); approach: the head is slid in
     along the neck's axis at the working height, lowered onto the screw, the screw driven home, then lifted and slid out."""
-    bit_af = 6.35                 # mm: 1/4 in hex bit
+    # v4.3 (engineering): a COMPACT right-angle adapter of bit-holder size carrying the same 1/4 in hex bit as step 18 (the v4.2
+    # attachment — head 28 × 30 × 28, neck Ø32 × 66 — was oversized); generic, not supplied
+    bit_af = 6.35                 # mm: 1/4 in hex bit (the step-18 bit)
     bit_len = 30.0                # mm of bit below the gear head
-    head = (28.0, 30.0, 28.0)     # mm: gear head (along the neck, along the screw axis, across)
-    neck_r = 16.0                 # mm: neck (Ø32) from the head to the chuck
-    neck_len = 66.0
+    head = (22.0, 22.0, 22.0)     # mm: gear head (along the neck, along the screw axis, across)
+    neck_r = 10.0                 # mm: neck (Ø20) from the head to the chuck
+    neck_len = 56.0
     shank = 10.0                  # mm of input hex shank between the neck and the drill chuck
     chuck_y = 80.0                # mm: chuck nose in the supplied drill model (its axis = drill +Y), socket and adapter removed
     chuck_z = -4.0                # mm: chuck axis offset in the supplied drill model

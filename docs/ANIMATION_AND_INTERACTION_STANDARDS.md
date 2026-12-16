@@ -536,6 +536,18 @@ an anchor where offered (the model follows the anchor's corrections). Rotate (dr
 move (two fingers), Reset (confirmed spot, 1:1, facing the user) and Reposition (anchor dropped, preview again). On iPhone /
 iPad the USDZ asks ARKit for horizontal plane anchoring. Device behaviour is claimed only after a test on a real device.
 
+**Rule F19 — Parts kit turntable and labels (v4.3).** The kit (position −1) turns about a vertical axis through the centre of
+its bounding box, at constant speed (`KIT_TURN.period` 9 s per turn, eased in over 0.8 s), looping; the exploded layout is
+never changed and no height changes (rotation about the vertical only). The turn waits while the user orbits the view. It
+drives the `turn` group between the stage and the model root — in AR the anchored stage never moves with it. The main
+components carry labels (`KIT_LABELS`): leader + label, on the outer side of the component (side changes only once it has
+clearly crossed the centre), gliding to their place, never overlapping each other, inside the free part of the view. Steps
+never turn. The Quick Look kit file loops the same turn with label boards readable from both sides.
+
+**Rule F20 — AR rotation relative to the anchor (v4.3).** Manual rotation in AR (⟳ 45°, one-finger drag) turns the placement
+about the vertical through its anchor point in every position (steps and kit) — composed after the anchor's correction, so
+there is no vertical displacement and no tilt; the kit's own turntable is separate from it.
+
 **Rule F15 — Labels of travelling parts (v4.1).** When a step's parts are carried a long way (from the worktable), the step
 label points at the INSTALLATION location (`camera.calloutAt`: `[t, x, y, z]` keys, model frame, eased), never at the moving
 parts' bounding box; an anchored label keeps its side of the leader and changes side only near the viewport edges. It moves
@@ -546,6 +558,12 @@ with the tool pipeline's reader (`build_tools.read_parts`, same tessellation) in
 moving parts (housing, lever, pins), re-framed at its mating face — never re-modelled or mirrored from another part. Its fit
 against the mating part is measured at build time (step checks) and any mismatch between models from different sources is
 flagged, not hidden.
+
+**Rule D10 — The tool the step names (v4.3).** A step uses the supplied / named tool of the operation, at its size: the plate
+screws of step 20 are driven with the step-18 tool (cordless drill + 1/4 in hex bit, placeholder bit), never with an
+oversized socket; where the drill body cannot enter, the same bit is set back on a bit holder extension, and where there is
+no straight access it goes through a COMPACT right-angle adapter of bit-holder size (`RIGHT_ANGLE`). The right-angle pose
+search ranks first the samples where the adapter head, neck or drill body collide, then all colliding samples.
 
 **Rule D9 — No straight access: right-angle attachment, never by hand (v4.2).** A fastener whose axis has an obstacle over
 its head is driven with the same motorized tool fitted with a right-angle attachment (`Step.drill_right_angle`: generic
@@ -558,8 +576,8 @@ second check of the attachment without its bit where only the bit is in conflict
 
 **Rule D7 — Playback rate of a step (v4.0).** A step that must play faster than the standard motion timings (step 15: 2×)
 sets `Step.rate`; durations stay in step time, the sequencer, Quick Look, the narration cues and production divide by the
-rate. The same tool model as an earlier, correct operation is reused rather than a variant (step 20 = step 13's drill,
-socket and extension; no separately turning sub-parts with an extension bar).
+rate. The same tool model as an earlier, correct operation is reused rather than a variant (v4.3: step 20 = step 18's drill
+and 1/4 in hex bit — D10; no separately turning sub-parts with an extension bar).
 
 **Rule F8 — Planned time, not elapsed time (v2.9).** The operator view (step card, AR panel) shows the step's planned
 time and its window in the 45:00 cycle plan (`assets/unit/step-targets.json`, `planWindows()` in `analytics.js`), never
@@ -747,6 +765,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 | Version | Change |
 |---|---|
 | 4.0 | Unit Installation Training / Production (F13: planned-time playback, automatic advance, Finish completed / incomplete, resume, dashboard mode); step 1 caulking inspection (F14, `caulk_inspect`, `inspect.keep`); step 15 insert + lock per terminal at 2× (D7, `Step.rate`); female ILME connector as a representative fx `coupler` attached to the hood; step 19 plate from the worktable in view (`place(shots=False)`, `place_times`); step 20 with the step-13 drill; AEROEX in-house supplier and items provided with another (`build_hardware.py`); clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20] (`ONLY=v40`). |
+| 4.3 | Parts kit turntable and labels, in 3D, WebXR AR and Quick Look (F19); AR rotation about the anchor in every position (F20); step 1 — 11 filter-section caulked joints (F14); step 16 M25 cable gland (corrected names `CAD_RENAME`, the supplied gland scaled 25/20 once by `scale_gland.py`); step 20 with the step-18 tool and a compact right-angle adapter (D10); Production START mandatory and post-assembly verification on the dashboard. Tests: section [23] (`ONLY=v43`). |
 | 4.2 | Step 1: every caulked joint drawn once (F14, fx `caulk`), the gauge box loop of six joints, 2× playback with the voice in sync (D7); step 15 label under the insert (F16, `callout: "below"`); step 16 M25 cable gland (supplied M20 gland × 1.25, D8); step 20 every plate screw driven by the drill — right-angle attachment where there is no straight access (D9); ✋ open palm shown to the camera (F17) and the production timer stopped by a pause (F13); AR surface detection, preview, confirm, anchors, rotate / reset, Quick Look plane anchoring (F18). Tests: section [22] (`ONLY=v42`). |
 | 4.1 | Step 1 caulking on the Filter Base top edges and the gauge box joints (CaulkingTopEdges, fitted to the CAD; F14); step 19 plate start fixed (C5: CAD-frame key after `stageUntil`); step 16 female connector = the supplied `mhv_06_lg25.stp` (D8, `build_connector.py`, lever about its pivot pins); step 27 label anchored at the installation location (F15, `camera.calloutAt`); one in-house convention (supplier "AEROEX Manufacturing", In-house part) for 12 items; header without component data. Tests: section [21] (`ONLY=v41`). |
 | 3.2 | WORK AREA measured on the six bench photographs (F12): rack, boards and paintwork, the bin wall bin by bin, 13 drills, the tools of the board, documents, right end, storage; `Shapes.js` (prisms, lathes, coils, tubes, louvered bins, printed artwork, procedural surfaces), light tool models (`npm run workarea:models`), merged meshes, profile-dependent shadows and textures. Tests: section [19] (`ONLY=v32`). |

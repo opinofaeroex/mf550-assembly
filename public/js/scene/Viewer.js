@@ -11,8 +11,9 @@ import { PROFILES } from '../perf/Profiles.js';
  *    ├─ lights
  *    ├─ stage (Group)          ← placed by WebXR in AR mode, identity in 3D mode
  *    │   ├─ contactShadow
- *    │   └─ modelRoot (Group)  ← keeps the product standing on y = 0
- *    │        └─ gltf scene    ← CAD coordinates, metres
+ *    │   └─ turn (Group)       ← v4.3: the parts kit's turntable (vertical axis), identity elsewhere
+ *    │        └─ modelRoot (Group)  ← keeps the product standing on y = 0
+ *    │             └─ gltf scene    ← CAD coordinates, metres
  *
  * Performance (v1.5, see perf/Profiles.js — every item can be switched off for comparison):
  *  - demand rendering: a frame is drawn only when the camera, the parts, a highlight, the
@@ -63,9 +64,12 @@ export class Viewer {
 
     this.stage = new THREE.Group();
     this.stage.name = 'stage';
+    this.turn = new THREE.Group();          // v4.3: turntable of the parts kit (identity elsewhere; KitView.js)
+    this.turn.name = 'turntable';
+    this.stage.add(this.turn);
     this.modelRoot = new THREE.Group();
     this.modelRoot.name = 'modelRoot';
-    this.stage.add(this.modelRoot);
+    this.turn.add(this.modelRoot);
     this.scene.add(this.stage);
 
     this.contactShadow = this.#makeContactShadow();
@@ -87,7 +91,7 @@ export class Viewer {
     };
 
     if (perf.staticMatrices) {
-      for (const o of [this.scene, this.stage, this.modelRoot, hemi, key, fill, this.contactShadow]) smartMatrix(o);
+      for (const o of [this.scene, this.stage, this.turn, this.modelRoot, hemi, key, fill, this.contactShadow]) smartMatrix(o);
     }
 
     this.resizeObserver = new ResizeObserver(() => this.resize());

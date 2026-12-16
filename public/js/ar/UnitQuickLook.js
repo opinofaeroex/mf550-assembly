@@ -10,7 +10,8 @@ import { STATE } from '../scene/Appearance.js';
  *    appear — is sampled from the same tracks the web app plays (UnitRig.apply, `fps` samples per second) and written
  *    as USD time samples; Quick Look plays it in a loop at real size (1:1) on the detected floor. Work completed in
  *    earlier steps is static; parts of later steps are left out (as in the web app).
- *  - the overview: the finished unit; the components view: the installation kit (both static).
+ *  - the overview: the finished unit (static); the components view: the installation kit — v4.3: turning about its central
+ *    vertical axis in a loop (the web app's turntable, KitView.quickLookRig) with a label board above each main component.
  *
  * Limits (README § AR): Quick Look is a separate system viewer — the instructions, narration, buttons and run timing
  * stay in the web page (back in Safari, NEXT STEP continues). Effects that change shape over time (a silicone bead
@@ -19,8 +20,8 @@ import { STATE } from '../scene/Appearance.js';
 const HIDDEN_SCALE = 1e-4;            // USD has no animated visibility here: a hidden object is scaled to (almost) nothing
 
 export class UnitQuickLook {
-  constructor({ viewer, appearance, model, rig, seq, fps = 10, maxCached = 3 }) {
-    Object.assign(this, { viewer, appearance, model, rig, seq, fps, maxCached });
+  constructor({ viewer, appearance, model, rig, seq, kitView = null, fps = 10, maxCached = 3 }) {
+    Object.assign(this, { viewer, appearance, model, rig, seq, kitView, fps, maxCached });
     this.cache = new Map();          // position key -> { url, size, info }
     this.url = null; this.size = 0; this.info = null;
   }
@@ -150,7 +151,8 @@ export class UnitQuickLook {
       if (toggles) showForExport.add(o);
       animated++;
     }
-    const clip = isStep && tracks.length ? new THREE.AnimationClip('step', dur, tracks) : null;
+    let clip = isStep && tracks.length ? new THREE.AnimationClip('step', dur, tracks) : null;
+    const kit = pos === -1 && this.kitView ? this.kitView : null;   // v4.3: the parts kit turns (looping clip) and is labelled
     // check: every part that moves in the step ends at its installed CAD pose — its geometry centre at the last sample
     // equals the CAD position (a fastener may end turned about its own axis: the same shape, the same place)
     const cad = new Map([...rig.parts.values()].map((x) => [x.obj, x.L0]));
@@ -175,22 +177,26 @@ export class UnitQuickLook {
     const lift = Number.isFinite(minY) ? Math.max(0, -minY) : 0;
     const savedY = root.position.y;
     const exporter = new USDZExporter();
-    let parsing;
+    let parsing, kitInfo = null;
     try {
       const buf = await appearance.withBaseMaterials(() => {
         for (const [o, vis] of partVisible) o.visible = vis;
         for (const o of showForExport) o.visible = true;
         root.position.y = lift;
         root.updateMatrixWorld(true);
+        const kr = kit ? kit.quickLookRig(root) : null;
+        if (kr) { clip = kr.clip; kitInfo = { period: clip.duration, samples: clip.tracks[0].times.length, labels: kr.boards }; }
         // the scene is read synchronously when parseAsync starts (before its first await): restore right after
-        parsing = exporter.parseAsync(root, { quickLookCompatible: true, includeAnchoringProperties: true, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } },   // v4.2: ARKit plane anchoring (explicit)
-          animations: clip ? [clip] : [], animationFrameRate: 30, onlyVisible: true });
+        try {
+          parsing = exporter.parseAsync(root, { quickLookCompatible: true, includeAnchoringProperties: true, ar: { anchoring: { type: 'plane' }, planeAnchoring: { alignment: 'horizontal' } },   // v4.2: ARKit plane anchoring (explicit)
+            animations: clip ? [clip] : [], animationFrameRate: 30, onlyVisible: true });
+        } finally { if (kr) kr.restore(); }
         root.position.y = savedY;
         objs.forEach((o, i) => { o.visible = savedVis[i]; });
         return parsing;
       });
       const blob = new Blob([buf], { type: 'model/vnd.usdz+zip' });
-      return { blob, info: { pos, duration: dur, samples: times.length, animated, tracks: tracks.length, lift, parts, partsAtCad: atCad } };
+      return { blob, info: { pos, duration: kitInfo ? kitInfo.period : dur, samples: times.length, animated, tracks: tracks.length, lift, parts, partsAtCad: atCad, kit: kitInfo } };
     } finally {
       root.position.y = savedY;
       objs.forEach((o, i) => { o.visible = savedVis[i]; });
