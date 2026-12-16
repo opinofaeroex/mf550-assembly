@@ -256,7 +256,7 @@ export class KitView {
   /** Labels: project, place on top (else under, else beside), glide, never overlap (viewer.onRender / every frame in AR). */
   updateLabels(camera, width, height, insets = null) {
     if (!this.active || !this.labels.length) return;
-    const L = KIT_LABELS, now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;
+    const L = KIT_LABELS, now = performance.now(), dt = Math.min(0.25, Math.max(0, (now - (this.last || now)) / 1000)); this.last = now;   // wall clock (a slow device glides as fast)
     const k = 1 - Math.exp(-L.smoothing * dt);
     const left = ((insets && insets.left) || 0) + L.margin, right = width - ((insets && insets.right) || 0) - L.margin;
     const top = ((insets && insets.top) || 0) + L.margin, bottom = height - L.margin;
