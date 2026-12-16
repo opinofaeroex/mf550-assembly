@@ -22,6 +22,9 @@
  * v4.2 ✋ palm (pause / resume, toggles): a 0.4 s hold (it fires in about half a second, under 1 s); after it fired it re-arms
  * only once the hand has left the gesture for `rearmMs.palm` (0.45 s of neutral / no hand) — a palm kept up never toggles
  * again, and a short loss of the landmarks (the tracker drops a few frames) neither fires nor re-arms it.
+ * v4.4: the ✋ hold is halved, 0.4 s → 0.2 s (pause / resume answers in about a third of a second: measured 0.37 / 0.33 / 0.38 s
+ * at 30 / 15 / 8 Hz, from 0.57 / 0.53 / 0.63 s); the evidence must still rise above fireLevel and lead every other gesture
+ * and neutral by `margin`, in ≥ minFrames frames, so a passing hand or a thumb gesture never toggles; the re-arm is unchanged.
  *
  * Pure and clock-agnostic (`t` in ms), so it is unit-tested without a camera.
  */
@@ -36,7 +39,7 @@ export const DEFAULT_TRIGGER = {
   neutralMs: 250,      // …for this long
   cooldownMs: 600,     // minimum time between two triggers
   minConfidence: 0.5,  // per-frame confidence below this counts as neutral
-  holdMs: { point: 400, palm: 400 },   // v2.8/v2.9: per-gesture hold (default minHoldMs); v4.2: ✋ 0.4 s (fires in < 1 s)
+  holdMs: { point: 400, palm: 200 },   // v2.8/v2.9: per-gesture hold (default minHoldMs); v4.2: ✋ 0.4 s; v4.4: ✋ 0.2 s (−50 %)
   rearmMs: { palm: 450 },              // v4.2: neutral time before a gesture can fire again (default neutralMs)
 };
 

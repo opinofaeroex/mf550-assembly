@@ -11,7 +11,9 @@ import { STATE } from '../scene/Appearance.js';
  *    as USD time samples; Quick Look plays it in a loop at real size (1:1) on the detected floor. Work completed in
  *    earlier steps is static; parts of later steps are left out (as in the web app).
  *  - the overview: the finished unit (static); the components view: the installation kit — v4.3: turning about its central
- *    vertical axis in a loop (the web app's turntable, KitView.quickLookRig) with a label board above each main component.
+ *    vertical axis in a loop (the web app's turntable, KitView.quickLookRig) with a label board above each main component;
+ *    v4.4: the loop is the turn then the four isometric sides presented in turn (KitView.presentAngle), boards on top of
+ *    each component (under it where another labelled component stands right above).
  *
  * Limits (README § AR): Quick Look is a separate system viewer — the instructions, narration, buttons and run timing
  * stay in the web page (back in Safari, NEXT STEP continues). Effects that change shape over time (a silicone bead

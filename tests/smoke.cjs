@@ -707,7 +707,7 @@ async function testGestures(browser) {
     const pfeed = (g, n) => { for (let i = 0; i < n; i++) { pt += 1000 / 15; const r = P.update(g, pt, 1); if (r.fire) pf.push([r.fire, pt]); } };
     pfeed(null, 10); pfeed('point', 4); const shortPoint = pf.length; pfeed('none', 10);
     const p0 = pt; pfeed('point', 30); const heldPoint = pf.length; const pLat = pf.length ? Math.round(pf.at(-1)[1] - p0) : null;
-    // v2.9 ✋ 'palm' (v4.2: 0.4 s hold): a 0.27 s palm never fires; a palm held 3 s fires ONCE (no pause → resume
+    // v2.9 ✋ 'palm' (v4.2: 0.4 s hold; v4.4: 0.2 s): a 0.27 s palm never fires; a palm held 3 s fires ONCE (no pause → resume
     // flicker); it fires again only after a neutral pose
     const Q = new GestureTrigger(); let qt = 0; const qf = [];
     const qfeed = (g, n) => { for (let i = 0; i < n; i++) { qt += 1000 / 15; const r = Q.update(g, qt, 1); if (r.fire) qf.push([r.fire, qt]); } };
@@ -715,7 +715,7 @@ async function testGestures(browser) {
     const q0 = qt; qfeed('palm', 45); const heldPalm = qf.length; const qLat = qf.length ? Math.round(qf.at(-1)[1] - q0) : null;
     qfeed('none', 10); qfeed('palm', 15); const again = qf.length;
     return {
-      palm: shortPalm === 0 && heldPalm === 1 && again === 2 && qf.every((f) => f[0] === 'palm') && qLat >= 400 && qLat < 1000, qLat,
+      palm: shortPalm === 0 && heldPalm === 1 && again === 2 && qf.every((f) => f[0] === 'palm') && qLat >= 300 && qLat < 450, qLat,   // v4.4: 0.2 s hold
       point: shortPoint === 0 && heldPoint === 1 && pf[0][0] === 'point' && pLat >= 400 && pLat <= 560, pLat,
       ok15: ok(r15), ok8: ok(r8), lat15: r15.latency, lat8: r8.latency, fires: r15.fires + ' | ' + r8.fires,
       hands: [physicalHand('Right'), physicalHand('Right', { inputMirrored: true }), physicalHand('Right', { swap: true }),
@@ -726,7 +726,7 @@ async function testGestures(browser) {
     `trigger (v2.0, smoothed): 1 frame / 0.13 s blips never fire, a 3 s hold fires once after ${unit.lat15} ms at 15 Hz / ${unit.lat8} ms at 8 Hz (v1.x: 333 / 625 ms), opposite gesture ignored until neutral, 1-frame drop-out tolerated, low-confidence frames ignored (${unit.fires})`);
   check(unit.hands === 'Right,Left,Left,Right,Left', `handedness: raw frames = physical hand, mirrored input or swap option invert it (${unit.hands})`);
   check(unit.point, `☝ trigger (v2.8): a 0.25 s point never fires, a held point fires once after ${unit.pLat} ms (deliberate 0.4 s hold)`);
-  check(unit.palm, `✋ trigger (v4.2: 0.4 s hold): a 0.27 s palm never fires, a palm held 3 s fires once after ${unit.qLat} ms (< 1 s), again only after a neutral pose`);
+  check(unit.palm, `✋ trigger (v4.4: 0.2 s hold, was 0.4 s): a 0.27 s palm never fires, a palm held 3 s fires once after ${unit.qLat} ms, again only after a neutral pose`);
 
   // ---- end to end: fake camera (Chromium) + scripted tracker -----------------------
   const set = (h) => page.evaluate((h) => { window.__fakeHands = h; }, h);
@@ -3555,9 +3555,11 @@ async function testV42(browser) {
   });
   const raChk = s20.checks.filter((c) => /^right-angle drill on/.test(c.what)), rest = s20.checks.filter((c) => /bit excluded/.test(c.what));
   const bad = raChk.filter((c) => !c.clear);
-  check(plate.length === 8 && driven && ra.length === 4 && ra.every((t) => t.keys.length === 8 && t.bit === 'right-angle' && t.sub && t.sub.chuck && t.sub.bit)
+  // v4.4: the four right-angle screws in one track (one orientation group per side of access): 4 spins of the chuck and bit
+  const raSpins = ra.reduce((n, t) => n + (t.sub && t.sub.bit ? t.sub.bit.length / 2 : 0), 0);
+  check(plate.length === 8 && driven && raSpins === 4 && ra.every((t) => t.keys.length >= 8 && t.bit === 'right-angle' && t.sub && t.sub.chuck && t.sub.bit)
     && !/by hand \(no straight access\)|turn in the four screws .* by hand/.test(s20.text) && !/screws beside the back panel and the front angle by hand/.test(s20.speech)
-    && /Drive all eight with the cordless drill/.test(s20.text) && raChk.length === 4 && bad.every((c) => Object.keys(c.collisions).join() === 'Bellmouth Support Track') && rest.length === bad.length && rest.every((c) => c.clear)
+    && /Drive all eight with the cordless drill/.test(s20.text) && raChk.length === 4 && bad.every((c) => Object.keys(c.collisions).join() === 'Bellmouth Support Track') && rest.length >= (bad.length ? 1 : 0) && rest.every((c) => c.clear)
     && s20.flags.some((f) => /RIGHT-ANGLE DRILL ATTACHMENT/.test(f) && /no screw is turned in by hand/.test(f)) && s20.tools.some((t) => /right-angle/.test(t.label))
     && NM.entries[`unit-step-${String(k20 + 1).padStart(2, '0')}`].text === `Step ${k20 + 1}. ${s20.speech}`,
     `step 20: all 8 plate screws are driven home by the cordless drill — 4 with the socket + extension, 4 with the right-angle attachment (slide in, lower, drive, lift, slide out; chuck and bit turn); none by hand; ${4 - bad.length} of 4 right-angle passes clear, ${bad.length} flagged where the CAD flange over the head has no access hole (bit only — head, neck and drill clear)`);
@@ -3800,7 +3802,7 @@ async function testV43(browser) {
   const st = s20.tracks.tools.find((t) => t.tool === 'drill' && !t.rightAngle), ras = s20.tracks.tools.filter((t) => t.rightAngle);
   const bad20 = s20.checks.filter((c) => !c.clear);
   check(st && d18 && st.bit === 'placeholder-hex' && d18.bit === 'placeholder-hex' && st.socketAF === d18.socketAF && Math.abs(st.socketAF - 6.35) < 1e-6 && st.extension > 0.05
-    && ras.length === 4 && ras.every((t) => t.rightAngle.head[0] <= 0.0225 && t.rightAngle.neckR <= 0.0105 && Math.abs(t.rightAngle.bitAF - 0.00635) < 1e-9)
+    && ras.reduce((n, t) => n + (t.sub && t.sub.bit ? t.sub.bit.length / 2 : 0), 0) === 4 && ras.every((t) => t.rightAngle.head[0] <= 0.0225 && t.rightAngle.neckR <= 0.0105 && Math.abs(t.rightAngle.bitAF - 0.00635) < 1e-9)
     && !/3\/8 in socket|socket/.test(s20.text) && /1\/4 in hex bit of step 18/.test(s20.text) && /compact right-angle adapter/.test(s20.text) && /quarter inch hex bit/.test(s20.speech)
     && s20.tools.every((t) => !/socket/.test(t.label)) && /1\/4 in hex bit/.test(s20.tools[0].label) && /compact right-angle adapter/.test(s20.tools[0].label)
     && s20.checks.filter((c) => /^drill on /.test(c.what)).every((c) => c.clear) && s20.checks.filter((c) => /bit excluded/.test(c.what)).every((c) => c.clear)
@@ -3842,10 +3844,10 @@ async function testV43(browser) {
   check(kit.texts && kit.texts.join() === 'Fibre Bed Filter,Motorized Impeller,Stage Filter 1,Stage Filter 2' && kit.overlaps === 0 && kit.samples.every((s) => s.n === 4 && s.lines === 4)
     && dA.every((d) => d > 0.15 && d < 1.2) && Math.abs(kit.turnAxis[0]) < 1e-4 && Math.abs(kit.turnAxis[2]) < 1e-4 && kit.pivotY === 0
     && kit.samples.every((s) => Math.abs(s.y - kit.samples[0].y) < 1e-6) && kit.heldDelta < 1e-6,
-    `parts kit: the exploded kit turns about its central vertical axis (${(dA.reduce((s, d) => s + d, 0) / dA.length / 0.45 * 180 / Math.PI).toFixed(0)}°/s sampled, a 9 s loop at 40°/s; heights unchanged; it waits while the user orbits); 4 labels with leaders — ${kit.texts && kit.texts.join(', ')} — never overlapping in ${kit.samples.length} samples while it turns${kit.overlaps || kit.heldDelta > 1e-6 ? ` [overlaps ${kit.overlaps}, held ${kit.heldDelta}, d ${dA.map((d) => d.toFixed(2))}]` : ''}`);
-  check(kit.ql.info && kit.ql.info.kit && kit.ql.info.kit.samples === 73 && kit.ql.info.kit.labels === 4 && kit.ql.anim && kit.ql.orient && kit.ql.labels >= 4
+    `parts kit: the exploded kit turns about its central vertical axis (${(dA.reduce((s, d) => s + d, 0) / dA.length / 0.45 * 180 / Math.PI).toFixed(0)}°/s sampled — v4.4: 34°/s; heights unchanged; it waits while the user orbits); 4 labels with leaders — ${kit.texts && kit.texts.join(', ')} — never overlapping in ${kit.samples.length} samples while it turns${kit.overlaps || kit.heldDelta > 1e-6 ? ` [overlaps ${kit.overlaps}, held ${kit.heldDelta}, d ${dA.map((d) => d.toFixed(2))}]` : ''}`);
+  check(kit.ql.info && kit.ql.info.kit && Math.abs(kit.ql.info.kit.period - 34.79) < 0.05 && kit.ql.info.kit.samples === Math.round(kit.ql.info.kit.period * 10) + 1 && kit.ql.info.kit.labels === 4 && kit.ql.anim && kit.ql.orient && kit.ql.labels >= 4
     && !kit.step.active && kit.step.q.join() === '0,0,0,1' && kit.step.p.join() === '0,0,0' && kit.step.labels,
-    `parts kit in AR Quick Look (iPhone / iPad): the USDZ (${(kit.ql.size / 1e6).toFixed(1)} MB) turns the kit in a 9 s loop (73 orientation samples) with 4 label boards readable from both sides; the steps never turn (turntable identity, labels hidden)`);
+    `parts kit in AR Quick Look (iPhone / iPad): the USDZ (${(kit.ql.size / 1e6).toFixed(1)} MB) turns the kit and presents its four isometric sides in a ${kit.ql.info && kit.ql.info.kit ? kit.ql.info.kit.period.toFixed(1) : '?'} s loop (${kit.ql.info && kit.ql.info.kit ? kit.ql.info.kit.samples : '?'} orientation samples, v4.4) with 4 label boards readable from both sides; the steps never turn (turntable identity, labels hidden)`);
   check(errors.length === 0, `no page errors (kit) ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
   await page.close();
 
@@ -4016,6 +4018,214 @@ async function testV43(browser) {
   await tp.close();
 }
 
+/** v4.4: parts kit (labels on top, the four isometric views, the slower turn), step 20 (extension to the chuck, one orientation
+ *  group per side of access), the drill's colour fix, the faster ✋ palm, the compact summary table. */
+async function testV44(browser) {
+  console.log('\n[24] v4.4 kit labels on top + isometric tour + slower turn, step 20 extension and right-angle moves, drill colour fix, ✋ 0.2 s, compact summary table');
+  const ROOT = path.join(__dirname, '..');
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
+  const k20 = A.steps.findIndex((x) => x.title === 'Fasten the bellmouth plate and turn the unit upright'), s20 = A.steps[k20];
+
+  // 1 step 20 data: the right-angle screws in ONE track; inside an orientation group the tool only translates; one turn between groups
+  const ra = s20.tracks.tools.filter((t) => t.rightAngle), st = s20.tracks.tools.find((t) => t.tool === 'drill' && !t.rightAngle);
+  const tr = ra[0] || { keys: [], sub: {} };
+  const qs = tr.keys.map((k) => k.slice(4, 8).map((v) => v.toFixed(5)).join());
+  const changes = qs.filter((q, i) => i && q !== qs[i - 1]).length;
+  const spins = (tr.sub.bit || []).length / 2;
+  const turnDeg = (() => { let m = 0; for (let i = 1; i < tr.keys.length; i++) { const a = tr.keys[i - 1].slice(4, 8), b = tr.keys[i].slice(4, 8); const d = Math.abs(a.reduce((s, v, j) => s + v * b[j], 0)); m = Math.max(m, 2 * Math.acos(Math.min(1, d)) * 180 / Math.PI); } return m; })();
+  // the turn happens between two screws only: never while a screw is driven (spin intervals keep one orientation)
+  const subT = tr.sub.bit || [], spinIv = []; for (let i = 0; i < subT.length; i += 2) spinIv.push([subT[i][0], subT[i + 1][0]]);
+  const qAt = (t) => { const k = tr.keys; let j = 0; while (j < k.length - 1 && k[j + 1][0] <= t) j++; return k[j].slice(4, 8).map((v) => v.toFixed(5)).join(); };
+  const steadyWhileDriving = spinIv.every(([a, b]) => qAt(a + 1e-3) === qAt(b - 1e-3));
+  const monotonic = ['chuck', 'bit'].every((p) => (tr.sub[p] || []).every((c, i, arr) => !i || c[1] <= arr[i - 1][1] + 1e-9));
+  const arrows = s20.tracks.fx.filter((f) => f.type === 'spinArrow' && f.t[0] >= tr.keys[0][0] - 1e-3 && f.t[1] <= tr.keys[tr.keys.length - 1][0] + 1e-3);
+  const arrowsSync = arrows.length === spins && spinIv.every(([a, b]) => arrows.some((f) => Math.abs(f.t[0] - a) < 2e-3 && Math.abs(f.t[1] - b) < 2e-3));
+  const rest = s20.checks.filter((c) => /bit excluded/.test(c.what)), raPath = s20.checks.filter((c) => /^right-angle drill path/.test(c.what));
+  check(ra.length === 1 && tr.common === true && spins === 4 && tr.orientations <= 2 && changes === tr.orientations - 1 && turnDeg <= 45 && steadyWhileDriving && monotonic && arrowsSync
+    && rest.length === 1 && rest[0].clear && raPath.length === 1 && Object.keys(raPath[0].collisions).every((n) => n === 'Bellmouth Support Track') && st && st.extension > 0.15,
+    `step 20 right-angle moves: the four screws in one track — the drill keeps its working orientation and only TRANSLATES between screws of the same side of access (${tr.orientations} orientation group(s): ${changes} turn of ${turnDeg.toFixed(0)}° about the screw axis, in the open between two screws, never while driving); chuck and bit turn on (never back), the 4 rotation arrows on the 4 drives; head, neck and drill body clear on the whole path (only the bit through the CAD flange, flagged)`);
+
+  const { page, errors } = await openApp(browser, speechMock(), { width: 1500, height: 860 }, { tutorial: 'unit' });
+  await waitFor(page, () => document.getElementById('loader').style.display === 'none' && !!window.app.kitView && !!window.app.rig.tools.drill, null, 120000);
+
+  // 2 step 20 in the app: the bit holder extension runs into the chuck — coaxial, no gap — and the adapter of the socket set is not shown
+  const ex = await page.evaluate(async (k20) => {
+    const a = app, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    a.seq.goTo(k20); a.seq.speed = 0; await wait(300);
+    const st = a.model.steps[k20], t1 = st.tracks.tools.find((t) => t.tool === 'drill' && !t.rightAngle);
+    const t = (t1.keys[3][0] + t1.keys[4][0]) / 2; a.seq.t = t; a.rig.apply(k20, t);
+    const D = a.rig.tools.drill, g = D.group; g.updateMatrixWorld(true);
+    const THREE = await import('three'); const inv = new THREE.Matrix4().copy(g.matrixWorld).invert(), v = new THREE.Vector3();
+    // the chuck's nose: its lowest ring of vertices (tool frame, mm)
+    const pts = []; D.nodes.Drill_Part_06.traverse((o) => { if (!o.isMesh) return; const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld), p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m); pts.push([v.x * 1000, v.y * 1000, v.z * 1000]); } });
+    const y0 = Math.min(...pts.map((p) => p[1])), ring = pts.filter((p) => p[1] < y0 + 1.5);
+    const cx = (Math.min(...ring.map((p) => p[0])) + Math.max(...ring.map((p) => p[0]))) / 2, cz = (Math.min(...ring.map((p) => p[2])) + Math.max(...ring.map((p) => p[2]))) / 2;
+    const bar = D.extBar, top = (bar.position.y + bar.scale.y / 2) * 1000, bottom = (bar.position.y - bar.scale.y / 2) * 1000;
+    return { vis: bar.visible, top, bottom, nose: y0, cx, cz, barX: bar.position.x * 1000, barZ: bar.position.z * 1000, ext: t1.extension * 1000,
+      adapter: D.nodes['Adapter_1-4in_Hex_to_1-4in_Square'].visible, bit: D.bit.visible };
+  }, k20);
+  const gap = ex.nose - ex.top;
+  check(ex.vis && ex.bit && !ex.adapter && gap <= 0 && gap > -1.5 && ex.bottom < 50.5 && Math.hypot(ex.cx - ex.barX, ex.cz - ex.barZ) < 0.6,
+    `step 20 extension: the ${(ex.ext / 25.4).toFixed(0)} in bit holder extension runs from the bit holder (${ex.bottom.toFixed(1)} mm) into the drill's chuck (nose face at ${ex.nose.toFixed(1)} mm, bar end ${ex.top.toFixed(1)} mm: no gap, ${(-gap).toFixed(1)} mm inside) and is coaxial with the chuck (${Math.hypot(ex.cx - ex.barX, ex.cz - ex.barZ).toFixed(2)} mm off) — only the extension changed; the socket set's adapter is not shown on an extension`);
+
+  // 3 MeshColliding_Tool: the drill foot plate coplanar with the shell takes the colour around it — nothing else changes
+  const col = await page.evaluate(async () => {
+    const THREE = await import('three'); const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'); const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js');
+    const { applyToolColourFixes } = await import('./js/unit/toolFixes.js');
+    const L = new GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder);
+    const colOf = (root, n) => { let c = null; const o = root.getObjectByName(n); o.traverse((x) => { if (!c && x.isMesh) { const a = x.geometry.attributes.color; c = a ? [a.getX(0), a.getY(0), a.getZ(0)].map((v) => +v.toFixed(3)) : null; } }); return c; };
+    const sig = (root) => { const out = {}; root.traverse((x) => { if (!x.isMesh) return; let n = x; while (n && !/^Drill_Part|^Tap|^Adapter|^Deep/.test(n.name)) n = n.parent; const k = n ? n.name : x.name;
+      const a = x.geometry.attributes.color, p = x.geometry.attributes.position; let cs = 0, ps = 0; if (a) for (let i = 0; i < a.count; i += 7) cs += a.getX(i) * 3 + a.getY(i) * 5 + a.getZ(i) * 7; for (let i = 0; i < p.count; i += 5) ps += p.getX(i) + p.getY(i) * 2 + p.getZ(i) * 3;
+      out[k] = [p.count, +ps.toFixed(6), +cs.toFixed(4)]; }); return out; };
+    const res = {};
+    for (const id of ['drill', 'tapdrill']) {
+      const raw = (await L.loadAsync(`./assets/unit/tools/${id}.glb`)).scene, live = app.rig.tools[id].inner;
+      const a = sig(raw), b = sig(live), diff = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
+      res[id] = { p26: colOf(live, 'Drill_Part_26'), p25: colOf(live, 'Drill_Part_25'), raw26: colOf(raw, 'Drill_Part_26'), shell: colOf(live, 'Drill_Part_31'), diff,
+        geo: a.Drill_Part_26[0] === b.Drill_Part_26[0] && a.Drill_Part_26[1] === b.Drill_Part_26[1], fixed: !!live.getObjectByName('Drill_Part_26').getObjectByProperty('isMesh', true).userData.colourFix };
+    }
+    const wa = (await L.loadAsync('./assets/workarea/tools/drill.glb')).scene; const n = applyToolColourFixes(wa, 'drill');
+    res.wa = { n, p26: colOf(wa, 'Drill_Part_26'), p25: colOf(wa, 'Drill_Part_25') };
+    return res;
+  });
+  const same = (x, y) => !!x && !!y && x.every((v, i) => Math.abs(v - y[i]) < 1e-3);
+  check(['drill', 'tapdrill'].every((id) => col[id].fixed && same(col[id].p26, col[id].p25) && same(col[id].p26, col[id].shell) && !same(col[id].raw26, col[id].p25)
+    && col[id].diff.join() === 'Drill_Part_26' && col[id].geo) && col.wa.n === 1 && same(col.wa.p26, col.wa.p25),
+    `MeshColliding_Tool: the drill's foot plate Drill_Part_26 (black in the supplied model, its outer face in the plane of the orange handle shell → stripes) now has the colour of its three twin plates and of the shell (cordless drill and tap drill, and the work-area copy); its geometry and every other part of the tool unchanged (only that part differs from the supplied file)`);
+
+  // 4 parts kit: the slower turn (measured), then the four isometric views (camera orbit, held, kit centred), back to the start, looping
+  const kit = await page.evaluate(async () => {
+    const a = app, K = a.kitView, wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+    const { KIT_TURN, KIT_TOUR } = await import('./js/unit/standards.js'); const { spinAngle, presentAngle } = await import('./js/unit/KitView.js');
+    a.seq.goTo(-1, { animate: false }); await wait(1800);
+    const tl = K.tl; out.tl = { spin: tl.spin, total: tl.total, speed: KIT_TURN.speedDeg, segs: tl.segs.length };
+    out.end = Math.abs(spinAngle(tl.spin, tl) - 2 * Math.PI) < 1e-9 && spinAngle(0, tl) === 0;
+    // measured speed on the constant part of the turn (wall clock)
+    K.seqT = 2.0; K.lastT = performance.now(); K.held = 0; await wait(60);
+    const a0 = K.angle, t0 = performance.now(); await wait(1500); const a1 = K.angle, t1 = performance.now();
+    out.measured = ((a1 - a0) * 180 / Math.PI) / ((t1 - t0) / 1000);
+    const cam = () => { const c = a.viewer.camera.position, T = a.viewer.controls.target, d = c.clone().sub(T), r = d.length();
+      return { az: (Math.atan2(d.z, d.x) * 180 / Math.PI + 360) % 360, el: Math.asin(d.y / r) * 180 / Math.PI, r, T: T.toArray() }; };
+    const rects = () => K.rects();
+    const overlap = (r) => { let n = 0; for (let p = 0; p < r.length; p++) for (let q = p + 1; q < r.length; q++) { const A = r[p], B = r[q]; if (A.x < B.x + B.w && B.x < A.x + A.w && A.y < B.y + B.h && B.y < A.y + A.h) n++; } return n; };
+    // the start of the tour: the automatic camera's view
+    K.seqT = tl.spin - 0.05; K.lastT = performance.now(); await wait(250); out.start = cam();
+    const THREE = await import('three'); const box = new THREE.Box3(); a.loaded.root.traverseVisible((o) => { if (o.isMesh && !o.userData.isXray) box.expandByObject(o); });
+    out.views = [];
+    for (let k = 0; k < 4; k++) {
+      const s = tl.segs.find((x) => x.kind === 'hold' && x.to === k);
+      K.seqT = (s.t0 + s.t1) / 2 - 1.0; K.lastT = performance.now(); await wait(1300);   // the labels have glided to their place
+      const c = cam(), r = rects(), W = a.viewer.container.clientWidth, H = a.viewer.container.clientHeight, ins = a.viewer.insets || {};
+      let inView = true; for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+        const p = new THREE.Vector3(x, y, z).project(a.viewer.camera), sx = (p.x * 0.5 + 0.5) * W, sy = (-p.y * 0.5 + 0.5) * H; if (sx < (ins.left || 0) - 2 || sx > W + 2 || sy < -2 || sy > H + 2) inView = false; }
+      out.views.push({ phase: K.phase, view: K.view, ...c, n: r.length, ov: overlap(r), places: r.map((x) => `${x.text}:${x.place}`).sort().join('|'),
+        above: r.every((x) => (x.place === 'below' ? x.y >= x.dot[1] - 2 : x.y + x.h <= x.dot[1] + 2)), inView, angle: K.angle,
+        rs: r.map((x) => [x.text, x.place, Math.round(x.x), Math.round(x.y), Math.round(x.w), Math.round(x.h), x.dot.map(Math.round)]) });
+    }
+    K.seqT = tl.total - 0.02; K.lastT = performance.now(); await wait(120); out.back = cam(); await wait(400); out.loop = { t: K.seqT, phase: K.phase };
+    // labels: the leader dot on the top centre of the component's main body (model frame), carried by the turn
+    K.seqT = 4.0; K.lastT = performance.now(); await wait(300);
+    out.anch = K.labels.map((l) => ({ text: l.text, top: l.top && Math.abs(l.top.y - l.box.max.y) < 1e-9 && Math.abs(l.bottom.y - l.box.min.y) < 1e-9, prefer: l.prefer, place: l.place, dot: l.dotAt,
+      proj: (() => { const p = a.loaded.root.localToWorld((l.place === 'below' ? l.bottom : l.top).clone()).project(a.viewer.camera); return [(p.x * 0.5 + 0.5) * a.viewer.container.clientWidth, (-p.y * 0.5 + 0.5) * a.viewer.container.clientHeight]; })() }));
+    // AR / Quick Look presentation: the same four sides turned to the viewer, one direction, back to 360°
+    const pa = []; for (let t = 0; t <= tl.total; t += 0.05) pa.push(presentAngle(t, tl));
+    // one direction (mod 360°)
+    out.present = { mono: pa.every((v, i) => !i || ((v - pa[i - 1]) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) < 1), holds: KIT_TOUR.views.map((v, k) => { const s = tl.segs.find((x) => x.kind === 'hold' && x.to === k); return +(presentAngle((s.t0 + s.t1) / 2, tl) * 180 / Math.PI).toFixed(3); }),
+      end: Math.abs(presentAngle(tl.total - 1e-6, tl) - 2 * Math.PI) < 1e-3 };
+    // the user takes the view: no tour (the camera is the user's), the turn goes on; Refocus brings the tour back
+    a.viewer.controls.dispatchEvent({ type: 'start' }); a.viewer.controls.dispatchEvent({ type: 'end' });
+    const before = a.viewer.camera.position.clone(); K.seqT = tl.spin + 3; K.lastT = performance.now(); K.held = 0; await wait(400);
+    out.user = { mode: a.cameraCtl.mode, phase: K.phase, moved: a.viewer.camera.position.distanceTo(before), t: K.seqT };
+    a.cameraCtl.refocus(); await wait(200);
+    // leaving the kit: identity, labels hidden
+    a.seq.goTo(0); await wait(300);
+    out.step = { q: a.viewer.turn.quaternion.toArray(), labels: [...document.querySelectorAll('.kit-label')].every((e) => e.style.opacity === '0') };
+    return out;
+  });
+  if (process.env.V44_DEBUG) console.log(JSON.stringify(kit));
+  const V = kit.views, near = (x, y, e) => Math.abs(x - y) < e, azd = (x, y) => Math.abs(((x - y + 540) % 360) - 180);
+  const want = [45, 135, 225, 315];
+  check(kit.end && near(kit.tl.speed, 34, 1e-9) && near(kit.tl.spin, 360 / 34 + 0.8, 1e-6) && kit.measured > 34 * 0.8 && kit.measured < 34 * 1.12,
+    `parts kit turn 15 % slower: ${kit.tl.speed}°/s at full speed (v4.3: 40°/s — −${(100 - 100 * 34 / 40).toFixed(0)} %, inside the 10–20 % asked), measured ${kit.measured.toFixed(1)}°/s on the wall clock; one 360° turn in ${kit.tl.spin.toFixed(2)} s (was 9.00 s) with 0.8 s speed ramps, ending exactly at 360°`);
+  check(V.length === 4 && V.every((v, k) => v.phase === 'hold' && v.view === k && azd(v.az, want[k]) < 1.5 && near(v.el, 30, 1.5) && near(v.r, kit.start.r, kit.start.r * 0.01)
+    && v.T.every((x, i) => near(x, kit.start.T[i], 1e-6)) && v.inView && v.angle === 0) && azd(kit.back.az, kit.start.az) < 1 && near(kit.back.el, kit.start.el, 1) && kit.loop.phase === 'spin'
+    && kit.present.mono && kit.present.holds.join() === '45,135,225,315' && kit.present.end && kit.user.mode === 'paused' && kit.user.phase === 'spin' && kit.user.moved < 1e-9,
+    `parts kit tour after the turn: four isometric views (${V.map((v) => `${v.az.toFixed(0)}°/${v.el.toFixed(0)}°`).join(', ')} — front, right, rear and left sides each seen twice), the camera orbiting the still kit at one distance about its centre (kit whole in view), glides 2.0 / 1.8 s, holds 3.5 s each; back to the starting view, then the turn again (loop ${kit.tl.total.toFixed(1)} s). In AR / Quick Look the turntable presents the same four sides (${kit.present.holds.join(', ')}°, one direction). Never against the user: an orbited view keeps the camera — the turn goes on, the tour waits for Refocus`);
+  const placeOk = (p) => /Fibre Bed Filter:above/.test(p) && /Stage Filter 2:above/.test(p) && /Stage Filter 1:below/.test(p) && /Motorized Impeller:(above|right|left)/.test(p);
+  check(V.every((v) => v.n === 4 && v.ov === 0 && v.above && placeOk(v.places))
+    && kit.anch.every((l) => l.top && Math.hypot(l.dot[0] - l.proj[0], l.dot[1] - l.proj[1]) < 2.5) && kit.anch.find((l) => l.text === 'Stage Filter 1').prefer === 'below'
+    && kit.step.q.join() === '0,0,0,1' && kit.step.labels,
+    `parts kit labels on top (Places_Labels_MainUnit_AR_Assembly): each leader dot on the TOP centre of its component (from its geometry, carried by the turn and the views), the label above it at a constant offset — Fibre Bed Filter and Stage Filter 2 straight on top, Motorized Impeller on top (or at its top right where that place is taken: ${V.map((v) => (v.places.match(/Motorized Impeller:(\w+)/) || [])[1]).join(' / ')}), Stage Filter 1 under its stack (Stage Filter 2 sits on it) — 4 labels, none overlapping, in all four views; the steps never turn`);
+  check(errors.length === 0, `no page errors (v4.4 app) ${errors.length ? JSON.stringify(errors.slice(0, 3)) : ''}`);
+  await page.close();
+
+  // 5 ✋ palm 50 % faster: hold 0.4 → 0.2 s; response measured at 30 / 15 / 8 Hz; thumbs and ☝ unchanged; still one toggle, re-arm unchanged
+  const gp = await browser.newPage(); const gerr = []; gp.on('pageerror', (e) => gerr.push(e.message));
+  await gp.goto(`${BASE}/`); await gp.waitForFunction(() => document.readyState === 'complete');
+  const g = await gp.evaluate(async () => {
+    const { GestureTrigger, DEFAULT_TRIGGER } = await import('./js/gesture/GestureTrigger.js');
+    const OLD = { ...DEFAULT_TRIGGER, holdMs: { ...DEFAULT_TRIGGER.holdMs, palm: 400 } };
+    const lat = (cfg, hz, gest = 'palm', conf = 0.9) => { const Q = new GestureTrigger(cfg); const dt = 1000 / hz; let t = 0; for (; t < 1000; t += dt) Q.update(null, t, 1);
+      const t0 = t; for (; t < t0 + 3000; t += dt) { const r = Q.update(gest, t, conf); if (r.fire) return { ms: Math.round(t - t0), fire: r.fire }; } return null; };
+    const fires = (cfg, hz, dur, conf = 0.9) => { const Q = new GestureTrigger(cfg); const dt = 1000 / hz; let t = 0, n = 0; for (; t < 1000; t += dt) Q.update(null, t, 1);
+      const t0 = t; for (; t < t0 + dur; t += dt) if (Q.update('palm', t, conf).fire) n++; for (; t < t0 + dur + 1500; t += dt) if (Q.update(null, t, 1).fire) n++; return n; };
+    const hz = [30, 15, 8];
+    return { hold: DEFAULT_TRIGGER.holdMs.palm, rearm: DEFAULT_TRIGGER.rearmMs.palm, point: DEFAULT_TRIGGER.holdMs.point,
+      old: hz.map((h) => lat(OLD, h).ms), now: hz.map((h) => lat(DEFAULT_TRIGGER, h).ms),
+      thumbs: hz.map((h) => ['up', 'down', 'point'].map((k) => lat(DEFAULT_TRIGGER, h, k).ms === lat(OLD, h, k).ms && lat(DEFAULT_TRIGGER, h, k).fire === k).every(Boolean)),
+      short: hz.map((h) => fires(DEFAULT_TRIGGER, h, 250)), held: hz.map((h) => fires(DEFAULT_TRIGGER, h, 3000)), weak: hz.map((h) => fires(DEFAULT_TRIGGER, h, 3000, 0.45)) };
+  });
+  check(g.hold === 200 && g.rearm === 450 && g.point === 400 && g.now.every((v, i) => v <= 400 && g.old[i] - v >= 150) && g.thumbs.every(Boolean)
+    && g.short.every((n) => n === 0) && g.held.every((n) => n === 1) && g.weak.every((n) => n === 0) && gerr.length === 0,
+    `✋ open palm 50 % faster: hold 400 → 200 ms (re-arm 450 ms unchanged); pause / resume answers in ${g.now.join(' / ')} ms at 30 / 15 / 8 Hz (v4.3: ${g.old.join(' / ')} ms); a palm held 3 s toggles once, a 0.25 s passing palm and a low-confidence palm never; 👍 👎 ☝ unchanged (same response, no mix-up)`);
+  await gp.close();
+
+  // 6 dashboard: all 37 steps at once, no scroll box — compact rows on a full-HD window, two halves on a shorter one, one column when narrow
+  const dctx = await browser.newContext({ viewport: { width: 1920, height: 960 } });
+  const dp = await dctx.newPage(); const derr = []; dp.on('pageerror', (e) => derr.push(e.message));
+  await dp.goto(`${BASE}/dashboard.html`); await dp.waitForTimeout(800);
+  await dp.evaluate(async () => {
+    const { RunStore } = await import('./js/runs/RunStore.js'); const { newVerification } = await import('./js/runs/verification.js'); const { workflowSteps } = await import('./js/runs/analytics.js');
+    const j = await (await fetch('./assets/unit/assembly.json')).json(); const steps = workflowSteps(j.steps); const st = new RunStore(); await st.open();
+    const t0 = Date.parse('2026-12-15T14:00:00Z');
+    const run = { id: 'v44-a', schema: 1, workflow: 'unit', workflow_version: 'x', mode: 'production', unit_serial_number: 'V44-A', status: 'completed', started_at: new Date(t0).toISOString(),
+      completed_at: new Date(t0 + 2600000).toISOString(), finished_at: null, open_visit: null,
+      steps: steps.map((s, i) => ({ step_number: s.step_number, step_name: s.step_name, active_ms: 50000 + (i * 7919 % 40000), idle_ms: 0, visits: 1, first_started_at: new Date(t0 + i * 65000).toISOString(),
+        last_ended_at: new Date(t0 + (i + 1) * 65000).toISOString(), completed_at: new Date(t0 + (i + 1) * 65000).toISOString(), interrupted: 0 })),
+      production: { target_sec: 2700, elapsed_sec: 2405, paused_sec: 0, started_at: new Date(t0).toISOString(), finished_at: new Date(t0 + 2405000).toISOString(), exceeded: false, completion: 'completed' } };
+    run.verification = newVerification(run, steps, { required: true }); await st.put(run);
+  });
+  const measure = async (w, h) => {
+    await dp.setViewportSize({ width: w, height: h });
+    await dp.goto(`${BASE}/dashboard.html?run=v44-a`);
+    await dp.waitForFunction(() => document.querySelectorAll('#sum-body .vchk').length > 0, null, { timeout: 30000 }); await dp.waitForTimeout(300);
+    return dp.evaluate(async () => {
+      const t = document.getElementById('sum-table'), panel = t.closest('.dpanel'), rows = [...document.querySelectorAll('#sum-body tr:not(.phase-row)')];
+      const scrollers = [panel, ...panel.querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 1; }).length;
+      const names = rows.map((r) => r.querySelector('td.name'));
+      const top = document.querySelector('.topbar').getBoundingClientRect().height;
+      const cb = rows[3].querySelector('.vchk'), cbr = cb.getBoundingClientRect();
+      const st = rows.map((r) => r.querySelector('.sbadge')).filter(Boolean).map((b) => Math.round(b.getBoundingClientRect().left));
+      const m = { split: t.classList.contains('split'), h: t.getBoundingClientRect().height, avail: innerHeight - top - 16, scrollers, n: rows.length,
+        order: rows.map((r) => +r.dataset.step).join() === Array.from({ length: rows.length }, (_, i) => i + 1).join(),
+        fs: parseFloat(getComputedStyle(names[0]).fontSize), rowH: Math.max(...rows.filter((r) => r.querySelector('td.name').getBoundingClientRect().height < 30).map((r) => r.getBoundingClientRect().height)),
+        trunc: names.filter((n) => n.scrollWidth > n.clientWidth + 1).length, cb: cbr.width, badgeCols: new Set(st).size };
+      const ds = (await (await fetch('./assets/unit/assembly.json')).json()).steps.length;
+      // the checkboxes stay usable: uncheck one (its observation field appears), check it again
+      cb.click(); await new Promise((r) => setTimeout(r, 80)); const obs = !!document.querySelector(`#sum-body tr[data-step="${cb.dataset.step}"] .vobs`);
+      document.querySelector(`#sum-body .vchk[data-step="${cb.dataset.step}"]`).click(); await new Promise((r) => setTimeout(r, 80));
+      return { ...m, ds, obs, recheck: document.querySelector(`#sum-body .vchk[data-step="${cb.dataset.step}"]`).checked };
+    });
+  };
+  const D1 = await measure(1920, 960), D2 = await measure(1366, 657), D3 = await measure(820, 1000);
+  if (process.env.V44_DEBUG) console.log(JSON.stringify({ D1, D2, D3 }));
+  check([D1, D2, D3].every((d) => d.scrollers === 0 && d.n === 37 && d.ds === 37 && d.order && d.trunc === 0 && d.cb >= 14 && d.obs && d.recheck)
+    && !D1.split && D1.h <= D1.avail && D1.fs <= 12 && D1.rowH <= 19 && D1.badgeCols === 1 && D2.split && D2.h <= D2.avail && D2.badgeCols === 2 && !D3.split && derr.length === 0,
+    `summary table (List_StatusVerifiedProcess): all 37 steps at once with no inner scroll box — full HD 1920×960: one column, ${D1.fs} px text, ${D1.rowH.toFixed(0)} px rows, the whole table ${D1.h.toFixed(0)} px ≤ ${D1.avail.toFixed(0)} px of window; 1366×657: the rows flow into two halves (${D2.h.toFixed(0)} px ≤ ${D2.avail.toFixed(0)} px), statuses aligned per half; 820 px wide: one column, the page scrolls (never the table); names never cut, checkboxes ${D1.cb.toFixed(0)} px and usable (uncheck → observation field), rows built from the data (${D1.ds} steps)`);
+  await dctx.close();
+}
+
 async function testV32(browser) {
   console.log('\n[19] v3.2 work area measured on the bench photographs: rack and boards, bins, tools, light models, performance');
   const ROOT = path.join(__dirname, '..');
@@ -4104,6 +4314,7 @@ async function testV32(browser) {
     if (run('v41')) await testV41(browser);
     if (run('v42')) await testV42(browser);
     if (run('v43')) await testV43(browser);
+    if (run('v44')) await testV44(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

@@ -60,12 +60,39 @@ export const KIT_VIEW = Object.freeze({
  * v4.3 parts kit (position −1, KitView.js): the exploded kit turns about a central vertical axis (the centre of its bounding box)
  * in a continuous loop — in the 3D view, in WebXR AR (under the anchored stage) and in the Quick Look file (a looping clip) — and
  * the main components carry labels (BOM_partSection reference; display only, the BOM is unchanged).
+ * v4.4: one sequence, looping — the 360° turn (15 % slower than v4.3), then four isometric views (3D view: the camera glides
+ * round the still kit; AR and Quick Look: the turntable presents the same four sides to the viewer — the anchor never moves),
+ * then back to the starting view and the turn again. Labels sit on top of their components (Places_Labels_MainUnit_AR_Assembly).
  */
+// v4.4 (MeshColliding_Tool): tool-model colour fixes applied on load (toolFixes.js) — a part whose surface lies in the same plane
+// as its neighbour's takes the colour of the parts around it (no geometry change). Supplied drill: Drill_Part_26 (one of the four
+// plates on the handle foot, the only black one) is coplanar with the orange shell → dark stripes on the foot
+export const TOOL_COLOUR_FIXES = Object.freeze({
+  drill: Object.freeze([Object.freeze({ node: 'Drill_Part_26', colourOf: 'Drill_Part_25' })]),
+  tapdrill: Object.freeze([Object.freeze({ node: 'Drill_Part_26', colourOf: 'Drill_Part_25' })]),
+});
+// v4.4: the drill on a socket / bit holder extension (generic bar, not supplied) — the bar runs from the socket's top up to the
+// chuck's nose (measured on the supplied drill: nose face at y 82.5 mm, chuck axis 4 mm off the socket axis), the drill body set
+// back by the extension's length and centred on the bar: bit, bar and chuck in one line, no gap (build: DRILL.chuck_nose_mm)
+export const DRILL_EXT = Object.freeze({ r: 0.006, from: 0.0475, chuckNose: 0.0825, chuckZ: -0.004, into: 0.0005 });
 export const KIT_TURN = Object.freeze({
-  period: 9,               // s per 360° (constant speed, looping)
-  ramp: 0.8,               // s ease-in of the speed when the kit opens (no jerk)
+  speedDeg: 34,            // °/s at full speed (v4.3: 40 °/s = 360° in 9 s → −15 %)
+  ramp: 0.8,               // s speed ramp at the start and the end of the turn (no jerk; the turn ends exactly at 360°)
   holdAfterOrbit: 1.2,     // s the turn waits after the user stops orbiting the view (it pauses while they drag)
-  qlSamples: 73,           // Quick Look: samples per turn (every 5°)
+  qlFps: 10,               // Quick Look: samples per second of the looping clip
+});
+export const KIT_TOUR = Object.freeze({
+  // the four isometric views after the turn: azimuth about the vertical from the front (+X) towards +Z, elevation; the camera
+  // (3D view) or the turntable (AR, Quick Look: the side at that azimuth turned to the viewer) — front / right side, rear / right
+  // side, rear / left side, front / left side
+  views: Object.freeze([
+    Object.freeze({ az: 45, el: 30, name: 'front-right' }), Object.freeze({ az: 135, el: 30, name: 'rear-right' }),
+    Object.freeze({ az: 225, el: 30, name: 'rear-left' }), Object.freeze({ az: 315, el: 30, name: 'front-left' }),
+  ]),
+  firstGlide: 2.0,         // s from the end of the turn to the first view
+  glide: 1.8,              // s between two views (orbit about the kit's centre: azimuth, elevation, distance eased)
+  hold: 3.5,               // s on each view (the same for all four)
+  returnGlide: 2.0,        // s from the fourth view back to the starting view, where the turn starts again
 });
 export const KIT_LABELS = Object.freeze({
   items: Object.freeze([   // sub-assembly (CAD name) → label (concise; the names of the installation steps)
@@ -74,12 +101,17 @@ export const KIT_LABELS = Object.freeze({
     Object.freeze({ group: 'HepaFilter', text: 'Fibre Bed Filter' }),
     Object.freeze({ group: 'Impeller', text: 'Motorized Impeller' }),
   ]),
-  dx: 70,                  // px from the leader dot to the near edge of the label (outward, away from the kit's centre)
-  dy: -34,                 // px above the dot
+  // v4.4: on top of the component — the leader dot on the top centre of its bounding box (model frame, follows the turn), the
+  // label straight above it; where that is taken by another label (stacked modules) it goes under the component's bottom centre,
+  // else beside the top
+  rise: 30,                // px from the dot to the label's near edge (above / below)
+  side: 26,                // px beside the dot (last resort)
   gap: 6,                  // px kept between two labels (they never overlap)
   margin: 10,              // px inside the free part of the view
-  switchShare: 0.06,       // a label changes side only once its dot is this share of the width past the kit's centre
   smoothing: 9,            // 1/s: labels glide to their place (no jumps while the kit turns)
+  cluster: 0.08,           // m: parts this close together form the component's main body (mainBox: an exploded-away part such as
+                           //    the impeller's inlet bellmouth does not drag the label off the component)
+  stackGap: 0.06,          // m: a labelled component at most this far above another one's top → that one's label goes under it
   ql: Object.freeze({ w: 0.44, h: 0.095, lift: 0.11, lead: 0.004 }),   // m: Quick Look label boards (both faces) and leaders
 });
 

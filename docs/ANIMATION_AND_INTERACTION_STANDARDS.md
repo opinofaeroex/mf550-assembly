@@ -523,9 +523,10 @@ their projected box, leader up to them, kept inside the view), same text size, f
 
 **Rule F17 — ✋ open palm (v4.2).** Pause / resume is the open palm shown to the camera, fingers up, with either hand (four
 fingers extended, upright within 45°, palm plane within 50° of the camera axis — the plane is tested, not its side, so a
-wrong left / right label never hides it; the v2.9 palm-up pose still counts). It fires after a 0.4 s hold (about 0.5–0.6 s
-in all, always under 1 s), toggles once per presentation and re-arms only after 0.45 s without it (a short loss of the
-landmarks neither fires nor re-arms). Feedback stays subtle: a "✋ PAUSED / RESUMED" toast and a small PAUSED badge over the
+wrong left / right label never hides it; the v2.9 palm-up pose still counts). It fires after a 0.2 s hold (v4.4, was 0.4 s:
+about 0.33–0.38 s in all at 30 / 15 / 8 Hz, was 0.53–0.63 s — the evidence must still rise above `fireLevel`, lead every other
+gesture and neutral by `margin` in ≥ 2 frames, so a passing hand, a low-confidence palm or a thumb gesture never toggles),
+toggles once per presentation and re-arms only after 0.45 s without it (a short loss of the landmarks neither fires nor re-arms). Feedback stays subtle: a "✋ PAUSED / RESUMED" toast and a small PAUSED badge over the
 view while paused (every pause source).
 
 **Rule F18 — AR placement (v4.2).** WebXR asks for `hit-test` and, optionally, `plane-detection` and `anchors`, and reports
@@ -543,6 +544,26 @@ drives the `turn` group between the stage and the model root — in AR the ancho
 components carry labels (`KIT_LABELS`): leader + label, on the outer side of the component (side changes only once it has
 clearly crossed the centre), gliding to their place, never overlapping each other, inside the free part of the view. Steps
 never turn. The Quick Look kit file loops the same turn with label boards readable from both sides.
+
+**v4.4 — F19 revised: the kit's sequence and labels on top.** One looping sequence on the wall clock: the turn
+(`KIT_TURN.speedDeg` 34°/s — 15 % slower than v4.3's 40°/s — with 0.8 s speed ramps, ending exactly at 360°), then FOUR
+ISOMETRIC VIEWS (`KIT_TOUR`: azimuth 45 / 135 / 225 / 315°, elevation 30° — front, right, rear and left sides each seen twice;
+2.0 s to the first, 1.8 s between, 3.5 s on each, 2.0 s back to the starting view), then the turn again. In the 3D view the
+camera orbits the STILL kit about the kit's centre at the starting view's distance (kit centred and whole); only while the
+automatic camera is on — an orbited view keeps the user's camera (the turn goes on, the tour waits for Refocus). In AR and in
+the Quick Look file the viewer is not ours to move: the turntable presents the same four sides (`presentAngle`), one
+direction. Labels: the leader dot on the TOP centre of the component's main body (`mainBox`: its parts' boxes grouped where
+they touch, the largest group — an exploded-away part never drags the label off), computed once from the geometry in the
+model frame and carried by the turn; the label straight above at a constant offset; under the bottom centre where another
+labelled component stands right on top (`stackedUnder`: Stage Filter 1 under the filter stack); at the top right / left when
+that place is taken; never overlapping, gliding; the same in AR (DOM overlay) and as Quick Look boards.
+
+**Rule F21 — Summary table without a scroll box (v4.4).** The dashboard's run summary shows every step at once: no inner
+scroll container (no `max-height` / `overflow-y` box — the page scrolls, never the table), compact rows (12 px text, 18 px
+rows, 9.5 px phase rows and badges, 15 px checkboxes), names never cut (they wrap). Where the whole table is taller than the
+window and the window is ≥ 1100 px wide, its rows flow into two side-by-side halves (CSS columns: one row per step, one
+header per half, totals under the right half) — measured after each render and on resize (`fitSummary`); a narrow window
+keeps one column. Rows always come from the data.
 
 **Rule F20 — AR rotation relative to the anchor (v4.3).** Manual rotation in AR (⟳ 45°, one-finger drag) turns the placement
 about the vertical through its anchor point in every position (steps and kit) — composed after the anchor's correction, so
@@ -564,6 +585,21 @@ screws of step 20 are driven with the step-18 tool (cordless drill + 1/4 in hex 
 oversized socket; where the drill body cannot enter, the same bit is set back on a bit holder extension, and where there is
 no straight access it goes through a COMPACT right-angle adapter of bit-holder size (`RIGHT_ANGLE`). The right-angle pose
 search ranks first the samples where the adapter head, neck or drill body collide, then all colliding samples.
+
+**Rule D11 — Extensions reach the chuck; the drill does not turn between screws (v4.4).** A socket / bit holder extension
+(generic bar) runs from the socket or bit holder (47.5 mm) up INTO the chuck's nose (supplied drill: nose face at 82.5 mm,
+`DRILL.chuck_nose_mm`, + the extension) — never a gap; the drill body is set back by the extension AND centred on the bar
+(the supplied chuck's axis is 4 mm off the socket axis, `DRILL.chuck_axis_z_mm`), so bit, bar and chuck are in one line; the
+socket set's adapter is not shown on an extension (the bar carries the drive). The collision mesh is the same. Right-angle
+screws (D9) are driven in ONE track: the orientations are grouped (`_ra_plan` — per handle variant, the orientation that
+serves the longest chain of screws with translation-only hops first); inside a group the tool only translates between screws
+(slid out, straight hop — raised away from the work if needed — slid in), between two groups it turns ONCE, in the open,
+on a checked path, never while a screw is driven; chuck and bit turn on cumulatively (never back during a hop).
+
+**Rule D12 — Supplied tool models: coplanar surfaces (v4.4).** Where two parts of a supplied tool have faces in the same
+plane with different colours (z-fighting: stripes that move with the view), the part takes the colour of the parts around
+it on load (`TOOL_COLOUR_FIXES`, `toolFixes.js`) — no geometry moved or removed, no overlay, the model file unchanged; the
+supplied drill's foot plate `Drill_Part_26` (the only black one of four, coplanar with the orange shell) is the first case.
 
 **Rule D9 — No straight access: right-angle attachment, never by hand (v4.2).** A fastener whose axis has an obstacle over
 its head is driven with the same motorized tool fitted with a right-angle attachment (`Step.drill_right_angle`: generic
@@ -765,6 +801,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 | Version | Change |
 |---|---|
 | 4.0 | Unit Installation Training / Production (F13: planned-time playback, automatic advance, Finish completed / incomplete, resume, dashboard mode); step 1 caulking inspection (F14, `caulk_inspect`, `inspect.keep`); step 15 insert + lock per terminal at 2× (D7, `Step.rate`); female ILME connector as a representative fx `coupler` attached to the hood; step 19 plate from the worktable in view (`place(shots=False)`, `place_times`); step 20 with the step-13 drill; AEROEX in-house supplier and items provided with another (`build_hardware.py`); clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20] (`ONLY=v40`). |
+| 4.4 | Parts kit: labels on top of their components (main body, stacked modules under), the turn 15 % slower, then four isometric views (camera orbit in 3D, turntable presentation in AR / Quick Look) — F19 revised; step 20: the bit holder extension runs into the chuck, coaxial (D11), the right-angle screws in one track with translation-only moves and one 30° turn between the two sides of access (D11); the drill's foot plate colour fix (D12); ✋ hold 0.4 → 0.2 s (F17); the summary table without a scroll box, compact, two halves on a short window (F21). Tests: section [24] (`ONLY=v44`). |
 | 4.3 | Parts kit turntable and labels, in 3D, WebXR AR and Quick Look (F19); AR rotation about the anchor in every position (F20); step 1 — 11 filter-section caulked joints (F14); step 16 M25 cable gland (corrected names `CAD_RENAME`, the supplied gland scaled 25/20 once by `scale_gland.py`); step 20 with the step-18 tool and a compact right-angle adapter (D10); Production START mandatory and post-assembly verification on the dashboard. Tests: section [23] (`ONLY=v43`). |
 | 4.2 | Step 1: every caulked joint drawn once (F14, fx `caulk`), the gauge box loop of six joints, 2× playback with the voice in sync (D7); step 15 label under the insert (F16, `callout: "below"`); step 16 M25 cable gland (supplied M20 gland × 1.25, D8); step 20 every plate screw driven by the drill — right-angle attachment where there is no straight access (D9); ✋ open palm shown to the camera (F17) and the production timer stopped by a pause (F13); AR surface detection, preview, confirm, anchors, rotate / reset, Quick Look plane anchoring (F18). Tests: section [22] (`ONLY=v42`). |
 | 4.1 | Step 1 caulking on the Filter Base top edges and the gauge box joints (CaulkingTopEdges, fitted to the CAD; F14); step 19 plate start fixed (C5: CAD-frame key after `stageUntil`); step 16 female connector = the supplied `mhv_06_lg25.stp` (D8, `build_connector.py`, lever about its pivot pins); step 27 label anchored at the installation location (F15, `camera.calloutAt`); one in-house convention (supplier "AEROEX Manufacturing", In-house part) for 12 items; header without component data. Tests: section [21] (`ONLY=v41`). |

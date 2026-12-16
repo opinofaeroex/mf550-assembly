@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { AIRFLOW, CABLE, CAULK, DIMS, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, PRESS_ARROW, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
+import { AIRFLOW, CABLE, CAULK, DIMS, DRILL_EXT, GASKET, INSPECT, KIT_VIEW, MARKER_STYLE, NEEDLE, PRESS_ARROW, RIVET_GUN_STYLE, SPIN_ARROW, STORAGE } from './standards.js';
+import { applyToolColourFixes } from './toolFixes.js';
 
 /**
  * UnitRig — applies the unit-installation tracks (v2.0) to the scene.
@@ -242,6 +243,7 @@ export class UnitRig {
       });
       if (id === 'rivetgun') styleRivetGun(nodes);      // before the group joins the scene: tool frame = world
       if (id === 'marker') styleMarker(gltf.scene);       // v2.5: orange like the other tools
+      applyToolColourFixes(gltf.scene, id);               // v4.4: the drill's handle foot (coplanar plate, z-fighting)
       this.fxRoot.add(group);
       this.tools[id] = { group, nodes, base, info, inner: gltf.scene };
     }));
@@ -267,7 +269,7 @@ export class UnitRig {
       bit.name = 'placeholder-bit'; bit.visible = false;
       d.group.add(bit); d.bit = bit;
       // v2.2: socket extension bar (not supplied: generic, labelled in the tools list), length set per track
-      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 12), new THREE.MeshStandardMaterial({ color: 0xb3b8bf, metalness: 0.85, roughness: 0.35 }));
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(DRILL_EXT.r, DRILL_EXT.r, 1, 12), new THREE.MeshStandardMaterial({ color: 0xb3b8bf, metalness: 0.85, roughness: 0.35 }));
       bar.raycast = () => {}; bar.visible = false; d.group.add(bar); d.extBar = bar;
     }
   }
@@ -339,8 +341,10 @@ export class UnitRig {
       }
       const ra = tr.rightAngle;                            // v4.2: right-angle attachment (generic) — the drill lies across the work
       if (tool.bit && ra) tool.bit.visible = false;
-      for (const n of ['Deep_Socket_9-16in_1-4in_Drive_6pt', 'Adapter_1-4in_Hex_to_1-4in_Square']) if (tool.nodes[n]) tool.nodes[n].visible = !bit && !ra;
       const ext = tr.extension || 0;                       // v2.2: drill body set back on a socket extension
+      // v4.4: on an extension the bar runs into the chuck (it carries the drive): the supplied adapter is not shown
+      if (tool.nodes['Deep_Socket_9-16in_1-4in_Drive_6pt']) tool.nodes['Deep_Socket_9-16in_1-4in_Drive_6pt'].visible = !bit && !ra;
+      if (tool.nodes['Adapter_1-4in_Hex_to_1-4in_Square']) tool.nodes['Adapter_1-4in_Hex_to_1-4in_Square'].visible = !bit && !ra && !(ext > 0);
       if (ra) {
         const g = this.#rightAngle(tool, ra);
         g.visible = true;
@@ -351,12 +355,15 @@ export class UnitRig {
         _m.decompose(tool.inner.position, tool.inner.quaternion, tool.inner.scale);
       } else {
         if (tool.ra) tool.ra.visible = false;
-        tool.inner.position.set(0, ext, 0); tool.inner.quaternion.identity(); tool.inner.scale.set(1, 1, 1);
+        tool.inner.position.set(0, ext, ext > 0 ? -DRILL_EXT.chuckZ : 0); tool.inner.quaternion.identity(); tool.inner.scale.set(1, 1, 1);
       }
       tool.inner.updateMatrix();
       if (tool.extBar) {
         tool.extBar.visible = ext > 0;
-        if (ext > 0) { tool.extBar.scale.set(1, ext + 0.006, 1); tool.extBar.position.set(0, 0.0505 + ext / 2 - 0.003, 0); }
+        if (ext > 0) {                                     // v4.4: from the socket / bit holder up to the chuck's nose (no gap)
+          const y0 = DRILL_EXT.from, y1 = DRILL_EXT.chuckNose + ext + DRILL_EXT.into;
+          tool.extBar.scale.set(1, y1 - y0, 1); tool.extBar.position.set(0, (y0 + y1) / 2, 0);
+        }
       }
     }
     if (id === 'caulking') {                               // v2.2: cartridge contents coloured as the sealant used

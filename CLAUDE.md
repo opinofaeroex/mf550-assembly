@@ -111,7 +111,7 @@ sessions.
   label uses `camera.callout = "below"`. The female connector GLB has a `gland` node (supplied M20 gland × 1.25,
   `build_connector.py`). Step 20 drives every plate screw: `Step.drill_right_angle` (generic right-angle attachment,
   `standards.RIGHT_ANGLE`, tool track `rightAngle`) where no straight drill reaches. ✋ = open palm shown to the camera
-  (`palmOpen` in `GestureClassifier.js`, 0.4 s hold, `rearmMs.palm`); a pause stops the production timer
+  (`palmOpen` in `GestureClassifier.js`, 0.4 s hold — v4.4: 0.2 s, `rearmMs.palm`); a pause stops the production timer
   (`ProductionSession`, `production_paused_sec`). WebXR asks for optional `plane-detection` / `anchors` and reports
   `xr.features`; preview, `confirm()`, `rotateBy()`, `reset()`. Run `ONLY=v42 npm test` after changes to these.
 - **v4.3.** The parts kit turns on `viewer.turn` (group between the stage and the model root; `KitView.js`, `KIT_TURN` /
@@ -124,6 +124,15 @@ sessions.
   navigation (`App.#prodLocked`, `ProductionSession.navigable`); finishing opens `run.verification`
   (`runs/verification.js`), confirmed on the dashboard (checkbox column, validator on BACK TO ASSEMBLY) before the next unit.
   Run `ONLY=v43 npm test` after changes to these.
+- **v4.4.** The kit runs one sequence on the wall clock (`KitView.update`: `kitTimeline()` — the turn at `KIT_TURN.speedDeg`
+  34°/s, then the `KIT_TOUR` views): in 3D the camera orbits the still kit (only while `cameraCtl.mode === 'auto'`,
+  `kitView.cameraCtl` is set in `main.js`), in AR / Quick Look the turntable presents the views (`presentAngle`). Labels are
+  anchored on the top centre of each component's `mainBox` (bottom centre when `stackedUnder`), places above / below / right /
+  left. A drill extension bar runs into the chuck (`DRILL_EXT` in `unit/standards.js`, `DRILL.chuck_nose_mm` /
+  `chuck_axis_z_mm` in the build — keep both in step); right-angle screws are planned by `Step._ra_plan` (one track,
+  orientation groups, `_ra_move` checks hops and turns). Tool colour fixes on load: `TOOL_COLOUR_FIXES` + `unit/toolFixes.js`
+  (tutorial and work area). ✋ hold 0.2 s (`holdMs.palm`). The dashboard summary has no scroll box (`fitSummary` splits it
+  into two halves on a short window). Run `ONLY=v44 npm test` after changes to these.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -132,7 +141,7 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18, ONLY=v32: 19, ONLY=v40: 20)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18, ONLY=v32: 19, ONLY=v40: 20 … ONLY=v44: 24)
 npm run unit:hardware                                       # v3.0 hardware.json + pictures (after a step or purchasing-list change)
 npm run workarea:build                                      # v3.0 work area data
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps
