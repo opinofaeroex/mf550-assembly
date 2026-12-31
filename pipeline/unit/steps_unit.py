@@ -530,26 +530,59 @@ def inspection_faces(U, rivets):
     return view0, faces, view0
 
 
+def gland_plan():
+    """v4.5: the M25 cable gland body's screw-in, from the model (connector frame, mm): thread length below its seat, turns at the
+    M25 x 1.5 pitch rounded to a whole multiple of 60 deg, its largest radius (rotation arrow)."""
+    import json
+    Z = np.load(Path(__file__).resolve().parent / "cache" / "connector_female.npz")
+    info = json.load(open(Path(__file__).resolve().parents[2] / "public/assets/unit/connector/connector.json"))
+    seat = info["gland"]["seatY"] * 1000.0
+    V = Z["gland_V"].astype(float)
+    thread = seat - float(V[:, 1].min())
+    turns = round(thread / S.GLAND.pitch_mm * 6.0) / 6.0
+    return dict(seat=seat, thread=thread, travel=thread + S.GLAND.gap_mm, turns=turns, r_max=float(np.hypot(V[:, 0], V[:, 2]).max()),
+                hex_y=float(V[np.hypot(V[:, 0], V[:, 2]) > 16.5][:, 1].mean()) if (np.hypot(V[:, 0], V[:, 2]) > 16.5).any() else seat + 12.0)
+
+
 def female_connector(s, U, T_W):
     """v4.1: the female ILME connector (supply side) — the SUPPLIED STEP model mhv_06_lg25.stp (ILME MHV 06 LG25, hood with a
     single locking lever; build_connector.py → assets/unit/connector) — brought up under the hood with its lever open, pushed on
     until the mating faces meet, then its lever swung down to the locked pose it is modelled in. fx 'coupler' attached to the hood
     (it follows the connector in every later step). Frame: connector +X (lever pivot axis, long side) = model +z, connector +Y (into
     the female hood) = model -y, connector +Z = model +x (the grip bar lies on the -x side, the 230/3/60 label's +x face stays
-    free). Keys: [t, rise (m, 0 = mated)], lever [t, angle (rad about the pivot pins, 0 = locked)]."""
-    F = S.FEMALE
+    free). Keys: [t, rise (m, 0 = mated)], lever [t, angle (rad about the pivot pins, 0 = locked)].
+    v4.5: first, at the work position below the hood, the M25 cable gland body is screwed into the connector's M25 cable entry —
+    aligned on the entry axis, straight in to the thread start, then turning clockwise (seen from the cable side) while it advances
+    at the M25 x 1.5 pitch, ending exactly at its modelled seated pose (keys gland [t, offset (m along connector +Y, 0 = seated),
+    angle (rad about connector +Y, 0 = modelled), ease into the key]); the orange rotation arrow shows the turning."""
+    F, G = S.FEMALE, S.GLAND
     HOOD = CX.HOOD["name"]; y0 = CX.HOOD["y_open"]; ax, az = CX.HOOD["axis_x"], CX.HOOD["axis_z"]
     mm = lambda v: round(float(v) * M_, 6)
     frame = [0, 0, 1, mm(ax), 0, -1, 0, mm(y0), 1, 0, 0, mm(az), 0, 0, 0, 1]          # row-major: connector frame -> model frame
-    t0 = s.t + 0.2
+    to_model = lambda yc, rise: np.array([ax, y0 - yc + rise, az]) + T_W                 # a point on the connector axis (mm)
+    gp = gland_plan()
+    # ---- v4.5: the M25 cable gland body into the entry (connector at its approach pose under the hood)
+    tg = s.t + 0.2
+    s.cue("Screw the M25 cable gland body", tg - 0.3)
+    s._shot(tg - 0.2, to_model(gp["seat"] - 15.0, F.approach), radius=88, kind="detail", preferred=(-0.85, -0.35, 0.6))
+    a0 = 2 * math.pi * gp["turns"]
+    t_eng = tg + G.hold + G.approach; t_seat = t_eng + gp["turns"] * G.s_per_turn
+    gl = [[round(tg - 0.3, 3), mm(gp["travel"]), a0, 0], [round(tg + G.hold, 3), mm(gp["travel"]), a0, 0],
+          [round(t_eng, 3), mm(gp["thread"]), a0, 1], [round(t_seat, 3), 0.0, 0.0, 0]]          # straight in (eased), then turning (linear)
+    s._shot(t_eng - 0.3, to_model(gp["seat"], F.approach), radius=62, kind="detail", preferred=(-0.85, -0.45, 0.55))
+    s.fx.append(dict(type="spinArrow", centre=list(map(float, to_model(gp["hex_y"], F.approach))), axis=[0.0, -1.0, 0.0], sense=S.SPIN_ARROW.sense,
+                     radius=float(gp["r_max"] + G.arrow_margin), t=[round(t_eng, 3), round(t_seat, 3)], turns=gp["turns"]))
+    s.gland_plan = dict(gp, t=[tg - 0.3, tg + G.hold, t_eng, t_seat])
+    # ---- the connector brought up, pushed on, lever closed (v4.1) — once the gland is seated and its sentence has been spoken
+    t0 = max(t_seat + G.seat_hold + 0.3, tg - 0.3 + G.words + S.STEP.speech_tail)
     s.cue("Then mate the female connector", t0 - 0.3)
     c = np.array([ax, y0 - 30.0, az]) + T_W
     s._shot(t0 - 0.2, c, radius=95, kind="detail", preferred=(-0.85, -0.12, 0.6))
-    keys = [[round(t0 - 0.3, 3), F.approach], [round(t0, 3), F.approach], [round(t0 + 1.4, 3), F.align], [round(t0 + 2.2, 3), 0.0]]
+    keys = [[round(tg - 0.3, 3), F.approach], [round(t0, 3), F.approach], [round(t0 + 1.4, 3), F.align], [round(t0 + 2.2, 3), 0.0]]
     a = math.radians(F.lever_open_deg)
-    lev = [[round(t0 - 0.3, 3), a], [round(t0 + 2.4, 3), a], [round(t0 + 3.2, 3), 0.0]]
-    s.fx.append(dict(_si=True, type="coupler", attach=U.ids[HOOD], kit=True, keys=[[k_[0], mm(k_[1])] for k_ in keys], lever=lev,
-                     model="mhv-06-lg25", frame=frame, label="female ILME connector MHV 06 LG25 (supplied STEP model)"))
+    lev = [[round(tg - 0.3, 3), a], [round(t0 + 2.4, 3), a], [round(t0 + 3.2, 3), 0.0]]
+    s.fx.append(dict(_si=True, type="coupler", attach=U.ids[HOOD], kit=True, keys=[[k_[0], mm(k_[1])] for k_ in keys], lever=lev, gland=gl,
+                     model="mhv-06-lg25", frame=frame, label="female ILME connector MHV 06 LG25 (supplied STEP model) with the M25 cable gland body"))
     s._shot(t0 + 2.3, c, radius=80, kind="detail", preferred=(-0.85, 0.1, 0.6))
     s.t = t0 + 3.2 + 0.3 + 1.5                                       # its sentence is spoken before the WARNING label
     return s
@@ -589,6 +622,23 @@ def female_connector_checks(s, U):
     s.checks.append(dict(what="M25 cable gland vs female connector hood (screwed into the M25 entry)", samples=int(len(near)), clear=clear,
                          collisions={} if clear else {"ILME MHV 06 LG25": round(depth, 2)}))
     out["gland"] = "clear (thread in the Ø25 bore, seat on the Ø36 boss)" if clear else f"{depth:.1f} mm into the hood (sampled)"
+    # v4.5: the screw-in path — the gland body at 24 poses from its start (thread tip 8 mm out) to seated, turned as it advances:
+    # sampled points of the gland against the connector body (deeper than 0.1 mm inside = an intersection; the seat touches last)
+    gp = getattr(s, "gland_plan", None) or gland_plan()
+    P2, _ = trimesh.sample.sample_surface_even(G, 12000, seed=3)
+    worst, poses = 0.0, 24
+    for k in range(poses):
+        d = gp["travel"] * (1.0 - k / (poses - 1))
+        ang = 2 * math.pi * gp["turns"] * min(1.0, d / gp["thread"]) if d <= gp["thread"] else 2 * math.pi * gp["turns"]
+        c_, s_ = math.cos(ang), math.sin(ang)
+        Q = np.c_[c_ * P2[:, 0] + s_ * P2[:, 2], P2[:, 1] + d, -s_ * P2[:, 0] + c_ * P2[:, 2]]
+        nq = Q[np.linalg.norm(Q - (0.0, 58.0, 0.0), axis=1) < 30.0]
+        if len(nq): worst = max(worst, float(max(0.0, trimesh.proximity.signed_distance(B, nq).max())))
+    clear2 = worst < 0.1
+    s.checks.append(dict(what=f"M25 cable gland body screwed into the female connector's M25 entry (path: {poses} poses, {gp['turns']:.2f} turns over "
+                              f"{gp['thread']:.2f} mm)", samples=int(len(P2) * poses), clear=clear2,
+                         collisions={} if clear2 else {"ILME MHV 06 LG25": round(worst, 2)}))
+    out["gland_path"] = "clear" if clear2 else f"{worst:.1f} mm into the connector body (sampled)"
     return out
 
 
@@ -1054,7 +1104,7 @@ def define(U):
     s.focus = [HOOD]
     s.flag("Connector hood: ILME TMAV 06 L25 hood with M25 cable gland (supplied TMAV-06-L25_M20-Gland_Assembly.stp, three parts), "
            "long side along the back panel as in the CableDisposition / StickerPlug photographs")
-    s.flag("v4.3 (engineering): the hood's cable gland is an M25 cable gland body + nut (the supplied model names them M20) — renamed in the "
+    s.flag("v4.3 (engineering): the hood's cable gland is an M25 cable gland body + nut (the supplied model's part names gave a wrong size) — renamed in the "
            "model, BOM, labels, hardware and narration (CAD names kept as cadSource) and the supplied gland scaled 25/20 about its seat "
            "on the hood boss (scale_gland.py): its thread Ø25 fills the hood's M25 entry (bore Ø25.6); purchasing as instructed: the "
            "record supplied for the gland (NEDCO, supplier #49, EWDEATEMPWR11725, ERP CS-840) — its ERP description still reads "
@@ -1161,9 +1211,11 @@ def define(U):
     # electrical configuration label (230/3/60) across both connector halves, as photographed
     s = U.step(phase=3, phaseTitle=P3, title="Fit the connector hood and mate the female connector",
                text="Slide the connector hood down the cable, align it over the wired insert and push it on until the insert seats on the four screw bosses. Tighten the four insert screws with the screwdriver, then tighten the M25 cable gland on the jacket. "
-                    "Mate the female ILME connector (supply side, MHV 06) from below and close its locking lever. "
+                    "Screw the M25 cable gland body into the cable entry of the female ILME connector (supply side, MHV 06), turning it clockwise until it seats. "
+                    "Mate the female connector from below and close its locking lever. "
                     "Apply the WARNING label (high voltage: do not disconnect the plug while the machine is on) to the female connector, then the electrical configuration label (prewired to 230/3/60, rewire to 460/3/60 per the provided instructions) across both connector halves.",
                speech="Slide the connector hood down the cable, align it over the wired insert, and push it on until the insert seats. Tighten the four insert screws with the screwdriver, then tighten the M25 cable gland on the jacket. "
+                      "Screw the M25 cable gland body into the cable entry of the female connector until it seats. "
                       "Then mate the female connector from below and close its locking lever. "
                       "Apply the WARNING label to the female connector: high voltage, do not disconnect the plug while the machine is on. "
                       "Then apply the electrical configuration label across both halves: this mist collector is prewired to 230 volts, three phase, 60 hertz; follow the provided instructions to rewire to 460 volts.",
@@ -1205,8 +1257,10 @@ def define(U):
     fc = female_connector_checks(s, U)
     s.flag("v4.1 (engineering): female ILME connector (supply side) = the supplied STEP model mhv_06_lg25.stp (ILME MHV 06 LG25, TraceParts "
            "surface model, tessellated at 0.15 mm, geometry and proportions unchanged; build_connector.py) and no insert; v4.2 "
-           "(Missingterminal_FemaleConnector): the supplied model has the M25 entry but no cable gland — the black gland is the SUPPLIED M20 "
-           f"gland of TMAV-06-L25_M20-Gland_Assembly.stp (body + nut) scaled 25/20 and screwed into the entry ({fc['gland']}); "
+           "(Missingterminal_FemaleConnector): the supplied model has the M25 entry but no cable gland — the black M25 cable gland is the "
+           f"supplied gland model (file TMAV-06-L25_M20-Gland_Assembly.stp, body + nut) scaled to M25 and screwed into the entry ({fc['gland']}); "
+           f"v4.5: it is screwed in by hand in this step — aligned on the entry axis, turning clockwise while it advances at the M25 x 1.5 pitch "
+           f"(standard cable-gland thread; the model has no thread geometry) — path {fc['gland_path']}; "
            "representative — no M25 gland model or part number supplied; the supply cable through it is not modelled; mated from below in free air "
            f"at the work position (no collision check against the unit there). Checked against the hood (TMAV 06 L25, from the unit CAD): "
            f"housing {fc['body']}; lever at its locked pose {fc['lever']}. The supplied hood has oblong pegs (4.8 × 8.2 mm) while the MHV "

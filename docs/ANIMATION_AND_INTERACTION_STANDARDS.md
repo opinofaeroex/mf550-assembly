@@ -506,6 +506,35 @@ session timer — elapsed and remaining freeze, the step keeps its remaining pla
 (`production_paused_sec`) and left out of the production time. Pauses made by the session itself (last step held for
 Finish, saving) never stop the timer.
 
+**v4.5 — F13 revised: continuous timing.** The production session timer counts on the wall clock from Start (a resumed unit: its
+earlier sessions + this one) — a pause no longer freezes it; paused time is still summed (`pause_events`, `production_paused_sec`)
+and shown apart. The planned-time playback counts the step's time minus its pauses (`ProductionSession.stepClock`, from
+timestamps), so a paused step never advances.
+
+**Rule F22 — Continuous step timer and its colour (v4.5).** In Production the *Step time* box starts when a step is entered and
+counts on the wall clock — through a pause, a hidden tab, a re-render, a reload — and restarts only when another step begins or a
+new session starts. It is the recorder's open visit (`RunRecorder` `continuous`, `ProductionSession.stepElapsed`): ONE timer, and
+its value is the step's recorded actual time. Colour from `stepTimerState(actual, planned, warnShare)`: GREEN below `warnShare`
+(0.8, `step_warning_share` in step-targets.json — the only place), ORANGE up to the planned time, RED beyond it, NEUTRAL without a
+planned time; a pause never changes it by itself. (These three colours are an engineering request for this one box; F2 still
+holds everywhere else.)
+
+**Rule F23 — Pause reason on every resume (v4.5).** An operator pause (Pause, Space, ✋, AR Pause) opens a pause event in the run
+(`production_pause_open`). Whatever ends it — Resume from any source, NEXT / PREVIOUS / step list / Replay / Restart (App
+`#pauseGate`), Finish — first opens *Why was the assembly process paused?* with exactly the three `PAUSE_REASONS`; nothing resumes
+until one is confirmed (the latest requested action then runs once); *Stay paused* / Escape keeps the pause. The closed event keeps
+unit, session, step, paused / resumed timestamps, reason, duration and what ended it (`pause_events`). In WebXR the dialog lives in
+the AR overlay (non-modal) and moves back when AR ends (`relocateReason`). Pauses made for the operator (AR hidden, WORK AREA:
+`AUTO_SOURCES`) and by the session (last step held, saving) are not operator pauses.
+
+**Rule F24 — Unit record history: RESUME UNIT and external completion (v4.5).** Pure functions in `runs/unitRecord.js`; every change
+returns a new record and appends — nothing recorded is overwritten. RESUME UNIT (INCOMPLETE production units only) reopens the SAME
+record in a new session at its first genuinely pending step (`resumeCheck` / `prepareResume`, `RunRecorder.resumeRecord`), with one
+explicit click in Production; clear refusals otherwise. A PENDING step becomes COMPLETED – EXTERNAL only through the verification
+dialog (confirmation checkbox, observations, CONFIRM EXTERNAL COMPLETION; `externalComplete`), with its own event (method *COMPLETED
+OUTSIDE TRACKING APPLICATION*); tracked fields untouched, no time invented; corrections only with a reason (`correctExternal`).
+Dashboard STATUS labels: COMPLETED – TRACKED (dot = F22 state), COMPLETED – EXTERNAL, PENDING.
+
 **Rule F14 — Inspection inside the unit (v4.0).** An inspection of hidden joints (step 1 caulking) uses `Step.caulk_inspect`:
 joints placed on the CAD edges from the reference photographs (tube centres in the inside corner), x-ray with the joined
 parts kept solid (`camera.inspect[].keep`), one glide per inspection point, its sentence cued on arrival, the criteria
@@ -600,6 +629,15 @@ on a checked path, never while a screw is driven; chuck and bit turn on cumulati
 plane with different colours (z-fighting: stripes that move with the view), the part takes the colour of the parts around
 it on load (`TOOL_COLOUR_FIXES`, `toolFixes.js`) — no geometry moved or removed, no overlay, the model file unchanged; the
 supplied drill's foot plate `Drill_Part_26` (the only black one of four, coplanar with the orange shell) is the first case.
+
+**Rule D13 — A fitting screwed into a supplied component (v4.5).** Where a part is screwed into a supplied component model (the M25
+cable gland body into the female ILME connector's M25 entry, step 16), it is authored at build time as keys on that component's fx
+(`coupler.gland`: [t, offset along the entry axis, angle about it, ease]) — on the entry axis, straight to the thread start (eased),
+then turning while it advances at the thread pitch (linear: constant turning speed), the total a whole multiple of 60° so it ends
+exactly at its modelled pose; the thread length is measured on the model, the pitch is the standard thread's (`S.GLAND`); the orange
+rotation arrow (tool-side convention: clockwise from the side the part comes from) shows the turning; the whole path is sampled
+against the component (step check) and the component is framed so it stays visible. The runtime only interpolates the keys
+(`UnitRig.keyPair`).
 
 **Rule D9 — No straight access: right-angle attachment, never by hand (v4.2).** A fastener whose axis has an obstacle over
 its head is driven with the same motorized tool fitted with a right-angle attachment (`Step.drill_right_angle`: generic
@@ -801,6 +839,7 @@ When a rule has to be broken (a real mechanical exception), keep the rule. Docum
 | Version | Change |
 |---|---|
 | 4.0 | Unit Installation Training / Production (F13: planned-time playback, automatic advance, Finish completed / incomplete, resume, dashboard mode); step 1 caulking inspection (F14, `caulk_inspect`, `inspect.keep`); step 15 insert + lock per terminal at 2× (D7, `Step.rate`); female ILME connector as a representative fx `coupler` attached to the hood; step 19 plate from the worktable in view (`place(shots=False)`, `place_times`); step 20 with the step-13 drill; AEROEX in-house supplier and items provided with another (`build_hardware.py`); clip nuts one item; tapping step removed (37 steps, plan 43:45). Tests: section [20] (`ONLY=v40`). |
+| 4.5 | Production: continuous step timer with GREEN / ORANGE / RED (F22, `step_warning_share`), continuous session timer (F13 revised), pause reason on every resume and pause history (F23); RESUME UNIT and external completion with their history (F24, `runs/unitRecord.js`); step 16 M25 cable gland body screwed into the female connector (D13, `S.GLAND`, path check). Tests: section [25] (`ONLY=v45`) + calculation checks 18–22. |
 | 4.4 | Parts kit: labels on top of their components (main body, stacked modules under), the turn 15 % slower, then four isometric views (camera orbit in 3D, turntable presentation in AR / Quick Look) — F19 revised; step 20: the bit holder extension runs into the chuck, coaxial (D11), the right-angle screws in one track with translation-only moves and one 30° turn between the two sides of access (D11); the drill's foot plate colour fix (D12); ✋ hold 0.4 → 0.2 s (F17); the summary table without a scroll box, compact, two halves on a short window (F21). Tests: section [24] (`ONLY=v44`). |
 | 4.3 | Parts kit turntable and labels, in 3D, WebXR AR and Quick Look (F19); AR rotation about the anchor in every position (F20); step 1 — 11 filter-section caulked joints (F14); step 16 M25 cable gland (corrected names `CAD_RENAME`, the supplied gland scaled 25/20 once by `scale_gland.py`); step 20 with the step-18 tool and a compact right-angle adapter (D10); Production START mandatory and post-assembly verification on the dashboard. Tests: section [23] (`ONLY=v43`). |
 | 4.2 | Step 1: every caulked joint drawn once (F14, fx `caulk`), the gauge box loop of six joints, 2× playback with the voice in sync (D7); step 15 label under the insert (F16, `callout: "below"`); step 16 M25 cable gland (supplied M20 gland × 1.25, D8); step 20 every plate screw driven by the drill — right-angle attachment where there is no straight access (D9); ✋ open palm shown to the camera (F17) and the production timer stopped by a pause (F13); AR surface detection, preview, confirm, anchors, rotate / reset, Quick Look plane anchoring (F18). Tests: section [22] (`ONLY=v42`). |

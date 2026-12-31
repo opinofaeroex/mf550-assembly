@@ -17,6 +17,7 @@
   <svg class="sprite" aria-hidden="true">
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></symbol>
     <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   </svg>
 
@@ -41,6 +42,8 @@
         <select id="sel-unit" aria-describedby="unit-hint"><option value="">Loading…</option></select>
       </label>
       <button class="btn btn-small btn-delete" id="btn-delete" type="button" disabled title="Delete the selected unit (asks for confirmation)" aria-haspopup="dialog"><svg><use href="#i-trash"/></svg><span>Delete unit</span></button>
+      <!-- v4.5: an INCOMPLETE production unit continues in Unit Installation Production (the same record) -->
+      <button class="btn btn-small btn-resume" id="btn-resume" type="button" hidden title="Continue this incomplete unit in Unit Installation Production, from its next pending step"><svg><use href="#i-play"/></svg><span>Resume unit</span></button>
       <label class="dfield"><span>Date</span><input type="date" id="sel-date"></label>
       <div class="dfield"><span id="range-label">History</span>
         <div class="seg" id="sel-range" role="radiogroup" aria-labelledby="range-label">
@@ -113,6 +116,14 @@
         </div>
         <p class="verify-done" id="verify-done" hidden></p>
       </div>
+      <p class="slegend" id="sum-legend" hidden></p>
+      <!-- v4.5: the unit's history — production sessions, pauses with their reasons, status changes (never overwritten) -->
+      <div class="uhist" id="uhist" hidden aria-labelledby="uhist-title">
+        <h3 id="uhist-title">Unit history</h3>
+        <div class="uhist-block" id="uhist-sessions"></div>
+        <div class="uhist-block" id="uhist-pauses"></div>
+        <div class="uhist-block" id="uhist-events"></div>
+      </div>
     </section>
 
     <section class="dcharts">
@@ -137,6 +148,31 @@
 
   <div class="dtip" id="tip" role="tooltip" hidden></div>
   <div class="dstatus" id="dstatus" role="status" aria-live="polite" hidden></div>
+
+  <!-- v4.5: a PENDING step confirmed as completed outside the tracking application (and the controlled correction of one) -->
+  <dialog class="dialog ext-dialog" id="ext-dialog" aria-labelledby="ext-title" aria-describedby="ext-text">
+    <form method="dialog">
+      <header><h3 id="ext-title">Confirm external completion</h3></header>
+      <div>
+        <dl class="ext-facts">
+          <div><dt>Unit</dt><dd id="ext-unit"></dd></div>
+          <div><dt>Step</dt><dd id="ext-step"></dd></div>
+          <div><dt>Status</dt><dd id="ext-status"></dd></div>
+        </dl>
+        <p class="ext-text" id="ext-text"></p>
+        <div class="ext-history" id="ext-history" hidden></div>
+        <label class="verify-check ext-check"><input type="checkbox" id="ext-ok"> <span id="ext-ok-label">I confirm that this step was completed outside the tracking application.</span></label>
+        <label class="verify-notes ext-notes"><span id="ext-notes-label">Observations</span>
+          <textarea id="ext-notes" rows="3" maxlength="500" placeholder="Who did it, where, anything to note (optional)"></textarea></label>
+        <label class="verify-name"><span>Operator name / ID</span><input type="text" id="ext-op" maxlength="60" autocomplete="off" placeholder="optional"></label>
+        <p class="del-err" id="ext-err" role="alert" hidden></p>
+        <div class="del-actions">
+          <button class="btn" type="button" id="ext-cancel">Cancel</button>
+          <button class="btn btn-accent" type="button" id="ext-confirm" disabled>CONFIRM EXTERNAL COMPLETION</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
 
   <!-- v2.9: delete ONE stored unit — the selected one — after an explicit confirmation -->
   <dialog class="dialog del-dialog" id="del-dialog" aria-labelledby="del-title" aria-describedby="del-text">

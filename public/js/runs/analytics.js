@@ -26,7 +26,23 @@ export const RUN_SCHEMA = 1;
 export const WORKFLOW = 'unit';
 export const STATUS = Object.freeze({
   ON_TARGET: 'on_target', OVER_TARGET: 'over_target', BOTTLENECK: 'bottleneck', NO_TARGET: 'no_target', PENDING: 'pending', IN_PROGRESS: 'in_progress',
+  COMPLETED_EXTERNAL: 'completed_external',                 // v4.5: confirmed completed outside the tracking application (no tracked time)
 });
+
+/**
+ * v4.5 — the step timer's colour state (production bar, dashboard): GREEN while the step's actual time is below `warnShare` of its
+ * planned time, ORANGE from `warnShare` up to the planned time, RED beyond it; NEUTRAL when the step has no valid planned time
+ * (never an invented one). A pause never changes the state by itself (the time keeps counting through it). The share is set
+ * once, in assets/unit/step-targets.json (`step_warning_share`, read by readTargets); DEFAULT_WARN_SHARE only when it is missing.
+ */
+export const DEFAULT_WARN_SHARE = 0.8;
+export const TIMER = Object.freeze({ NEUTRAL: 'neutral', GREEN: 'green', ORANGE: 'orange', RED: 'red' });
+export function stepTimerState(actualSec, plannedSec, warnShare = DEFAULT_WARN_SHARE) {
+  if (!(typeof plannedSec === 'number' && Number.isFinite(plannedSec) && plannedSec > 0)) return TIMER.NEUTRAL;
+  const a = Number.isFinite(actualSec) ? Math.max(0, actualSec) : 0;
+  const w = typeof warnShare === 'number' && warnShare > 0 && warnShare < 1 ? warnShare : DEFAULT_WARN_SHARE;
+  return a > plannedSec ? TIMER.RED : a >= w * plannedSec ? TIMER.ORANGE : TIMER.GREEN;
+}
 
 const r1 = (x) => Math.round(x * 10) / 10;
 const sum = (a) => a.reduce((s, x) => s + x, 0);
@@ -85,8 +101,12 @@ export function readTargets(json, steps) {
     byName.set(k, r1(v));
   }
   const all = byName.size === steps.length && steps.length > 0;
+  // v4.5: the step timer's ORANGE threshold (share of the planned time) — one value for the production bar and the dashboard
+  const ws = json ? json.step_warning_share : undefined;
+  let warnShare = DEFAULT_WARN_SHARE;
+  if (ws !== undefined && ws !== null && ws !== '') { if (typeof ws === 'number' && ws > 0 && ws < 1) warnShare = ws; else invalid.push('step_warning_share'); }
   return { byName, set: byName.size, total: steps.length, unknown, invalid, source: (json && json.source) || null,
-    cycle, stepsTotal: all ? r1(sum([...byName.values()])) : null };
+    cycle, stepsTotal: all ? r1(sum([...byName.values()])) : null, warnShare };
 }
 
 /** Local calendar date (YYYY-MM-DD) and time (HH:MM) of an ISO timestamp in time zone tz. */
@@ -114,16 +134,23 @@ export function validRun(run) {
 export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
   const rec = new Map((run.steps || []).map((s) => [s.step_name, s]));
   const live = run.status === 'in_progress' && run.open_visit ? run.open_visit : null;
+  const warnShare = targets.warnShare ?? DEFAULT_WARN_SHARE;
+  // v4.5: pause events (production): closed events per step; the open one counts up to the last heartbeat
+  const pauses = pauseEventsOf(run);
+  const pausedBy = new Map();
+  for (const e of pauses) pausedBy.set(e.step_name, (pausedBy.get(e.step_name) || 0) + (e.duration_sec || 0));
   const rows = steps.map((st) => {
     const r = rec.get(st.step_name);
     const target = targets.byName.get(st.step_name) ?? null;
     const isLive = !!(live && live.step_name === st.step_name);
     const completed = !!(r && r.completed_at) && !isLive;
+    const external = !completed && !isLive && !!(r && r.external && r.external.completed_at);   // v4.5: completed outside the app
     const recordedMs = (r ? r.active_ms || 0 : 0) + (isLive ? live.active_ms || 0 : 0);
     const actual = completed ? r1(recordedMs / 1000) : null;
     const variance = actual !== null && target !== null ? r1(actual - target) : null;
-    const status = isLive ? STATUS.IN_PROGRESS : !completed ? STATUS.PENDING
+    const status = isLive ? STATUS.IN_PROGRESS : external ? STATUS.COMPLETED_EXTERNAL : !completed ? STATUS.PENDING
       : target === null ? STATUS.NO_TARGET : variance <= 0 ? STATUS.ON_TARGET : STATUS.OVER_TARGET;   // bottleneck: below
+    const bySession = r && r.by_session ? Object.entries(r.by_session).map(([session_id, ms]) => ({ session_id, sec: r1(ms / 1000) })) : [];
     return {
       step_number: st.step_number, step_name: st.step_name, phase: st.phase,
       target_duration_sec: target, actual_duration_sec: actual, variance_sec: variance,
@@ -131,9 +158,16 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
       started_at: (r && r.first_started_at) || (isLive ? live.started_at : null), completed_at: completed ? r.completed_at : null,
       visits: (r ? r.visits || 0 : 0) + (isLive ? 1 : 0), idle_excluded_sec: r1(((r && r.idle_ms) || 0) / 1000 + (isLive ? (live.idle_ms || 0) / 1000 : 0)),
       interrupted_visits: (r && r.interrupted) || 0, status,
+      // v4.5: how the step was completed, its timer state, the pauses inside its time and the sessions that recorded it
+      completion: completed ? 'tracked' : external ? 'external' : null,
+      external: external ? { ...r.external } : null,
+      timer_state: completed ? stepTimerState(actual, target, warnShare) : null,
+      paused_sec: pausedBy.has(st.step_name) ? r1(pausedBy.get(st.step_name)) : 0,
+      by_session: bySession,
     };
   });
   const done = rows.filter((r) => r.actual_duration_sec !== null);
+  const ext = rows.filter((r) => r.completion === 'external');
   const withTarget = rows.filter((r) => r.target_duration_sec !== null);
   const total = done.length ? r1(sum(done.map((r) => r.actual_duration_sec))) : null;
   const stepsTarget = withTarget.length === rows.length && rows.length ? r1(sum(rows.map((r) => r.target_duration_sec))) : null;
@@ -155,13 +189,59 @@ export function summarize(run, steps, targets, { tz = 'UTC' } = {}) {
     total_duration_sec: total, total_target_duration_sec: totalTarget,
     total_target_source: cycle !== null ? 'cycle' : stepsTarget !== null ? 'steps' : null, steps_target_total_sec: stepsTarget,
     total_variance_sec: allDone && totalTarget !== null && total !== null ? r1(total - totalTarget) : null,
-    steps_completed: done.length, steps_total: rows.length, targets_set: withTarget.length,
+    // v4.5: completed = tracked + confirmed outside the app (the tracked figures stay apart)
+    steps_completed: done.length + ext.length, steps_completed_tracked: done.length, steps_completed_external: ext.length,
+    steps_total: rows.length, targets_set: withTarget.length,
     idle_excluded_sec: r1(sum(rows.map((r) => r.idle_excluded_sec))),
     interrupted_visits: sum(rows.map((r) => r.interrupted_visits)),
     bottleneck,
     plan,
+    warn_share: warnShare,
+    // v4.5: the unit's history — production sessions (start / resume), pause events with their reasons, status changes made
+    // outside the tracked workflow, earlier verifications and finishes (never overwritten)
+    sessions: sessionsOf(run), pause_events: pauses, pause_open: run.production_pause_open || null,
+    paused_sec: r1(sum(pauses.map((e) => e.duration_sec || 0))),
+    step_events: Array.isArray(run.step_events) ? run.step_events : [],
+    resumes: Array.isArray(run.resumes) ? run.resumes : [],
+    verification_history: Array.isArray(run.verification_history) ? run.verification_history : [],
+    production_history: Array.isArray(run.production_history) ? run.production_history : [],
     steps: rows,
   };
+}
+
+/** v4.5: the run's closed pause events (production), oldest first. */
+export function pauseEventsOf(run) {
+  return (Array.isArray(run && run.pause_events) ? run.pause_events : []).filter((e) => e && e.step_name);
+}
+
+/**
+ * v4.5: the production sessions of a unit record — one per Start or RESUME UNIT: { session_id, kind 'start' | 'resume', started_at,
+ * ended_at, elapsed_sec, paused_sec }. A record made before v4.5 has one session built from its production fields (legacy).
+ */
+export function sessionsOf(run) {
+  if (!run) return [];
+  if (Array.isArray(run.production_sessions) && run.production_sessions.length) return run.production_sessions;
+  if ((run.mode || 'training') !== 'production') return [];
+  const P = run.production || null;
+  const start = run.production_started_at || (P && P.started_at) || run.started_at || null;
+  if (!start) return [];
+  return [{ session_id: 'S1', kind: 'start', started_at: start, ended_at: P ? P.finished_at || null : null,
+    elapsed_sec: P && Number.isFinite(P.elapsed_sec) ? P.elapsed_sec : null, paused_sec: P && Number.isFinite(P.paused_sec) ? P.paused_sec : null, legacy: true }];
+}
+
+/**
+ * v4.5: production time of a unit — continuous (pauses included): the closed sessions' time plus the open session's wall clock
+ * up to `nowMs`. { total, previous, current, sessions } in seconds.
+ */
+export function productionElapsed(run, nowMs) {
+  let previous = 0, current = 0;
+  const all = sessionsOf(run);
+  for (const s of all) {
+    const a = Date.parse(s.started_at);
+    if (s.ended_at) previous += Number.isFinite(s.elapsed_sec) ? s.elapsed_sec : Math.max(0, (Date.parse(s.ended_at) - a) / 1000);
+    else if (Number.isFinite(a)) current = Math.max(0, (nowMs - a) / 1000);
+  }
+  return { total: previous + current, previous, current, sessions: all.length };
 }
 
 /**
@@ -184,15 +264,16 @@ export function planOf(rows, { cycle = null, status = 'in_progress' } = {}) {
   const ref = cycle ?? planned;
   const elapsed = r1(sum(rows.map((r) => r.recorded_sec || 0)));
   const done = rows.filter((r) => r.actual_duration_sec !== null && r.actual_duration_sec !== undefined);
+  const external = rows.filter((r) => r.status === STATUS.COMPLETED_EXTERNAL);     // v4.5: done, but no tracked time
   const live = rows.find((r) => r.status === STATUS.IN_PROGRESS) || null;
   const current = live ? { step_number: live.step_number, planned_sec: live.target_duration_sec ?? null, recorded_sec: live.recorded_sec ?? 0 } : null;
   if (ref === null) {
     return { state: 'no_plan', cycle_sec: null, planned_total_sec: planned, planned_matches_cycle: false, elapsed_sec: elapsed,
       remaining_sec: null, earned_plan_sec: null, schedule_variance_sec: null, progress_pct: null,
-      steps_completed: done.length, steps_total: rows.length, current };
+      steps_completed: done.length + external.length, steps_total: rows.length, current };
   }
   const known = done.every((r) => r.target_duration_sec !== null && r.target_duration_sec !== undefined);
-  const earned = r1(sum(done.map((r) => r.target_duration_sec || 0)));
+  const earned = r1(sum([...done, ...external].map((r) => r.target_duration_sec || 0)));
   const schedule = done.length && known ? r1(sum(done.map((r) => r.actual_duration_sec)) - earned) : done.length ? null : 0;
   const remaining = r1(ref - elapsed);
   const state = status === 'completed' ? (elapsed <= ref ? 'completed_on_target' : 'completed_over_target')
@@ -205,7 +286,7 @@ export function planOf(rows, { cycle = null, status = 'in_progress' } = {}) {
     planned_matches_cycle: planned !== null && cycle !== null && Math.abs(planned - cycle) < 0.05,
     elapsed_sec: elapsed, remaining_sec: remaining, earned_plan_sec: earned, schedule_variance_sec: schedule,
     progress_pct: Math.round(Math.min(1, earned / (planned || ref)) * 1000) / 10,
-    steps_completed: done.length, steps_total: rows.length, current,
+    steps_completed: done.length + external.length, steps_total: rows.length, current,
   };
 }
 
@@ -256,8 +337,9 @@ export function analytics(runs, steps, targets, { tz = 'UTC', recent = 200 } = {
       target_duration_sec: targets.byName.get(s.step_name) ?? null })),
     runs: sums.map((s) => ({
       id: s.id, unit_serial_number: s.unit_serial_number, status: s.status, mode: s.mode, started_at: s.started_at, completed_at: s.completed_at,
-      assembly_date: s.assembly_date, completed_time: s.completed_time, total_duration_sec: s.total_duration_sec,
-      steps_completed: s.steps_completed, steps_total: s.steps_total,
+      assembly_date: s.assembly_date, completed_time: s.completed_time,
+      total_duration_sec: s.steps_completed_external ? null : s.total_duration_sec,      // v4.5: part of it was done outside the app
+      steps_completed: s.steps_completed, steps_total: s.steps_total, steps_external: s.steps_completed_external,
       steps: s.steps.map((x) => ({ step_number: x.step_number, actual_duration_sec: x.actual_duration_sec })),
     })),
     recent_runs: listed.map((r) => ({ id: r.id, unit_serial_number: r.unit_serial_number || null, status: r.status, mode: r.mode || 'training',

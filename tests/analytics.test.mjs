@@ -8,6 +8,8 @@ import { analytics, bottleneckOf, clock, completedOn, localDate, planOf, planWin
 import { fmtMin, fmtMinSigned } from '../public/js/dashboard/charts.js';
 import { RunRecorder } from '../public/js/runs/RunRecorder.js';
 import { newVerification, validate, confirmVerification, resultOf, awaitingVerification } from '../public/js/runs/verification.js';
+import { stepTimerState, productionElapsed, sessionsOf, DEFAULT_WARN_SHARE } from '../public/js/runs/analytics.js';
+import { PAUSE_REASONS, EXTERNAL_METHOD, CORRECTION_METHOD, openPause, closePause, pausedWithin, externalComplete, correctExternal, externalAllowed, resumeCheck, prepareResume, completionOf } from '../public/js/runs/unitRecord.js';
 
 let failures = 0, n = 0;
 const check = (ok, msg) => { n++; console.log(`${ok ? '  ✓' : '  ✗'} ${msg}`); if (!ok) failures++; };
@@ -243,6 +245,121 @@ check(mm === '3.0 min | 1.5 min | 0.8 min | 60.0 min | 180.0 min | −1.0 min | 
   check(w.flow === 'incomplete' && pend.length === N - 6 && bad.errors.filter((e) => e.field === 'pending').length === N - 6 && o2.status === 'incomplete' && o2.verification.result === 'incomplete'
     && o2.verification.steps.filter((r) => r.outcome === 'confirmed_pending').length === N - 6 && o2.steps.filter((x) => x.completed_at).length === 6,
     '17 verification (incomplete unit): every pending step must be confirmed as not completed (Select all pending); confirmed INCOMPLETE — no pending step is ever marked completed');
+}
+
+// 18 v4.5 step timer state (GREEN / ORANGE / RED / NEUTRAL) and the central warning share from the targets file
+{
+  const shipped = readTargets(JSON.parse(readFileSync(new URL('../public/assets/unit/step-targets.json', import.meta.url))), steps);
+  const st = (a, p, w) => stepTimerState(a, p, w);
+  const custom = readTargets({ step_warning_share: 0.9, targets: {} }, steps), bad = readTargets({ step_warning_share: 1.4, targets: {} }, steps);
+  check(shipped.warnShare === 0.8 && DEFAULT_WARN_SHARE === 0.8 && st(0, 75) === 'green' && st(59.9, 75) === 'green' && st(60, 75) === 'orange' && st(75, 75) === 'orange' && st(75.1, 75) === 'red'
+    && st(30, null) === 'neutral' && st(30, 0) === 'neutral' && st(null, 75) === 'green' && custom.warnShare === 0.9 && st(64, 75, custom.warnShare) === 'green' && st(68, 75, custom.warnShare) === 'orange'
+    && bad.warnShare === 0.8 && bad.invalid.includes('step_warning_share'),
+    '18 step timer: GREEN below 80 % of the planned time, ORANGE from 80 % to the planned time, RED beyond it, NEUTRAL without a planned time; the share is one value in step-targets.json (step_warning_share 0.8; invalid values reported, the default kept)');
+}
+
+// 19 v4.5 pause events: a reason is required (exactly three), duration from the timestamps, pause time inside a window
+{
+  const r = { id: 'p1', unit_serial_number: 'SN-1', pause_events: [] };
+  const o = openPause(r, { nowMs: T0, sessionId: 'S1', step: steps[2] });
+  let noReason = false; try { closePause(o, { nowMs: T0 + 5000, reason: null }); } catch { noReason = true; }
+  let wrong = false; try { closePause(o, { nowMs: T0 + 5000, reason: 'coffee' }); } catch { wrong = true; }
+  const ev = closePause(o, { nowMs: T0 + 95500, reason: 'hardware_missing', endedBy: 'navigation' });
+  const within = pausedWithin({ pause_events: [ev], production_pause_open: { paused_at: iso(T0 + 200000) } }, T0 + 60000, T0 + 260000);
+  check(PAUSE_REASONS.map((x) => x.label).join('|') === 'Problem with a part|Hardware missing|QC inspection' && noReason && wrong && ev.duration_sec === 95.5 && ev.reason_label === 'Hardware missing'
+    && ev.unit_id === 'p1' && ev.session_id === 'S1' && ev.step_number === 3 && ev.step_name === steps[2].step_name && ev.paused_at === iso(T0) && ev.resumed_at === iso(T0 + 95500) && ev.ended_by === 'navigation'
+    && Math.abs(within - (35.5 + 60)) < 1e-6,
+    '19 pause events: exactly three reasons, a reason is required; each event keeps unit, session, step, pause / resume timestamps, reason and duration (95.5 s); pause time inside a window counts the open pause too');
+}
+
+// 20 v4.5 external completion: controlled, its own event, tracked data untouched; correction back to PENDING with a reason
+{
+  const inc = run('ext1', { secs: full((i) => (i < 23 ? 60 : null)), status: 'incomplete' }); inc.mode = 'production'; inc.unit_serial_number = 'SN-EXT';
+  inc.verification = newVerification(inc, steps, { required: true });
+  const before = JSON.stringify(inc.steps);
+  let noConfirm = false; try { externalComplete(inc, steps, { stepNumber: 25, confirmed: false, nowMs: T0 }); } catch { noConfirm = true; }
+  let notPending = false; try { externalComplete(inc, steps, { stepNumber: 3, confirmed: true, nowMs: T0 }); } catch { notPending = true; }
+  const live = { ...inc, status: 'in_progress' }; let inProg = false; try { externalComplete(live, steps, { stepNumber: 25, confirmed: true, nowMs: T0 }); } catch { inProg = true; }
+  const { run: a, event: e } = externalComplete(inc, steps, { stepNumber: 25, confirmed: true, observations: ' Done at the rework bench ', operator: 'OP-7', nowMs: T0 + 1000, appVersion: 'test' });
+  const sA = summarize(a, steps, allTargets, { tz }), row = sA.steps[24];
+  const vrow = a.verification.steps[24];
+  const a25 = a.steps.find((x) => x.step_number === 25);
+  check(noConfirm && notPending && inProg && JSON.stringify(inc.steps) === before && !a25.completed_at && a25.active_ms === 0 && a25.external.event_id === e.event_id
+    && e.method === EXTERNAL_METHOD && e.method === 'COMPLETED OUTSIDE TRACKING APPLICATION' && e.previous_status === 'pending' && e.new_status === 'completed_external' && e.operator_confirmation === true
+    && e.observations === 'Done at the rework bench' && e.operator === 'OP-7' && e.unit_id === 'ext1' && e.step_number === 25 && e.timestamp === iso(T0 + 1000)
+    && row.status === STATUS.COMPLETED_EXTERNAL && row.completion === 'external' && row.actual_duration_sec === null && sA.steps_completed === 24 && sA.steps_completed_tracked === 23 && sA.steps_completed_external === 1
+    && completionOf(a, steps[24].step_name) === 'external' && vrow.recorded === 'completed_external' && vrow.checked && a.step_events.length === 1 && a.status === 'incomplete',
+    '20 external completion: needs the operator confirmation and a PENDING step of a finished incomplete unit; a distinct event (unit, step, previous / new status, method COMPLETED OUTSIDE TRACKING APPLICATION, confirmation, observations, operator, timestamp); tracked data untouched; COMPLETED – EXTERNAL in the summary (24 = 23 tracked + 1 external); the pending verification follows');
+  let noReason = false; try { correctExternal(a, steps, { stepNumber: 25, confirmed: true, reason: '  ', nowMs: T0 + 2000 }); } catch { noReason = true; }
+  const { run: b, event: c } = correctExternal(a, steps, { stepNumber: 25, confirmed: true, reason: 'Wrong unit', nowMs: T0 + 2000 });
+  const b25 = b.steps.find((x) => x.step_number === 25);
+  check(noReason && !b25.external && b25.external_history.length === 1 && b25.external_history[0].event_id === e.event_id && c.method === CORRECTION_METHOD && c.previous_status === 'completed_external'
+    && c.new_status === 'pending' && b.step_events.length === 2 && b.verification.steps[24].recorded === 'pending' && !b.verification.steps[24].checked && summarize(b, steps, allTargets, { tz }).steps[24].status === STATUS.PENDING,
+    '20 correction: only with a reason and the confirmation; the step returns to PENDING, the external completion stays in its history and a correction event is appended (2 events)');
+  // the last pending steps completed outside the app after a confirmed INCOMPLETE verification: a new optional verification can confirm COMPLETE
+  let c2 = JSON.parse(JSON.stringify(inc)); const vv = c2.verification; for (const r of vv.steps) if (r.recorded === 'pending') r.checked = true; vv.operator.confirmed = true;
+  c2 = confirmVerification(c2, vv, { now: iso(T0 + 3000) });
+  for (let k = 24; k <= N; k++) c2 = externalComplete(c2, steps, { stepNumber: k, confirmed: true, nowMs: T0 + 4000 + k }).run;
+  const nv = c2.verification; for (const r of nv.steps) r.checked = true; nv.operator.confirmed = true;
+  const done = confirmVerification(c2, nv, { now: iso(T0 + 9000) });
+  check(c2.verification_history.length === 1 && c2.verification_history[0].result === 'incomplete' && nv.state === 'pending' && !nv.required && resultOf(nv) === 'complete'
+    && done.status === 'completed' && done.completed_via === 'verification' && done.verification.result === 'complete' && analytics([done], steps, allTargets, { tz }).runs[0].total_duration_sec === null,
+    '20 every remaining step completed outside the app: the confirmed INCOMPLETE verification is kept in the history and a new optional verification confirms the unit COMPLETE (no total time is claimed for it)');
+}
+
+// 21 v4.5 RESUME UNIT: same record, a new session, the next genuinely pending step, history kept, clear refusals
+{
+  const inc = run('res1', { secs: full((i) => (i < 10 ? 60 : i === 10 ? 20 : null)), done: full((i) => i < 10), status: 'incomplete' }); inc.mode = 'production';
+  inc.production = { target_sec: 2700, started_at: iso(T0), finished_at: iso(T0 + 640000), elapsed_sec: 640, paused_sec: 30, completion: 'finished_early' };
+  inc.finished_at = iso(T0 + 640000); inc.pause_events = [{ pause_id: 'p', step_number: 4, step_name: steps[3].step_name, duration_sec: 30, reason: 'qc_inspection', session_id: 'S1', paused_at: iso(T0), resumed_at: iso(T0 + 30000) }];
+  inc.verification = newVerification(inc, steps, { required: true });
+  const ext = externalComplete(inc, steps, { stepNumber: 11, confirmed: true, nowMs: T0 + 700000 }).run;
+  const chk = resumeCheck(ext, steps);
+  const { run: r, next } = prepareResume(ext, steps, { nowMs: T0 + 900000, sessionId: 'S2', appVersion: 'test' });
+  const ses = sessionsOf(r), el = productionElapsed(r, T0 + 960000);
+  const refuse = (x, o) => resumeCheck(x, steps, o).reason;
+  check(chk.ok && chk.next === 11 && next === 11 && r.id === 'res1' && r.status === 'in_progress' && ses.length === 2 && ses[0].legacy && ses[0].ended_at === iso(T0 + 640000) && ses[1].session_id === 'S2' && ses[1].kind === 'resume'
+    && Math.abs(el.previous - 640) < 1e-6 && Math.abs(el.current - 60) < 1e-6 && r.verification === null && r.verification_history.length === 1 && r.production === null && r.production_history[0].elapsed_sec === 640
+    && r.pause_events.length === 1 && r.step_events.length === 1 && completionOf(r, steps[10].step_name) === 'external' && r.steps.filter((x) => x.completed_at).length === 10 && r.resumes[0].next_step === 12,
+    '21 RESUME UNIT: the same record (id kept) in progress again with a second session (kind resume); it continues at step 12 — steps 1–10 completed in the app and step 11 completed outside it stay completed; earlier time (10:40), pauses, events, verification and finish summary kept in their histories');
+  check(/INCOMPLETE/.test(refuse({ ...inc, status: 'completed' })) && /Production/.test(refuse({ ...inc, mode: 'training' })) && /Another production session/.test(refuse(inc, { inProgressId: 'other' }))
+    && /awaits its verification/.test(refuse(inc, { awaitingIds: ['other', 'res1'] })) && resumeCheck(inc, steps, { awaitingIds: ['res1'] }).ok && /no longer exists/.test(refuse(null))
+    && /already completed/.test(refuse({ ...inc, steps: steps.map((s) => ({ step_number: s.step_number, step_name: s.step_name, completed_at: iso(T0), active_ms: 1000 })) })),
+    '21 RESUME UNIT refusals with a clear reason: a completed unit, a training run, another session in progress, another unit awaiting verification (its own pending verification does not block it), a deleted record, nothing left to do');
+  // a step the last verification found NOT done (complete flow, unchecked) is reopened; its completion is kept in reopened[]
+  const comp = run('res2', { secs: full(60), status: 'completed' }); comp.mode = 'production';
+  const v = newVerification(comp, steps, { required: true }); v.steps[6].checked = false; v.steps[6].observation = 'loose'; v.operator.confirmed = true;
+  const cv = confirmVerification(comp, v, { now: iso(T0 + 1) });
+  const rr = prepareResume(cv, steps, { nowMs: T0 + 2, sessionId: 'S2' });
+  const s7 = rr.run.steps[6];
+  check(cv.status === 'incomplete' && rr.next === 6 && !s7.completed_at && s7.reopened.length === 1 && s7.active_ms === 60000,
+    '21 RESUME UNIT of a unit verified INCOMPLETE (one step not done correctly): that step is reopened (its earlier completion and tracked time kept) and the session starts there');
+}
+
+// 22 v4.5 RunRecorder `continuous` (production): step time on the wall clock from entry — pauses, a hidden page and inactivity count;
+// after a reload the visit of the same step continues from its original entry time; time is kept per production session
+{
+  const rows = new Map();
+  const store = { persistent: true, open: async () => {}, all: async () => [...rows.values()], get: async (id) => rows.get(id), put: async (r) => { rows.set(r.id, JSON.parse(JSON.stringify(r))); } };
+  let T = T0;
+  const mk = () => new RunRecorder({ store, steps, version: 'test', now: () => T, tickMs: 60000, tz, mode: 'production', autoStart: false, continuous: true, idleMs: 60000 });
+  const rec = mk(); await rec.ready;
+  rec.sessionId = 'S1'; rec.start({ production_sessions: [{ session_id: 'S1', kind: 'start', started_at: iso(T) }] });
+  rec.onPosition(0); T += 30000; rec.setVisible(false); T += 400000; rec.setVisible(true); T += 5000;     // hidden 400 s, no input for 405 s
+  const s1 = rec.stats();
+  rec.onPosition(1); T += 20000; rec.flush();
+  const id = rec.run.id; clearInterval(rec.timer);
+  T += 90000;                                                                                            // the page is closed for 90 s
+  const rec2 = mk(); await rec2.ready; rec2.sessionId = 'S1';
+  rec2.onPosition(-2); const carried = !!rec2.carried; rec2.onPosition(1);
+  const v2 = rec2.visit; T += 10000; rec2.input();
+  const ms2 = v2 ? v2.active_ms : null;
+  rec2.onPosition(2); await rec2.flush();
+  const r = rows.get(id), st1 = r.steps.find((x) => x.step_number === 1), st2 = r.steps.find((x) => x.step_number === 2);
+  clearInterval(rec2.timer);
+  check(Math.abs(s1.active_ms - 435000) < 1 && st1.completed_at && st1.active_ms === 435000 && st1.idle_ms === 0 && st1.by_session.S1 === 435000
+    && carried && v2 && v2.t0 === T0 + 435000 && ms2 === 120000 && st2.active_ms === 120000 && st2.visits === 1 && st2.completed_at,
+    '22 continuous step timing (production): 7:15 on step 1 with a hidden page and no input (all counted, per session S1); after a reload the open step 2 continues from its entry time (20 s + 90 s closed + 10 s = 2:00, one visit)');
 }
 
 console.log(failures ? `\n${failures} of ${n} calculation check(s) failed` : `\n${n} calculation checks passed`);

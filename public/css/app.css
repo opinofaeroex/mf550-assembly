@@ -225,7 +225,7 @@ svg { width: 20px; height: 20px; flex: none; }
 .pause-badge.is-resumed .pb-dot { background: #3ddc84; }
 .pause-badge.fade { opacity: 0; }
 .prod-paused { color: var(--warn); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.prod-bar.is-paused .prod-v[data-v="elapsed"], .prod-bar.is-paused .prod-v[data-v="remaining"] { color: var(--text-3, #8b97a4); }
+/* v4.5: the timers keep counting while paused — the PAUSED label is the only change in the bar */
 @keyframes gtoast { 0% { opacity: 0; transform: translate(-50%, 6px); } 12%, 75% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
 /* ---------- voice narration (v1.1) ---------- */
@@ -856,6 +856,31 @@ html.workarea-open .gesture-chip, html.workarea-open .gesture-toast { display: n
 .prod-result.ok { background: rgba(60, 207, 142, .14); color: #7fe0b2; }
 .prod-result.warn { background: rgba(255, 176, 64, .12); color: #f3c27a; }
 .prod-msg { flex-basis: 100%; margin: 0; font-size: 12px; color: #f3c27a; }
+/* v4.5 continuous step timer: GREEN within the plan, ORANGE from step_warning_share (80 %) of it, RED beyond it (engineering
+   request — the one place in the operator view with these colours), neutral without a planned time */
+.prod-steptimer { padding: 2px 10px 3px; border-radius: 8px; border: 1px solid var(--line); min-width: 104px; transition: background .25s, border-color .25s; }
+.prod-steptimer[data-timer="green"] { background: rgba(60, 207, 142, .14); border-color: rgba(60, 207, 142, .5); }
+.prod-steptimer[data-timer="green"] .prod-v { color: #5fe0a5; }
+.prod-steptimer[data-timer="orange"] { background: rgba(255, 150, 40, .16); border-color: rgba(255, 150, 40, .6); }
+.prod-steptimer[data-timer="orange"] .prod-v { color: #ffab4a; }
+.prod-steptimer[data-timer="red"] { background: rgba(255, 76, 76, .16); border-color: rgba(255, 76, 76, .65); }
+.prod-steptimer[data-timer="red"] .prod-v { color: #ff6b6b; }
+.prod-steptimer[data-timer="neutral"] .prod-v { color: var(--text-2); }
+.prod-resume { min-width: 150px; }
+/* v4.5 pause reason (required on every resume) */
+.pause-reason { width: min(440px, calc(100% - 32px)); }
+.pause-reason .pr-q { margin: 0; font-size: 17px; }
+.pr-step { margin: 2px 0 0; font-size: 13px; color: var(--text-2); }
+.pr-since { margin: 2px 0 10px; font-size: 12px; color: var(--text-3); }
+.pr-list { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; border: 0; }
+.pr-opt { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 10px; cursor: pointer; font-size: 15px; font-weight: 600; background: var(--panel-2); }
+.pr-opt:hover { border-color: var(--text-3); }
+.pr-opt:has(input:checked) { border-color: var(--accent); background: rgba(255, 122, 26, .12); }
+.pr-opt input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.pr-err { margin: 0 0 8px; font-size: 13px; color: #ff9a6b; }
+.pr-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.pr-actions .btn { padding: 9px 16px; font-weight: 700; }
+.pause-reason.in-ar { position: fixed; left: 12px; right: 12px; bottom: 96px; top: auto; margin: 0 auto; z-index: 40; }
 .btn-danger { background: #b3402c; color: #fff; border: 0; }
 html[data-mode="production"] .speed { display: none; }            /* the planned times set the playback speed */
 html[data-mode="production"] #run-ctl { display: none !important; }

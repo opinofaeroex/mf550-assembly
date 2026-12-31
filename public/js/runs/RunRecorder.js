@@ -26,11 +26,18 @@ export class RunRecorder extends EventTarget {
    * v4.0: `mode` — 'training' (Unit Installation Training: a run starts by itself when step 1 is shown) or 'production' (Unit
    * Installation Production: `autoStart` false — a run starts only with start(), the Start button). Each mode resumes only its own
    * run in progress after a refresh; the record carries `mode` (and the production session fields set at the finish).
+   *
+   * v4.5: `continuous` (production) — a step visit is timed on the wall clock from the moment the step is entered (timestamps,
+   * not ticks): pauses, a hidden page and inactivity all count, so the recorded step time IS the production step timer (one
+   * timer: ProductionSession reads it from here). After a reload the open visit continues from its original entry time when the
+   * same step is shown again. Each visit's time is also kept per production session (`by_session`, set by `sessionId`).
    */
   constructor({ store, steps, version, idleMs = 5 * 60 * 1000, minStepMs = 1500, tickMs = 1000, heartbeatMs = 5000, maxTickGap = 5000,
-    now = () => Date.now(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone, sync = null, mode = 'training', autoStart = true } = {}) {
+    now = () => Date.now(), tz = Intl.DateTimeFormat().resolvedOptions().timeZone, sync = null, mode = 'training', autoStart = true, continuous = false } = {}) {
     super();
-    Object.assign(this, { store, steps, version, idleMs, minStepMs, tickMs, heartbeatMs, maxTickGap, now, tz, sync, mode, autoStart });
+    Object.assign(this, { store, steps, version, idleMs, minStepMs, tickMs, heartbeatMs, maxTickGap, now, tz, sync, mode, autoStart, continuous });
+    this.sessionId = null;           // v4.5: the production session the visits belong to (ProductionSession sets it)
+    this.carried = null;             // v4.5 (continuous): the visit open when the page was closed — continued if its step is shown again
     this.run = null;                 // the run in progress (or null)
     this.lastCompleted = null;       // v2.8: the run completed last in this session, until the next run starts
     this.completing = null;          // v2.8: the completion being saved (idempotent completeRun)
@@ -90,6 +97,12 @@ export class RunRecorder extends EventTarget {
       if (pos !== 0 || !this.autoStart) { this.#emit('change'); return; }  // timing starts at step 1 only (production: start())
       this.#startRun(t);
     }
+    const c = this.carried; this.carried = null;
+    if (c && c.step_name === this.steps[pos].step_name) {                // v4.5: the same step again after a reload — the timer goes on
+      this.visit = { idx: pos, step_number: c.step_number, step_name: c.step_name, started_at: c.started_at, t0: Date.parse(c.started_at), active_ms: 0, idle_ms: 0, session_id: c.session_id || this.sessionId };
+      this.lastTick = t; this.#tick(t); this.#persist(true); this.#emit('change'); return;
+    }
+    if (c) this.#foldCarried(c);
     this.#openVisit(pos, t);
     this.#persist(true);
     this.#emit('change');
@@ -102,6 +115,7 @@ export class RunRecorder extends EventTarget {
   start(extra = {}) {
     if (this.run) return null;
     const t = this.now();
+    this.carried = null;
     this.#startRun(t, extra);
     this.lastInput = t;
     this.#persist(true);
@@ -114,6 +128,21 @@ export class RunRecorder extends EventTarget {
     if (!this.run || !fields) return;
     Object.assign(this.run, fields);
     this.#persist(true);
+  }
+
+  /**
+   * v4.5 RESUME UNIT: continue an existing unit record (prepared by unitRecord.prepareResume: status in_progress, a new session) —
+   * the SAME record and id, never a copy. Refused (null) while another run of this mode is in progress.
+   */
+  async resumeRecord(record) {
+    if (this.run || !record || record.status !== 'in_progress') return null;
+    const t = this.now();
+    this.run = JSON.parse(JSON.stringify(record));
+    this.visit = null; this.carried = null; this.lastCompleted = null; this.lastInput = t; this.lastTick = t;
+    await this.#persist(true);
+    this.#emit('start', this.run);
+    this.#emit('change');
+    return this.run;
   }
 
   setSerial(serial) {
@@ -185,7 +214,7 @@ export class RunRecorder extends EventTarget {
     if (this.lastCompleted && this.lastCompleted.id === id) this.lastCompleted = null;
     if (this.sync && this.sync.forget) this.sync.forget(id);
     if (!this.run || this.run.id !== id) return false;
-    this.run = null; this.visit = null;
+    this.run = null; this.visit = null; this.carried = null;
     try { await this.store.delete(id); } catch (err) { console.warn('[runs] could not remove the deleted run:', err && err.message); }
     this.#emit('discard', { id });
     this.#emit('change');
@@ -210,6 +239,7 @@ export class RunRecorder extends EventTarget {
       idle_ms: st.reduce((s, x) => s + x.idle_ms, 0) + (this.visit ? this.visit.idle_ms : 0),
       completed: st.filter((x) => x.completed_at).length, total: this.steps.length,
       step: this.visit ? this.visit.step_number : null, persistent: this.store.persistent,
+      step_started_ms: this.visit ? this.visit.t0 : null,                  // v4.5: the production step timer's origin
     };
   }
 
@@ -230,7 +260,7 @@ export class RunRecorder extends EventTarget {
 
   #openVisit(idx, t) {
     const s = this.steps[idx];
-    this.visit = { idx, step_number: s.step_number, step_name: s.step_name, started_at: new Date(t).toISOString(), active_ms: 0, idle_ms: 0 };
+    this.visit = { idx, step_number: s.step_number, step_name: s.step_name, started_at: new Date(t).toISOString(), t0: t, active_ms: 0, idle_ms: 0, session_id: this.sessionId };
     this.lastTick = t;
   }
 
@@ -251,6 +281,7 @@ export class RunRecorder extends EventTarget {
     if (!v || !this.run) return;
     const r = this.#record(v.step_name, v.step_number);
     r.active_ms += Math.round(v.active_ms); r.idle_ms += Math.round(v.idle_ms); r.visits += 1;
+    if (v.session_id) { r.by_session = r.by_session || {}; r.by_session[v.session_id] = (r.by_session[v.session_id] || 0) + Math.round(v.active_ms); }   // v4.5
     r.first_started_at = r.first_started_at || v.started_at;
     r.last_ended_at = new Date(t).toISOString();
     if (completed && r.active_ms >= this.minStepMs) r.completed_at = r.last_ended_at;
@@ -262,8 +293,17 @@ export class RunRecorder extends EventTarget {
   #foldOpenVisit() {
     const v = this.run.open_visit;
     if (!v) return;
+    if (this.continuous) { this.carried = { ...v }; this.run.open_visit = null; return; }   // v4.5: decided when a step is shown
+    this.#fold(v);
+  }
+
+  /** v4.5: a carried visit whose step is not shown again ends at its last heartbeat (as before v4.5). */
+  #foldCarried(v) { this.#fold(v); }
+
+  #fold(v) {
     const r = this.#record(v.step_name, v.step_number);
     r.active_ms += Math.round(v.active_ms || 0); r.idle_ms += Math.round(v.idle_ms || 0); r.visits += 1; r.interrupted += 1;
+    if (v.session_id) { r.by_session = r.by_session || {}; r.by_session[v.session_id] = (r.by_session[v.session_id] || 0) + Math.round(v.active_ms || 0); }
     r.first_started_at = r.first_started_at || v.started_at;
     r.last_ended_at = v.heartbeat_at || v.started_at;
     this.run.open_visit = null;
@@ -272,6 +312,11 @@ export class RunRecorder extends EventTarget {
   #tick(t = this.now()) {
     const dt = Math.max(0, Math.min(t - this.lastTick, this.maxTickGap));   // a suspended timer never adds a jump
     this.lastTick = t;
+    if (this.visit && this.continuous) {                                     // v4.5: wall clock from the step's entry (timestamps)
+      this.visit.active_ms = Math.max(0, t - this.visit.t0); this.visit.idle_ms = 0;
+      if (t - this.lastBeat >= this.heartbeatMs) this.#persist();
+      return;
+    }
     if (!this.visit || !this.visible || !dt) return;
     const activeUntil = this.lastInput + this.idleMs;                        // still active up to here
     const a = Math.max(0, Math.min(t, activeUntil) - (t - dt));
@@ -287,7 +332,8 @@ export class RunRecorder extends EventTarget {
     this.lastBeat = t;
     this.run.updated_at = new Date(t).toISOString();
     this.run.open_visit = this.visit ? { step_number: this.visit.step_number, step_name: this.visit.step_name, started_at: this.visit.started_at,
-      active_ms: Math.round(this.visit.active_ms), idle_ms: Math.round(this.visit.idle_ms), heartbeat_at: this.run.updated_at } : null;
+      active_ms: Math.round(this.visit.active_ms), idle_ms: Math.round(this.visit.idle_ms), heartbeat_at: this.run.updated_at,
+      session_id: this.visit.session_id || null } : this.carried ? { ...this.carried } : null;
     const snap = JSON.parse(JSON.stringify(this.run));
     const p = this.store.put(snap).catch((err) => console.warn('[runs] could not save the run:', err && err.message));
     if (this.sync) this.sync(snap, force);

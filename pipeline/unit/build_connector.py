@@ -104,8 +104,9 @@ def main():
     bb = np.array(scene.bounds)
     piv = R @ np.asarray(PIVOT_STEP, float) * 0.001
     meta = dict(file=dst.name, source=src.name, model="ILME MHV 06 LG25 (hood with single locking lever, M25 entry)",
-                gland=dict(source="TMAV-06-L25_M20-Gland_Assembly.stp (M20 gland body + nut)", scale=GLAND_SCALE, seatY=ENTRY_Y * 0.001,
-                           note="representative M25 gland: the supplied M20 gland scaled 25/20 — no M25 gland model or P/N supplied"),
+                gland=dict(source="TMAV-06-L25_M20-Gland_Assembly.stp (supplied gland model: body + nut; file name as supplied)", scale=GLAND_SCALE, seatY=ENTRY_Y * 0.001,
+                           note="representative M25 cable gland: the supplied gland model scaled to M25 — no M25 gland model or P/N supplied; "
+                                "v4.5: screwed into the entry in step 16 (keys `gland` of the coupler fx)"),
                 frame="origin = centre of the mating face, +Y = into the hood (cable entry), +X = lever pivot axis; metres",
                 nodes={k: dict(faces=int(len(v.faces))) for k, v in framed.items()},
                 lever=dict(pivot=[round(float(x), 6) for x in piv], axis=[1.0, 0.0, 0.0], locked=0.0,

@@ -1,6 +1,6 @@
 # Mist-Fit 550 — WebAR Assembly Instructions
 
-**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 4.4** (parts kit: labels on top of their components, a slower turn, then four isometric views; step 20: extension into the chuck, the right-angle tool moving between screws without turning; the drill's striped foot fixed; ✋ pause / resume twice as quick to hold; the dashboard's summary table shows all 37 steps at once — see [§ 0.v44](#0v44-whats-new-in-version-44); v4.3: parts kit turning with component labels, also in AR; step 1 caulking of the filter section; step 16 M25 cable gland; step 20 with the step-18 bit and a compact right-angle adapter; Production: START mandatory and a post-assembly verification of every unit on the dashboard — see [§ 0.v43](#0v43-whats-new-in-version-43); v4.2: step 1 caulking with every joint drawn once, the whole gauge box and 2× playback, step 15 label clear of the cable entry, step 16 M25 cable gland, step 20 all eight screws driven by the drill, ✋ open-palm pause / resume that also stops the production timer, AR surface detection with preview, anchors, rotate and reset — see [§ 0.v42](#0v42-whats-new-in-version-42); v4.1: step 1 caulking on the Filter Base top edges, step 19 plate start fixed, step 16 female connector from the supplied ILME STEP model, AEROEX in-house labels, step 27 label anchored, header without component data — [§ 0.v41](#0v41-whats-new-in-version-41); v4.0: Unit Installation Training and **Unit Installation Production** with a 45:00 timer and planned-time playback, caulking inspection, step 15 locks each terminal at once, female ILME connector, AEROEX in-house hardware, 37 steps — see [§ 0.v40](#0v40-whats-new-in-version-40); v3.2: [§ 0.v32](#0v32-whats-new-in-version-32); v3.1: [§ 0.v31](#0v31-whats-new-in-version-31); v3.0: hardware panel with supplier and vendor part numbers, clip-nut preparation, WORK AREA view of the assembly bench, steps 15 / 16 / 20 / 21 / 25 corrected — see [§ 0.v30](#0v30-whats-new-in-version-30); v2.9: 45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
+**Live app:** https://opinofaeroex.github.io/mf550-assembly/ · **Version 4.5** (Production: a continuous step timer that keeps counting through a pause, green / orange / red against the planned time; a required pause reason on every resume with a pause history; step 16: the M25 cable gland body screwed into the female connector; RESUME UNIT for incomplete units; steps confirmed as completed outside the tracking application — see [§ 0.v45](#0v45-whats-new-in-version-45); v4.4: parts kit: labels on top of their components, a slower turn, then four isometric views; step 20: extension into the chuck, the right-angle tool moving between screws without turning; the drill's striped foot fixed; ✋ pause / resume twice as quick to hold; the dashboard's summary table shows all 37 steps at once — see [§ 0.v44](#0v44-whats-new-in-version-44); v4.3: parts kit turning with component labels, also in AR; step 1 caulking of the filter section; step 16 M25 cable gland; step 20 with the step-18 bit and a compact right-angle adapter; Production: START mandatory and a post-assembly verification of every unit on the dashboard — see [§ 0.v43](#0v43-whats-new-in-version-43); v4.2: step 1 caulking with every joint drawn once, the whole gauge box and 2× playback, step 15 label clear of the cable entry, step 16 M25 cable gland, step 20 all eight screws driven by the drill, ✋ open-palm pause / resume that also stops the production timer, AR surface detection with preview, anchors, rotate and reset — see [§ 0.v42](#0v42-whats-new-in-version-42); v4.1: step 1 caulking on the Filter Base top edges, step 19 plate start fixed, step 16 female connector from the supplied ILME STEP model, AEROEX in-house labels, step 27 label anchored, header without component data — [§ 0.v41](#0v41-whats-new-in-version-41); v4.0: Unit Installation Training and **Unit Installation Production** with a 45:00 timer and planned-time playback, caulking inspection, step 15 locks each terminal at once, female ILME connector, AEROEX in-house hardware, 37 steps — see [§ 0.v40](#0v40-whats-new-in-version-40); v3.2: [§ 0.v32](#0v32-whats-new-in-version-32); v3.1: [§ 0.v31](#0v31-whats-new-in-version-31); v3.0: hardware panel with supplier and vendor part numbers, clip-nut preparation, WORK AREA view of the assembly bench, steps 15 / 16 / 20 / 21 / 25 corrected — see [§ 0.v30](#0v30-whats-new-in-version-30); v2.9: 45-minute cycle plan, ✋ palm-up pause / resume, every unit step in AR, delete one unit in the dashboard, collapsible step card, terminology and label fixes — see [§ 0.v29](#0v29-whats-new-in-version-29); v2.8: [§ 0.v28](#0v28-whats-new-in-version-28); v2.7: [§ 0.v27](#0v27-whats-new-in-version-27) and [§ 11](#11-assembly--performance-dashboard); v2.6: [§ 0.v26](#0v26-whats-new-in-version-26); v2.5: [§ 0.v25](#0v25-whats-new-in-version-25); v2.4: [§ 0.v24](#0v24-whats-new-in-version-24); v2.3: [§ 0.v23](#0v23-whats-new-in-version-23); v2.2: [§ 0.0](#00-whats-new-in-version-22); v2.1: [§ 0](#0-whats-new-in-version-21); unit installation tutorial: [§ 0.00](#000-whats-new-in-version-20)) · by **AEROEX Technologies**
 
 Interactive, browser-based assembly instructions for the **Mist-Fit 550**, generated directly from its
 CAD model (internal identifier `MF-550-210-B`): animated exploded view, an automatic camera that
@@ -26,6 +26,52 @@ mode for phones and tablets.
 > **Development standard.** Before changing steps, animations, tools, the camera or the interface, read
 > [docs/ANIMATION_AND_INTERACTION_STANDARDS.md](docs/ANIMATION_AND_INTERACTION_STANDARDS.md). v2.1 is the quality
 > baseline; [CLAUDE.md](CLAUDE.md) makes the standard mandatory for Claude Code sessions.
+
+## 0.v45 What's new in version 4.5
+
+**Production timer, pause tracking and incomplete-unit management.** Training is unchanged.
+
+* **Continuous step timer (Production).** A *Step time* box in the production bar starts when a step is entered and counts on
+  the wall clock (timestamps, not frame or interval counters): it keeps counting while the process is **PAUSED** (the pause is
+  part of the step's time), never goes back to zero on Resume, survives a hidden tab, a re-render and a page reload, and restarts
+  only when the next step begins or a new session starts. It is the step's recorded actual time — one timer: the production
+  recorder times a step visit from its entry (`RunRecorder` `continuous`), and the dashboard's ACTUAL is the same value.
+  Colour: **GREEN** within the planned time (also while paused), **ORANGE** from **80 %** of it, **RED** beyond it until the step
+  is completed, **neutral** when the step has no planned time (none is invented). The 80 % is one value, `step_warning_share`
+  in `assets/unit/step-targets.json` (`stepTimerState()` in `analytics.js`). The planned-time playback still advances after
+  the planned time of *playing* — a paused step never advances. The session timer counts continuously too (pauses included;
+  v4.2 froze it), the paused time is summed apart.
+* **Mandatory pause reason.** Resuming a pause — Resume button, Space, ✋, AR, and a NEXT / PREVIOUS / step list / Replay /
+  Finish that would end it — first asks **"Why was the assembly process paused?"** with exactly three options: *Problem with a
+  part*, *Hardware missing*, *QC inspection* (keys 1–3). Nothing resumes until one is confirmed; *Stay paused* / Escape keeps
+  the pause; the step, its timer and the animation frame stay as they were. In AR the question appears inside the AR overlay.
+  Every pause is stored in the unit record (`pause_events`): unit, session, step number and description, pause and resume
+  timestamps, reason, duration, what ended it — several per step. A pause still open when the page reloads stays open.
+  Automatic pauses (AR hidden, WORK AREA) are not operator pauses and need no reason.
+* **Step 16 — the M25 cable gland body.** Before the female ILME connector is mated, the M25 cable gland body is screwed into
+  its M25 cable entry: on the entry axis, straight to the thread start, then turning clockwise (seen from the cable side,
+  orange rotation arrow) while it advances 11.25 mm at the M25 × 1.5 pitch — 7.5 turns — and stopping exactly at its seat; the
+  connector is framed so it stays clearly visible. The screw-in path is collision-checked at 24 poses (clear: thread in the
+  bore, seat on the boss last). Step text and natural voice updated; the gland is never called M20 (only the supplied file
+  name keeps that string). Same animation in Training, Production, AR and Quick Look.
+* **RESUME UNIT** (dashboard, beside DELETE UNIT, only for an **INCOMPLETE** production unit). Production opens with *Resume
+  unit* (one explicit click) and continues the **same** unit record — no copy — in a new session, at its first genuinely pending
+  step: steps completed in the app or confirmed outside it stay completed (steps the last verification found not done are
+  reopened). Step statuses, verification, observations, pauses and history are kept (the earlier verification and finish
+  summary go to their histories); the earlier production time and this session's time are recorded apart
+  (`production_sessions`). A unit that cannot be resumed — completed, deleted, another session in progress, another unit
+  awaiting verification, nothing left to do — is refused with a clear message.
+* **External completion.** In the dashboard's STATUS column a step reads **COMPLETED – TRACKED** (with its step-timer colour),
+  **COMPLETED – EXTERNAL** or **PENDING**. On a finished INCOMPLETE unit, PENDING opens a verification: unit, step number and
+  description, a confirmation checkbox, observations, the operator (optional) and **CONFIRM EXTERNAL COMPLETION** — a click alone
+  never completes a step. A distinct event is stored (`step_events`: unit, step, previous and new status, method *COMPLETED
+  OUTSIDE TRACKING APPLICATION*, confirmation, observations, operator, timestamp); the tracked history is untouched and no time
+  is invented. An external completion can be corrected back to PENDING only with a reason and a confirmation (history kept).
+  RESUME UNIT skips externally completed steps; when nothing is left pending a new (optional) verification can confirm the unit
+  COMPLETE.
+* **Dashboard.** Planned, actual (⏸ = includes pauses), variance and step state per step; TOTAL counts tracked and external
+  steps apart; a **Unit history** panel lists the production sessions, every pause with its reason (totals per reason) and the
+  status changes.
 
 ## 0.v44 What's new in version 4.4
 
@@ -1785,6 +1831,12 @@ station history needs a backend that implements § 11.3, hosted elsewhere, with 
 * **Interruptions.** The open visit is saved every 5 s. After a refresh or crash the run is resumed and that visit ends
   at its last save (counted, `interrupted`); time while the page was closed is not counted.
 * **Animation loops**, narration and camera moves are not navigation: they never create, end or extend a visit.
+* **v4.5 — Unit Installation Production** times a step **continuously**: from its entry on the wall clock (pauses, a hidden
+  page and inactivity included; no idle rule), the same value as the production bar's step timer; after a reload the visit of
+  the same step continues from its entry. Each visit's time is also kept per production session (`by_session`). The record
+  also carries `production_sessions` (start / resume), `pause_events` (with reasons), `production_pause_open`, `step_events`
+  (external completions and corrections), `resumes`, `verification_history`, `production_history` (`js/runs/unitRecord.js`).
+  Training keeps the rules above.
 
 ### 11.3 API (contract for a backend)
 
@@ -1797,7 +1849,11 @@ station history needs a backend that implements § 11.3, hosted elsewhere, with 
 
 Durations in seconds (records: milliseconds), timestamps ISO 8601 UTC, dates `YYYY-MM-DD` in the station's time zone.
 `null` = no valid value (never zero). Status values: `on_target`, `over_target` (v2.8), `bottleneck`, `no_target`, `pending`,
-`in_progress`. v2.8 additions are backwards compatible (new fields; the dashboard converts seconds to minutes itself).
+`in_progress`, `completed_external` (v4.5). v4.5 summary additions: per step `completion` (`tracked` / `external` / null),
+`external`, `timer_state` (`green` / `orange` / `red` / `neutral`), `paused_sec`, `by_session`; per unit `steps_completed`
+(tracked + external), `steps_completed_tracked`, `steps_completed_external`, `warn_share`, `sessions`, `pause_events`,
+`pause_open`, `paused_sec`, `step_events`, `resumes`, `verification_history`, `production_history`. A unit with external steps
+has no `total_duration_sec` in the history (part of its work was not timed). v2.8 additions are backwards compatible (new fields; the dashboard converts seconds to minutes itself).
 v2.9: the summary has a `plan` object — `{ state, cycle_sec, planned_total_sec, planned_matches_cycle, elapsed_sec,
 remaining_sec, earned_plan_sec, schedule_variance_sec, progress_pct, steps_completed, steps_total, current: {
 step_number, planned_sec, recorded_sec } }` (`planOf()` in analytics.js; states `no_plan`, `not_started`, `on_schedule`,
@@ -1839,6 +1895,10 @@ and TOTAL row; charts in plain SVG (no library), full width (v2.8):
   progress striped), the dashed cycle target; hover a segment for planned / actual / difference. Without a selected
   unit the plan alone is shown.
 * **Delete unit** (v2.9) — next to the unit selector; removes the selected unit only after the confirmation dialog.
+* **Resume unit** (v4.5) — beside Delete unit, only for an INCOMPLETE production unit: Production continues the same record.
+* **Status column** (v4.5) — COMPLETED – TRACKED (dot = the step-timer state), COMPLETED – EXTERNAL, PENDING (a button on a
+  finished incomplete unit: the external-completion verification); **Unit history** under the table: sessions, pauses with
+  reasons, status changes.
 * **Units developed vs time per unit** — two plots on one date axis (no dual y axis): minutes per unit (one dot per
   completed unit on its completion day, the target cycle time — 45:00 since v2.9 — as a dashed line) above, units completed per day (bars)
   below; every day of the range is shown, days without production stay empty. Hover a day: count, each unit's minutes,
@@ -1865,3 +1925,6 @@ refreshes every 30 s while visible and at once when a run is completed in anothe
 * Gestures: not during WebXR AR (the browser gives the page no camera picture); the camera overlay uses the device's
   default rear camera, so on a tablet the hands must be in front of the rear camera.
 * The 69-step parts assembly is not timed (decision for this release); the dashboard covers the unit installation.
+* v4.5: RESUME UNIT and external completion were tested with this device's store; with `apiBaseUrl` set they use the same
+  record and PUT, but the resumed record is read from the API only when it is not on the station (untested without a backend).
+  The operator's name is optional free text — there is no sign-in, so it identifies, it does not authenticate.

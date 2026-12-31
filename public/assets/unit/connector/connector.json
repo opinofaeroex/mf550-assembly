@@ -3,10 +3,10 @@
  "source": "mhv_06_lg25.stp",
  "model": "ILME MHV 06 LG25 (hood with single locking lever, M25 entry)",
  "gland": {
-  "source": "TMAV-06-L25_M20-Gland_Assembly.stp (M20 gland body + nut)",
+  "source": "TMAV-06-L25_M20-Gland_Assembly.stp (supplied gland model: body + nut; file name as supplied)",
   "scale": 1.25,
   "seatY": 0.058,
-  "note": "representative M25 gland: the supplied M20 gland scaled 25/20 \u2014 no M25 gland model or P/N supplied"
+  "note": "representative M25 cable gland: the supplied gland model scaled to M25 \u2014 no M25 gland model or P/N supplied; v4.5: screwed into the entry in step 16 (keys `gland` of the coupler fx)"
  },
  "frame": "origin = centre of the mating face, +Y = into the hood (cable entry), +X = lever pivot axis; metres",
  "nodes": {
