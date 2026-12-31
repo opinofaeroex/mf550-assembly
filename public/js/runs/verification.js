@@ -18,6 +18,8 @@
  *  INCOMPLETE flow (the session was finished early): the PENDING steps form the checklist — each must be checked to confirm it
  *  was not done ("Select all pending"); completed steps stay checked unless unchecked with an observation; a problems field;
  *  CONFIRM INCOMPLETE ASSEMBLY. A pending step is never marked completed.
+ *  v4.5: a step confirmed as completed outside the tracking application (unitRecord.externalComplete) is recorded
+ *  'completed_external' and is checked like a completed step; once no step is pending, the incomplete flow can confirm COMPLETE.
  *  Both: the operator confirms (checkbox; name optional). validate() lists every blocking row — the dashboard highlights them
  *  and keeps every selection; nothing is saved until it passes.
  */
@@ -26,14 +28,15 @@ export const VERIFY_VERSION = 1;
 /** The verification opened for a finished run (production: required). `steps` = workflowSteps(). */
 export function newVerification(run, steps, { required = true, now = new Date().toISOString(), appVersion = null } = {}) {
   const done = new Set((run.steps || []).filter((s) => s.completed_at).map((s) => s.step_name));
+  const ext = new Set((run.steps || []).filter((s) => !s.completed_at && s.external && s.external.completed_at).map((s) => s.step_name));   // v4.5
   const original = run.status === 'incomplete' ? 'incomplete' : 'completed';
   const flow = original === 'completed' ? 'complete' : 'incomplete';
   const P = run.production || {};
   return {
     version: VERIFY_VERSION, required: !!required, state: 'pending', flow, original_status: original, result: null,
     steps: steps.map((s) => {
-      const recorded = done.has(s.step_name) ? 'completed' : 'pending';
-      return { step_number: s.step_number, step_name: s.step_name, recorded, checked: flow === 'complete' || recorded === 'completed', observation: '' };
+      const recorded = done.has(s.step_name) ? 'completed' : ext.has(s.step_name) ? 'completed_external' : 'pending';
+      return { step_number: s.step_number, step_name: s.step_name, recorded, checked: flow === 'complete' || recorded !== 'pending', observation: '' };
     }),
     observations: '', operator: { name: '', confirmed: false },
     session: { mode: run.mode || 'training', unit_serial_number: run.unit_serial_number || null, started_at: P.started_at || run.started_at || null,
@@ -53,9 +56,13 @@ export function verificationOf(run, steps, opts = {}) {
 /** Is a step's checkbox required to be checked (incomplete flow: every pending step must be confirmed)? */
 export function stepRequired(v, row) { return v.flow === 'incomplete' && row.recorded === 'pending'; }
 
-/** Result the form gives as it stands: 'complete' only in the complete flow with every step checked. */
+/**
+ * Result the form gives as it stands: 'complete' only with every step checked — in the complete flow, or (v4.5) in the incomplete
+ * flow once no step is pending any more (the pending steps were completed through the controlled external-completion process,
+ * never by a checkbox here).
+ */
 export function resultOf(v) {
-  if (v.flow === 'incomplete') return 'incomplete';
+  if (v.flow === 'incomplete' && v.steps.some((r) => r.recorded === 'pending')) return 'incomplete';
   return v.steps.every((r) => r.checked) ? 'complete' : 'incomplete';
 }
 
@@ -95,6 +102,9 @@ export function confirmVerification(run, v, { now = new Date().toISOString() } =
   if (chk.result === 'incomplete' && out.status === 'completed') {
     out.status = 'incomplete';
     out.finished_at = out.finished_at || out.completed_at || now;      // the completion time is kept in completed_at
+  } else if (chk.result === 'complete' && out.status === 'incomplete') {
+    // v4.5: every step is done (tracked or confirmed outside the app) and verified: the unit is completed at the verification
+    out.status = 'completed'; out.completed_at = now; out.completed_via = 'verification';
   }
   out.updated_at = now;
   return out;

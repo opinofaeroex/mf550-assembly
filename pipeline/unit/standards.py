@@ -557,6 +557,22 @@ class FEMALE:
     lever_open_deg = 55.0         # lever open (grip bar raised along the female hood) while it is pushed on, then locked
 
 
+class GLAND:
+    """v4.5 step 16: the M25 cable gland body screwed into the female ILME connector's M25 cable entry before the connector is mated
+    (fx 'coupler', keys `gland`). Thread engagement = the gland thread's length below its seat, measured on the model (11.25 mm);
+    pitch 1.5 mm = the ISO metric M25 x 1.5 cable-gland thread (EN 62444) — the supplied model has no thread geometry, the turns
+    only follow it (whole multiple of 60 deg: the hex ends exactly at its modelled pose). Right-hand thread: clockwise seen from
+    the cable side while it advances. Turned by hand (no tool supplied or named); tightening torque not specified."""
+    pitch_mm = 1.5
+    gap_mm = 8.0                 # thread tip this far out of the boss face when the gland is brought to the entry
+    hold = 0.4                   # s on the connector before the gland moves
+    approach = 0.8               # s: straight along the entry axis to the thread start (eased)
+    s_per_turn = 0.4             # s per turn while it is screwed in (constant speed)
+    seat_hold = 0.5              # s seated before the connector is brought up
+    arrow_margin = 7.0           # mm: rotation arrow radius = gland's largest radius + this
+    words = 7.6                  # s: its sentence ("Screw the M25 cable gland body ...") + the pause after it, Kokoro Heart recording (manifest cueStarts)
+
+
 class STEP19:
     """v4.0 step 19 (v3.2 step 20): the bellmouth plate assembly picked up from the worktable and carried into the turned-over unit."""
     carry_dur = 9.0               # s for the whole path (lift, carry to the front opening, in, down) — slow, steady, easy to follow

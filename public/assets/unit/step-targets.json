@@ -3,6 +3,8 @@
   "workflow": "unit",
   "units": "s",
   "cycle_target_sec": 2700,
+  "step_warning_share": 0.8,
+  "step_warning_note": "v4.5: the production step timer turns ORANGE from this share of a step's planned time (GREEN below it, RED beyond the planned time); one value for the production bar and the dashboard",
   "source": "Production cycle target 45 min per unit (v2.9): step targets allocated by operation content (fasteners, tools, electrical work, labels, checks); v4.0: the planned step times add up to 43:45, within the 45:00 target",
   "note": "cycle_target_sec = the overall target cycle time of the whole unit installation (2700 s = 45:00). targets: key = the exact step title (assets/unit/assembly.json, steps[].title), value = planned seconds for that step; basis = why. Planning benchmark only: the animation speed is not tied to it. Edit a value here to rebalance (keep the sum equal to cycle_target_sec, checked by tests/analytics.test.mjs). v3.0: steps 15, 16, 20, 21 and 25 renamed with their changed content; their planned times are unchanged from v2.9 (to be reviewed). v3.1: the clip nuts of steps 2, 11 and 24 are installed together in step 2 (39 steps); step 2 = the old steps 2 + 24, step 11 unchanged (to be reviewed); the total stays 45:00. v4.0 (37 steps): the v3.2 steps 15 and 16 are merged (planned times added: 3:30 + 3:00 = 6:30) and the tapping step of the filter clamp bolt brackets (1:15) is removed because the brackets come tapped — no other planned time is changed or invented, so the plan adds up to 43:45 against the 45:00 cycle target (1:15 of slack); keep the sum at or below cycle_target_sec (tests/analytics.test.mjs).",
   "targets": {

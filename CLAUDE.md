@@ -133,6 +133,15 @@ sessions.
   orientation groups, `_ra_move` checks hops and turns). Tool colour fixes on load: `TOOL_COLOUR_FIXES` + `unit/toolFixes.js`
   (tutorial and work area). ✋ hold 0.2 s (`holdMs.palm`). The dashboard summary has no scroll box (`fitSummary` splits it
   into two halves on a short window). Run `ONLY=v44 npm test` after changes to these.
+- **v4.5.** Production times every step **continuously** (`RunRecorder` `continuous`: wall clock from the step's entry, pauses
+  included, continued after a reload) — the production bar's step timer reads that visit (`ProductionSession.stepElapsed`): never a
+  second timer. Colour from `stepTimerState()` (`analytics.js`) with the one share `step_warning_share` (step-targets.json, 0.8);
+  no planned time = neutral. The session timer is continuous too (F13 revised). Every operator pause gets a reason on resume —
+  exactly the three of `PAUSE_REASONS` (`runs/unitRecord.js`); App routes Resume, navigation, Replay, Restart and Finish through
+  `ProductionSession.askReason` (`#pauseGate`); automatic pauses (`AUTO_SOURCES`) need none. RESUME UNIT reopens the SAME record
+  (`prepareResume`, `RunRecorder.resumeRecord`); external completion (`externalComplete` / `correctExternal`) appends events and
+  never touches tracked data. Step 16: the M25 cable gland body is screwed into the female connector (coupler fx `gland` keys,
+  `S.GLAND`, path check) — never call it M20. Run `ONLY=v45 npm test` after changes to these.
 - **Git.** Never force-push, discard work or merge into `main` before validation. Never claim tests or a
   deployment that were not actually run and verified.
 
@@ -141,7 +150,7 @@ sessions.
 ```bash
 npm start                                                   # serve the app locally
 npm run unit:build                                          # rebuild unit step data from the repo (≈ 25 s)
-npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18, ONLY=v32: 19, ONLY=v40: 20 … ONLY=v44: 24)
+npm test                                                    # calculation checks + end-to-end checks (ONLY=unit: section 14, ONLY=dashboard: 15, ONLY=unitar: 16, ONLY=v30: 17, ONLY=v31: 18, ONLY=v32: 19, ONLY=v40: 20 … ONLY=v45: 25)
 npm run unit:hardware                                       # v3.0 hardware.json + pictures (after a step or purchasing-list change)
 npm run workarea:build                                      # v3.0 work area data
 npm run unit:review -- --steps 5-11                         # frames + contact sheet of selected steps

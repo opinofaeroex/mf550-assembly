@@ -328,6 +328,23 @@
     <div class="ar-gesture-hint" id="ar-gesture-hint" hidden>1 finger: rotate · 2 fingers: move &amp; pinch to scale · ⟳ turn 45° · ↺ reset · tap a part for its BOM data</div>
   </div>
 
+  <!-- v4.5 Unit Installation Production: the reason is required before a pause ends (Resume, Space, ✋, AR, navigation, Finish) -->
+  <dialog class="dialog pause-reason" id="pause-reason" aria-labelledby="pr-q" aria-describedby="pr-step">
+    <form method="dialog">
+      <header><h3 class="pr-q" id="pr-q" data-r="q">Why was the assembly process paused?</h3></header>
+      <div>
+        <p class="pr-step" id="pr-step" data-r="step"></p>
+        <p class="pr-since" data-r="since"></p>
+        <fieldset class="pr-list" data-r="list" aria-labelledby="pr-q"></fieldset>
+        <p class="pr-err" data-r="err" role="alert" hidden></p>
+        <div class="pr-actions">
+          <button class="btn" type="button" data-r="stay">Stay paused</button>
+          <button class="btn btn-accent" type="submit" data-r="ok" disabled>Confirm and resume</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
   <dialog class="dialog" id="ar-dialog">
     <form method="dialog">
       <header><h3>Augmented reality</h3><button class="btn btn-ghost icon-only" value="close" aria-label="Close"><svg><use href="#i-close"/></svg></button></header>
@@ -341,7 +358,7 @@
       <div class="help-body">
         <p>You control the progression: press <b>NEXT STEP</b> to continue and <b>PREVIOUS STEP</b> to go back (overview → exploded parts kit → steps 1 to the final step). Nothing advances automatically. The current step's animation repeats until you move on; its instruction is spoken once when you enter the step. The highlighted part, the BOM row, the step card and the narration always refer to the same step.</p>
         <p><b>Hands-free:</b> open <b>Gestures</b> and enable gesture control. With either hand: <b>thumbs up 👍</b> = next step, <b>thumbs down 👎</b> = previous step, <b>index finger up ☝</b> = replay the step animation, <b>open palm shown to the camera ✋</b> (fingers up) = pause / resume the step (animation, camera and voice stop where they are). Hold the gesture briefly, then lower your hand.</p>
-        <p><b>Pause:</b> the Pause button, <kbd>Space</kbd> or ✋ stop the step at the exact frame; Resume (or the same gesture again) continues from there. In Unit Installation Production a pause also stops the session timer: the elapsed and remaining time freeze and the step keeps its remaining planned time until you resume.</p>
+        <p><b>Pause:</b> the Pause button, <kbd>Space</kbd> or ✋ stop the step at the exact frame; Resume (or the same gesture again) continues from there. In Unit Installation Production the step timer and the session timer keep counting while paused (the pause is part of the production time), the animation waits, and Resume first asks why the assembly was paused: <i>Problem with a part</i>, <i>Hardware missing</i> or <i>QC inspection</i>. The step timer is green within the planned time, orange from 80 % of it and red beyond it.</p>
         <table class="kbd-table">
           <tr><td><kbd>→</kbd> <kbd>←</kbd></td><td>Next / previous step</td></tr>
           <tr><td><kbd>Space</kbd></td><td>Pause / resume the step (animation and narration)</td></tr>

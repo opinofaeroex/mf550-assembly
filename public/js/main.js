@@ -52,7 +52,7 @@ import { RunStore } from './runs/RunStore.js';
 import { DataService } from './runs/DataService.js';
 import { workflowSteps, readTargets, planWindows, clock } from './runs/analytics.js';
 import { RunControls } from './ui/RunControls.js';
-import { ProductionSession } from './production/ProductionSession.js';
+import { ProductionSession, AUTO_SOURCES as AUTO_PAUSE_SOURCES } from './production/ProductionSession.js';
 import { HardwareCatalog } from './unit/Hardware.js';
 import { HardwareTray } from './ui/HardwareTray.js';
 
@@ -494,7 +494,7 @@ class App {
 
     $('btn-next').addEventListener('click', () => this.next('button'));
     $('btn-prev').addEventListener('click', () => this.prev('button'));
-    $('btn-restart').addEventListener('click', () => { this.seq.restart(); });
+    $('btn-restart').addEventListener('click', () => { this.restart('button'); });
     $('btn-explode').addEventListener('click', () => this.#toggleExplode());
     $('speed').addEventListener('change', (e) => { this.seq.speed = parseFloat(e.target.value); });
 
@@ -544,6 +544,19 @@ class App {
 
   togglePlayback(source = 'button') {
     const { seq, narrator } = this;
+    const ps = this.production ? this.productionSession : null;
+    // v4.5 production: resuming an operator pause first asks why it was paused (the step, its timer and the frame stay as they are)
+    if (seq.paused && ps && ps.needsReason(source)) {
+      ps.askReason({ endedBy: 'resume', proceed: () => this.togglePlayback(source) });
+      this.state.set({ lastPlayback: { source, action: 'reason', pos: seq.pos, t: Date.now() } });
+      return 'reason';
+    }
+    if (ps) ps.autoSource = AUTO_PAUSE_SOURCES.has(source);         // AR hidden / visible, work area: not an operator pause
+    try { return this.#playback(source); } finally { if (ps) ps.autoSource = false; }
+  }
+
+  #playback(source) {
+    const { seq, narrator } = this;
     let action;
     if (seq.paused) {
       seq.resume();
@@ -589,12 +602,41 @@ class App {
   /** v4.3: every position change from the user interface goes through here (production lock). */
   #goToUser(index, source) {
     if (this.#prodLocked(source)) return false;
+    if (this.#pauseGate(source, () => this.#goToUser(index, source))) return false;    // v4.5: the pause's reason first
     this.seq.goTo(index);
+    return true;
+  }
+
+  /**
+   * v4.5 production: a navigation (NEXT / PREVIOUS, step list, replay, restart) ends an operator pause — its reason is asked first
+   * and the action runs once it is confirmed. Returns true when the action waits for the reason.
+   */
+  #pauseGate(source, proceed) {
+    const ps = this.production ? this.productionSession : null;
+    if (!ps || source === 'production' || !this.seq.paused || !ps.needsReason(source)) return false;
+    ps.askReason({ endedBy: 'navigation', proceed });
+    this.state.set({ lastNavigation: { dir: 0, source, ok: false, reason: true, pos: this.seq.pos, t: Date.now() } });
+    return true;
+  }
+
+  /** Restart from the overview (button, R) — v4.5: through the pause gate. */
+  restart(source = 'button') {
+    if (this.#pauseGate(source, () => this.restart(source))) return false;
+    this.seq.restart();
+    return true;
+  }
+
+  /** Replay the step animation (Replay button, P, ☝, AR Replay) — v4.5: through the pause gate. */
+  replay(source = 'button') {
+    if (!this.seq || !this.seq.isStep) return false;
+    if (this.#pauseGate(source, () => this.replay(source))) return false;
+    this.seq.replay();
     return true;
   }
 
   #navigate(dir, source) {
     if (this.#prodLocked(source)) return false;     // v4.3: production — START first
+    if (this.#pauseGate(source, () => this.#navigate(dir, source))) return 'reason';     // v4.5
     // v2.8: NEXT on the final step of a timed run finishes it — the Assembly Run window opens to review and confirm
     // (it never confirms by itself: a click does). Same for every input (button, key, AR button, either hand).
     if (dir > 0 && this.#canFinish()) {
@@ -625,6 +667,7 @@ class App {
       idleMs: D.idleMinutes * 60000, minStepMs: D.minStepSeconds * 1000, tickMs: D.tickMs, heartbeatMs: D.heartbeatMs, sync: remote && remote.pusher(),
       now: window.__MF550_RUN_CLOCK__ || (() => Date.now()),
       mode: this.production ? 'production' : 'training', autoStart: !this.production,      // v4.0: production runs start with Start
+      continuous: this.production,                       // v4.5: production steps are timed on the wall clock (the step timer)
     });
     try { await this.runs.ready; } catch (err) { console.warn('[runs] timing unavailable:', err); }
     this.seq.addEventListener('change', () => this.runs.onPosition(this.seq.pos));
@@ -636,8 +679,12 @@ class App {
       // v4.0 Unit Installation Production: Start / timer / planned-time playback / Finish (js/production/ProductionSession.js);
       // the training run chip is not used — the session is the run
       this.productionSession = new ProductionSession({ app: this, seq: this.seq, recorder: this.runs, steps: this.model.steps,
-        targets: this.stepTargets, els: { root: $('prod-bar') }, toast: (m) => this.#toast(m), now: window.__MF550_RUN_CLOCK__ || (() => Date.now()),
-        version: CONFIG.version, dashboardHref: (id) => `dashboard.html${id ? `?run=${encodeURIComponent(id)}` : ''}` });   // v4.3: verification
+        targets: this.stepTargets, toast: (m) => this.#toast(m), now: window.__MF550_RUN_CLOCK__ || (() => Date.now()),
+        version: CONFIG.version, dashboardHref: (id) => `dashboard.html${id ? `?run=${encodeURIComponent(id)}` : ''}`,   // v4.3: verification
+        // v4.5: the pause-reason dialog (moved into the AR overlay while in AR), RESUME UNIT from the dashboard (?resume=<id>)
+        els: { root: $('prod-bar'), reason: $('pause-reason') }, overlayRoot: () => (this.inAR ? $('ar-overlay') : null),
+        resumeId: new URLSearchParams(location.search).get('resume'), remote,
+        clearResumeParam: () => { const q = new URLSearchParams(location.search); if (q.has('resume')) { q.delete('resume'); history.replaceState(null, '', `${location.pathname}?${q}${location.hash}`); } } });
       this.#renderNavigation();                           // v4.3: locked until START
       this.runs.addEventListener('complete', (e) => { try { this.runChannel && this.runChannel.postMessage({ type: 'complete', id: e.detail && e.detail.id }); } catch { /* closed */ } });
       try { this.runChannel = new BroadcastChannel('mf550-runs'); } catch { this.runChannel = null; }
@@ -724,7 +771,7 @@ class App {
     this.gestures.addEventListener('trigger', (e) => {
       const { gesture, hand } = e.detail;
       let ok;
-      if (gesture === 'point') { ok = !!(this.seq && this.seq.isStep); if (ok) this.seq.replay(); }
+      if (gesture === 'point') { ok = !!(this.seq && this.seq.isStep); if (ok) this.replay('gesture'); }
       else if (gesture === 'palm') ok = this.seq && (this.seq.isStep || this.seq.paused) ? this.togglePlayback('gesture') : false;
       else ok = gesture === 'up' ? this.next('gesture') : this.prev('gesture');
       this.gesturePanel.feedback(gesture, ok, hand);
@@ -842,7 +889,7 @@ class App {
       state: this.state,
       rates: CONFIG.narration.rates,
       isLastStep: () => this.seq.pos === this.seq.last,
-      onReplay: () => this.seq.replay(),
+      onReplay: () => this.replay('button'),
       onPlay: () => this.togglePlayback('button'),
       els: {
         root: $('narration'), play: $('nar-play'), playLabel: $('nar-play-label'), replay: $('nar-replay'),
@@ -1252,9 +1299,9 @@ class App {
       else if (k === 'ArrowRight' || k === 'PageDown') { this.next('key'); e.preventDefault(); }
       else if (k === 'ArrowLeft' || k === 'PageUp') { this.prev('key'); e.preventDefault(); }
       else if (k === 'm' || k === 'M') this.narrator.setMuted(!this.narrator.muted);
-      else if (k === 'p' || k === 'P') this.seq.replay();
+      else if (k === 'p' || k === 'P') this.replay('key');
       else if (k === 'e' || k === 'E') this.#toggleExplode();
-      else if (k === 'r' || k === 'R') this.seq.restart();
+      else if (k === 'r' || k === 'R') this.restart('key');
       else if (k === 'f' || k === 'F') { this.cameraCtl.pauseByUser(); this.viewer.frame(); }
       else if (k === 'c' || k === 'C') this.cameraCtl.refocus();
       else if (k === 'g' || k === 'G') this.#setOpt('ghost', !this.opts.ghost);
@@ -1352,6 +1399,7 @@ class App {
         onSelect: (id) => this.#onPick(id),
         onStart: () => {
           this.inAR = true;
+          if (this.productionSession) this.productionSession.relocateReason();   // v4.5: the pause-reason dialog into the AR overlay
           this.cameraCtl.setAR(true);
           this.#renderARButton();
           this.gestures.suspend('ar');        // WebXR owns the camera during the session
@@ -1367,6 +1415,7 @@ class App {
         },
         onEnd: ({ requested } = {}) => {
           this.inAR = false;
+          if (this.productionSession) this.productionSession.relocateReason();   // v4.5: back into the page
           // v2.9: an end the user did not ask for (system, tracking, browser) is explained — nothing is lost
           if (!requested) this.#toast('The AR session was ended by the browser or the device. Your step is kept: press View in AR to continue.');
           this.cameraCtl.setAR(false);
@@ -1417,7 +1466,7 @@ class App {
     ov.addEventListener('ar-status', (e) => this.#arStatus(e.detail));
     $('ar-prev').addEventListener('click', () => this.prev('ar'));
     $('ar-next').addEventListener('click', () => this.next('ar'));
-    $('ar-replay').addEventListener('click', () => { if (this.seq.isStep) this.seq.replay(); });     // v2.9: same as Replay / P / ☝
+    $('ar-replay').addEventListener('click', () => { if (this.seq.isStep) this.replay('ar'); });     // v2.9: same as Replay / P / ☝
     $('ar-details').addEventListener('click', () => { this.arDetails = $('ar-step-body').hidden; this.#setARDetails(this.arDetails); });
     ov.addEventListener('ar-tracking-state', (e) => {                                    // v2.9: tracking lost after placing
       if (!this.xr || this.xr.placing) return;

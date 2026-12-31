@@ -39,6 +39,14 @@ function keyNum(k, t) {
   const [i, u0] = seg(k, t); const a = k[i], b = k[Math.min(i + 1, k.length - 1)];
   return a[1] + (b[1] - a[1]) * ease(u0);
 }
+/** v4.5: keys [t, a, b, ease] → [a, b] at t — eased into a key only where it says so (screw turns stay linear, rule A5). */
+function keyPair(k, t) {
+  const L = k[k.length - 1];
+  if (t === Infinity || t >= L[0]) return [L[1], L[2]];
+  if (t <= k[0][0]) return [k[0][1], k[0][2]];
+  const [i, u0] = seg(k, t); const a = k[i], b = k[Math.min(i + 1, k.length - 1)]; const u = b[3] ? ease(u0) : u0;
+  return [a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+}
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 const _mc = new THREE.Matrix4(), _mc2 = new THREE.Matrix4(), _mcar = new THREE.Matrix4();   // v3.0 carrier
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _Y = new THREE.Vector3(0, 1, 0);
@@ -593,7 +601,10 @@ export class UnitRig {
       const hinge = new THREE.Group(); hinge.position.copy(pv); hinge.userData.sign = 1;
       const lever = C.nodes.lever.clone(); lever.position.sub(pv);
       hinge.add(lever); F.add(body, hinge); if (pins) F.add(pins);
-      if (C.nodes.gland) F.add(C.nodes.gland.clone());    // v4.2: the M25 cable gland in the entry (supplied M20 gland scaled 25/20)
+      if (C.nodes.gland) {                                 // v4.2: the M25 cable gland in the entry (the supplied gland model scaled to M25)
+        // v4.5: screwed in on its own axis (connector +Y through the entry centre): f.gland [t, offset m, angle rad, ease]
+        const gp = new THREE.Group(); gp.add(C.nodes.gland.clone()); F.add(gp); g.userData.gland = gp;
+      }
       g.add(F); g.userData.levers.push(hinge); g.userData.model = F;
       return g;
     }
@@ -1119,6 +1130,10 @@ export class UnitRig {
         o.userData.local.makeTranslation(0, keyNum(f.keys, t), 0);
         const a = keyNum(f.lever, t);
         for (const L of o.userData.levers) L.rotation.x = L.userData.sign * a;
+        if (f.gland && o.userData.gland) {                    // v4.5: the M25 gland body advancing and turning into the entry
+          const [off, ang] = keyPair(f.gland, t);
+          o.userData.gland.position.set(0, off, 0); o.userData.gland.rotation.set(0, ang, 0);
+        }
       } else if (f.type === 'needle') {
         const k = f.keys; let a;
         if (t === Infinity || t >= k[k.length - 1][0]) a = k[k.length - 1][1];

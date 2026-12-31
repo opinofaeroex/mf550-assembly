@@ -2098,8 +2098,9 @@ async function testUnit(browser) {
     out.pins = pins.map((f) => f.labels[0].text).sort().join(',') === '1,2,3,4,5,6,PE' && pins15.length === pins.length;
     out.peScrew = m.steps[kw].tracks.tools.some((t) => t.tool === 'screwdriver' && t.sub && t.sub.driver) && m.steps[kw].checks.some((c) => /screwdriver on PE/.test(c.what) && c.clear);
     out.hood = ['Connector Hood', 'M25 Cable Gland Body', 'M25 Cable Gland Nut'].every((n) => m.node(id(n)).step === kh && m.steps[khf].tracks.parts.some((tr) => tr.node === id(n)));
+    const glandEnd = ((fxOf(khf, 'coupler')[0] || {}).gland || []).map((k) => k[0]).at(-1);         // v4.5: + the M25 gland body's arrow
     out.insertScrews = m.steps[khf].checks.filter((c) => /screwdriver on insert screw/.test(c.what) && c.clear).length === 4
-      && fxOf(khf, 'spinArrow').length === 4 && m.steps[khf].checks.some((c) => /hood over the insert/.test(c.what) && c.clear);
+      && fxOf(khf, 'spinArrow').filter((f) => f.t[1] !== glandEnd).length === 4 && m.steps[khf].checks.some((c) => /hood over the insert/.test(c.what) && c.clear);
     out.plugLabels = ['plug-warning', 'plug-prewired'].every((d) => fxOf(khf, 'decal').some((f) => f.id === d && f.attach === id('Connector Hood')));
     // coil on the back panel with two cable ties; the connector goes to its photographed position
     const kco = T('Coil the motor cable and secure it with two cable ties');
@@ -2235,7 +2236,7 @@ async function testUnit(browser) {
   check(v22.insertAfterPrep && v22.pairGap.every((d) => Math.abs(d - 0.0017) < 0.0002) && v22.wiringFlag && v22.wiringText && v22.cableChecks,
     'v3.0 step 15: after stripping and twisting, every bare conductor goes into its terminal (1, 2, 3, 5, 6, PE; 4 empty; pairs side by side), step 16 starts from there; 230/3/60; cable collision-checked');
   check(v22.buttons && v22.pins && v22.peScrew, 'v4.0 step 15: insert staged with its buttons lifted; terminal by terminal the number is shown (1–6 + PE), the conductors go in and its orange button is pressed down to lock it; the PE screw with the screwdriver');
-  check(v22.hood && v22.insertScrews && v22.plugLabels, 'hood (TMAV 06 L25 + M20 gland) slid down over the insert, four insert screws tightened with the screwdriver (arrows), WARNING and 230/3/60 labels on the hood');
+  check(v22.hood && v22.insertScrews && v22.plugLabels, 'hood (TMAV 06 L25 + M25 cable gland) slid down over the insert, four insert screws tightened with the screwdriver (arrows), WARNING and 230/3/60 labels on the hood');
   check(v22.coil && v22.coilSync, 'cable coiled on the back panel (two turns) with two cable ties; the connector moves with the cable end (same eased motion as the jacket), leads and jacket with it, collision-checked');
   check(v22.stickers.length === 2 && v22.stickers.every((x) => x[2]) && v22.stickerKit && v22.soft && v22.softState,
     `filter labels on both stage filters (${v22.stickers.map((x) => `${x[0]} → ${x[1]}`).join(', ')}), attached; soft highlight (no x-ray overlay) keeps them readable`);
@@ -2452,7 +2453,7 @@ async function testUnit(browser) {
     // 5 step 17: each label stays in view until its sentence has been spoken (voice on cue)
     // v4.0: step 16 (female connector sentence first, then the two label sentences)
     const k17 = T('Fit the connector hood and mate the female connector'), c17 = m.steps[k17].camera, cs17 = man['unit-step-16'].cueStarts;
-    out.labels = sync('unit-step-16', k17) && cs17.length === 3 && m.steps[k17].speechCues.every(([p, t], i) => {
+    out.labels = sync('unit-step-16', k17) && cs17.length === 4 && m.steps[k17].speechCues.every(([p, t], i) => {   // v4.5: + the M25 gland sentence
       if (!/label/.test(p)) return true;
       const end = cs17[i][2] + delay, nx = c17.shots.find((sh) => sh[0] > t + 0.5); const prev = nx ? c17.shots[c17.shots.indexOf(nx) - 1] : null;
       return !nx || nx[0] - Math.min(0.9, (nx[0] - prev[0]) * 0.7) >= end - 0.05; });
@@ -3280,7 +3281,7 @@ async function testV40(browser) {
     let guard = 0; while (a.seq.pos < 14 && guard++ < 400) tickBig(1);
     out.s15 = { pos: a.seq.pos, planned: P.planned, passes: P.passes, speed: a.seq.speed, rate: a.seq.rate };
     // pause: the step clock stops, the session timer does not
-    const c0 = P.stepClock, e0 = P.elapsed; a.seq.pause(); tick(10); out.pausedStep = P.stepClock - c0; out.pausedSession = P.elapsed - e0; a.seq.resume();   // v4.2: the timer stops too
+    const c0 = P.stepClock, e0 = P.elapsed, s0 = P.stepElapsed; a.seq.pause(); tick(10); out.pausedStep = P.stepClock - c0; out.pausedSession = P.elapsed - e0; out.pausedTimer = P.stepElapsed - s0; a.seq.resume();   // v4.5: the timers count on
     // the rest of the session in fast time: every step advances by itself at its planned time, the last waits for Finish
     guard = 0; while (a.seq.pos < a.seq.last && guard++ < 600) tickBig(1);
     tickBig(30); out.last = a.seq.pos; out.state = P.state; out.elapsed = Math.round(P.elapsed); out.over = document.getElementById('prod-bar').classList.contains('is-over');
@@ -3297,8 +3298,8 @@ async function testV40(browser) {
   check(p1.started.pos === 0 && p1.started.run === 'production' && p1.started.planned === 75 && p1.fit && /Step 1 \/ 37/.test(p1.started.bar) && /Planned 1:15/.test(p1.started.bar)
     && p1.at74 === 0 && p1.at76 === 1 && p1.step2.planned === TG.targets['Install the clip nuts'] && p1.step2.fit,
     `Start: new production run, step 1 plays at once for its planned 1:15 (${p1.started.passes} pass at ${p1.started.speed.toFixed(2)}x of its ${p1.started.pass.toFixed(1)} s animation) and the session moves to step 2 by itself at 1:15 — no NEXT needed; step 2 likewise fits its plan`);
-  check(p1.s15.pos === 14 && p1.s15.planned === 390 && p1.s15.passes >= 10 && p1.s15.speed > 0.8 && p1.s15.speed < 1.3 && p1.s15.rate === 2 && p1.pausedStep === 0 && Math.abs(p1.pausedSession) < 0.01,
-    `planned-time playback: step 15 (6:30) repeats its ${p1.s15.passes} passes at ${p1.s15.speed.toFixed(2)}x (never a frozen slow motion); Pause stops the step clock (0 s) and, since v4.2, the session timer (${p1.pausedSession.toFixed(1)} s)`);
+  check(p1.s15.pos === 14 && p1.s15.planned === 390 && p1.s15.passes >= 10 && p1.s15.speed > 0.8 && p1.s15.speed < 1.3 && p1.s15.rate === 2 && Math.abs(p1.pausedStep) < 0.01 && Math.abs(p1.pausedSession - 10) < 0.01 && Math.abs(p1.pausedTimer - 10) < 0.01,
+    `planned-time playback: step 15 (6:30) repeats its ${p1.s15.passes} passes at ${p1.s15.speed.toFixed(2)}x (never a frozen slow motion); Pause holds the playback (${p1.pausedStep.toFixed(1)} s) while — v4.5 — the step timer (+${p1.pausedTimer.toFixed(1)} s) and the session timer (+${p1.pausedSession.toFixed(1)} s) keep counting`);
   check(p1.last === 36 && p1.state === 'done' && p1.elapsed > 2700 && p1.over && /Over target/i.test(p1.barOver) && p1.finished === 'finished' && /Completed in/.test(p1.result) && /exceeded by/.test(p1.result)
     && p1.rec.length === 1 && p1.rec[0].status === 'completed' && p1.rec[0].mode === 'production' && p1.rec[0].completed === 37 && p1.rec[0].prod.target_sec === 2700 && p1.rec[0].prod.exceeded === true
     && p1.rec[0].prod.completion === 'completed' && Math.abs(p1.rec[0].prod.elapsed_sec - p1.elapsed) <= 1,
@@ -3544,8 +3545,8 @@ async function testV42(browser) {
   const k20 = T('Fasten the bellmouth plate and turn the unit upright'), s20 = A.steps[k20];
   const gchk = A.steps[k16].checks.find((c) => /M25 cable gland vs female connector hood/.test(c.what));
   check(A.steps[k15].camera.callout === 'below' && CJ.gland && Math.abs(CJ.gland.scale - 1.25) < 1e-9 && CJ.nodes.gland && CJ.nodes.gland.faces > 1000 && gchk && gchk.clear
-    && A.steps[k16].flags.some((f) => /M20 gland of TMAV-06-L25_M20-Gland_Assembly\.stp \(body \+ nut\) scaled 25\/20/.test(f)),
-    `step 15: the step label is placed under the insert (the leads enter from above); step 16: the M25 cable gland (supplied M20 gland × 1.25, ${CJ.nodes.gland && CJ.nodes.gland.faces} faces) screwed into the female connector's entry — clear of its hood (${gchk && gchk.samples} samples)`);
+    && A.steps[k16].flags.some((f) => /supplied gland model \(file TMAV-06-L25_M20-Gland_Assembly\.stp, body \+ nut\) scaled to M25/.test(f)),   // v4.5: never called M20
+    `step 15: the step label is placed under the insert (the leads enter from above); step 16: the M25 cable gland (the supplied gland model × 1.25, ${CJ.nodes.gland && CJ.nodes.gland.faces} faces) screwed into the female connector's entry — clear of its hood (${gchk && gchk.samples} samples)`);
   const plate = A.nodes.filter((n) => n.kind === 'part' && /^Self-Tapping Pan Head Screw/.test(n.name) && n.step === k20);
   const tracks = s20.tracks.tools.filter((t) => t.tool === 'drill');
   const ra = tracks.filter((t) => t.rightAngle);
@@ -3660,7 +3661,7 @@ async function testV42(browser) {
   check(gerr.length === 0, `no page errors (gestures) ${gerr.length ? JSON.stringify(gerr.slice(0, 3)) : ''}`);
   await gp.close();
 
-  // 5 production: ✋ (or Pause) stops the session timer and keeps the step's remaining planned time; Resume continues
+  // 5 production: ✋ (or Pause) pauses the step (v4.5: the timers keep counting); ✋ again asks for the pause reason, then resumes
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await ctx.addInitScript(pinProfile('high')); await ctx.addInitScript(pinTutorial('unit')); await ctx.addInitScript(speechMock()); await ctx.addInitScript(RUN_CLOCK); await ctx.addInitScript(fakeTracker);
   const pg = await ctx.newPage(); const perr = []; pg.on('pageerror', (e) => perr.push(e.message));
@@ -3676,26 +3677,33 @@ async function testV42(browser) {
   const pz = await waitFor(pg, () => app.seq.paused, null, 20000);
   await pg.evaluate(() => { window.__fakeHands = []; });
   const P1 = await pg.evaluate(() => {
-    const P = app.productionSession, e0 = P.elapsed, l0 = P.planned - P.stepClock;
+    const P = app.productionSession, e0 = P.elapsed, l0 = P.planned - P.stepClock, s0 = P.stepElapsed;
     for (let k = 0; k < 30; k++) { window.__T += 1000; P.tick(); }
     const bar = document.getElementById('prod-bar');
-    return { e0, e1: P.elapsed, l0, l1: P.planned - P.stepClock, paused: P.paused, cls: bar.classList.contains('is-paused'), txt: bar.innerText.replace(/\s+/g, ' '),
-      since: !!app.runs.run.production_paused_since, toast: document.getElementById('gesture-toast').textContent };
+    return { e0, e1: P.elapsed, l0, l1: P.planned - P.stepClock, s0, s1: P.stepElapsed, paused: P.paused, cls: bar.classList.contains('is-paused'), txt: bar.innerText.replace(/\s+/g, ' '),
+      open: !!app.runs.run.production_pause_open, toast: document.getElementById('gesture-toast').textContent };
   });
   await waitFor(pg, () => app.gestures.trigger.state === 'ready', null, 20000);
+  // v4.5: ✋ again (left hand) asks WHY the process was paused before it resumes — nothing moves until a reason is confirmed
   await pg.evaluate((h) => { window.__fakeHands = h; }, [hand('right_hands.jpg', { rot: 180, mirror: true })]);
-  const rz = await waitFor(pg, () => !app.seq.paused, null, 20000);
+  const asked = await waitFor(pg, () => document.getElementById('pause-reason').open, null, 20000);
   await pg.evaluate(() => { window.__fakeHands = []; });
-  const P2 = await pg.evaluate(() => {
-    const P = app.productionSession, e0 = P.elapsed;
+  const P2 = await pg.evaluate(async () => {
+    const P = app.productionSession, d = document.getElementById('pause-reason'), out = { stillPaused: app.seq.paused, okDisabled: d.querySelector('[data-r="ok"]').disabled };
+    out.labels = [...d.querySelectorAll('.pr-opt')].map((x) => x.textContent.trim()); out.q = d.querySelector('[data-r="q"]').textContent;
+    d.querySelector('input[value="part_problem"]').click(); d.querySelector('[data-r="ok"]').click();
+    await new Promise((r) => setTimeout(r, 100));
+    const e0 = P.elapsed;
     for (let k = 0; k < 5; k++) { window.__T += 1000; P.tick(); }
-    return { e0, e1: P.elapsed, rec: app.runs.run.production_paused_sec, since: app.runs.run.production_paused_since, paused: P.paused, toast: document.getElementById('gesture-toast').textContent };
+    const ev = app.runs.run.pause_events || [];
+    return { ...out, e0, e1: P.elapsed, paused: app.seq.paused, ev: ev[ev.length - 1], open: app.runs.run.production_pause_open, closed: !d.open };
   });
-  if (process.env.V42_DEBUG) console.log(JSON.stringify({ pz, P1 }));
-  check(pz && P1.paused && P1.cls && /Paused/i.test(P1.txt) && /timer stopped/i.test(P1.txt) && Math.abs(P1.e1 - P1.e0) < 0.01 && Math.abs(P1.l1 - P1.l0) < 0.01 && P1.since && /PAUSED/.test(P1.toast),
-    `production: ✋ (right hand) pauses the step AND the session timer — over 30 s of pause the elapsed time stays ${Math.round(P1.e0)} s and the step keeps its ${Math.round(P1.l0)} s of planned time left; the bar shows "Paused · timer stopped"`);
-  check(rz && !P2.paused && P2.e1 - P2.e0 > 4.9 && P2.rec >= 29.5 && P2.since === null && /RESUMED/.test(P2.toast),
-    `production: ✋ again (left hand) resumes — the timer goes on from where it stopped; the paused time (${P2.rec} s) is kept in the run and left out of the production time`);
+  if (process.env.V42_DEBUG) console.log(JSON.stringify({ pz, P1, P2 }));
+  check(pz && P1.paused && P1.cls && /Paused/i.test(P1.txt) && /timers running/i.test(P1.txt) && Math.abs(P1.e1 - P1.e0 - 30) < 0.01 && Math.abs(P1.s1 - P1.s0 - 30) < 0.01 && Math.abs(P1.l1 - P1.l0) < 0.01 && P1.open && /PAUSED/.test(P1.toast),
+    `production: ✋ (right hand) pauses the step — v4.5: over 30 s of pause the step timer (${Math.round(P1.s0)} → ${Math.round(P1.s1)} s) and the session timer keep counting, the step keeps its ${Math.round(P1.l0)} s of planned playback; the bar shows "Paused · timers running"`);
+  check(asked && P2.stillPaused && P2.okDisabled && P2.q === 'Why was the assembly process paused?' && JSON.stringify(P2.labels) === JSON.stringify(['Problem with a part', 'Hardware missing', 'QC inspection'])
+    && P2.closed && !P2.paused && P2.e1 - P2.e0 > 4.9 && P2.ev && P2.ev.reason === 'part_problem' && P2.ev.duration_sec >= 29.5 && P2.ev.step_number === 1 && P2.ev.session_id && P2.open === null,
+    `production: ✋ again (left hand) asks "Why was the assembly process paused?" (3 reasons, nothing resumes before one is confirmed); then it resumes and the pause event is stored (${P2.ev && P2.ev.reason_label}, ${P2.ev && P2.ev.duration_sec} s, step ${P2.ev && P2.ev.step_number})`);
   check(perr.length === 0, `no page errors (production) ${perr.length ? JSON.stringify(perr.slice(0, 3)) : ''}`);
   await ctx.close();
 
@@ -4293,6 +4301,209 @@ async function testV32(browser) {
   }
 }
 
+async function testV45(browser) {
+  console.log('\n[25] v4.5 continuous step timer + colours, pause reasons, step 16 M25 gland body, RESUME UNIT, external completion');
+  const ROOT = path.join(__dirname, '..');
+  const A = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/assembly.json'), 'utf8'));
+  const NM = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/narration/manifest.json'), 'utf8'));
+  const CJ = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/connector/connector.json'), 'utf8'));
+  const TG = JSON.parse(fs.readFileSync(path.join(ROOT, 'public/assets/unit/step-targets.json'), 'utf8'));
+
+  // 1 step 16 data: the M25 cable gland body aligned on the entry axis, straight to the thread start, then turning while it advances
+  const k16 = A.steps.findIndex((x) => x.title === 'Fit the connector hood and mate the female connector'), s16 = A.steps[k16];
+  const cp = s16.tracks.fx.find((f) => f.type === 'coupler') || {}, G = cp.gland || [];
+  const arrow = s16.tracks.fx.find((f) => f.type === 'spinArrow' && G.length && Math.abs(f.t[0] - G[2][0]) < 1e-6);
+  const thread = G.length ? G[2][1] * 1000 : 0, turns = G.length ? G[2][2] / (2 * Math.PI) : 0;
+  const pathCheck = s16.checks.find((c) => /M25 cable gland body screwed into/.test(c.what));
+  check(G.length === 4 && G[0][1] > G[2][1] && G[0][2] === G[1][2] && G[1][2] === G[2][2] && G[3][1] === 0 && G[3][2] === 0 && G[2][3] === 1 && G[3][3] === 0
+    && Math.abs(thread / turns - 1.5) < 0.02 && Math.abs(turns * 6 - Math.round(turns * 6)) < 1e-9 && cp.keys[0][0] === G[0][0] && cp.keys[1][0] > G[3][0]
+    && arrow && arrow.axis[1] === -1 && arrow.sense === -1 && Math.abs(arrow.t[1] - G[3][0]) < 1e-6 && pathCheck && pathCheck.clear,
+    `step 16 data: the M25 cable gland body comes to the female connector's entry on its axis (${(G[0] ? G[0][1] * 1000 : 0).toFixed(1)} mm out), straight in to the thread start, then ${turns.toFixed(2)} turns while it advances ${thread.toFixed(2)} mm (M25 x 1.5, linear), ending exactly at its modelled seat (offset 0, angle 0, whole 60°) before the connector is brought up; rotation arrow clockwise from the cable side; screw-in path collision-checked (${pathCheck && pathCheck.clear ? 'clear' : 'NOT clear'})`);
+  const e16 = NM.entries[`unit-step-${String(k16 + 1).padStart(2, '0')}`], cues = s16.speechCues;
+  const sync = cues.every((c) => { const m = (e16.cueStarts || []).find((x) => x[0].startsWith(c[0].slice(0, 30))); return m && Math.abs(m[1] - c[1]) < 0.3; });
+  const noM20 = ![s16.text, s16.speech, s16.action || '', ...(s16.flags || [])].some((t) => /M20(?!-Gland_Assembly)/.test(t)) && !/M20(?!-Gland_Assembly)/.test(JSON.stringify(CJ));
+  check(/Screw the M25 cable gland body into the cable entry of the female ILME connector/.test(s16.text) && /Screw the M25 cable gland body/.test(s16.speech) && cues[0][0] === 'Screw the M25 cable gland body'
+    && sync && noM20 && e16.text && /M25 cable gland body/.test(e16.text) && !/M20/.test(e16.text),
+    'step 16 text and natural-voice narration name the M25 cable gland body (never M20 — only the supplied file name keeps it), each sentence starts on its cue (gland, mate, WARNING, 230/3/60)');
+
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await ctx.addInitScript(pinProfile('high')); await ctx.addInitScript(pinTutorial('unit')); await ctx.addInitScript(speechMock()); await ctx.addInitScript(RUN_CLOCK);
+  const pg = await ctx.newPage(); const perr = []; pg.on('pageerror', (e) => perr.push(e.message));
+
+  // 2 step 16 at run time: the gland body moves along the entry axis and turns; the female connector is shown; it ends seated
+  await pg.goto(`${BASE}/#step=${k16 + 1}`);
+  await waitFor(pg, () => window.app && app.seq && app.seq.isStep && document.getElementById('loader').style.display === 'none', null, 120000);
+  const rt = await pg.evaluate(({ G }) => {
+    const rig = app.rig, idx = app.seq.pos, o = (rig.fx.get(idx) || []).find((x) => x.userData.fx.type === 'coupler');
+    if (!o || !o.userData.gland) return null;
+    const THREE = o.constructor && window.THREE;
+    const at = (t) => { rig.apply(idx, t); o.updateMatrixWorld(true); const g = o.userData.gland; return { vis: o.visible, y: g.position.y, r: g.rotation.y, x: g.position.x, z: g.position.z }; };
+    const tA = (G[1][0] + G[2][0]) / 2, tB = (G[2][0] + G[3][0]) / 2;
+    return { start: at(G[1][0]), mid: at(tA), turn: at(tB), end: at(G[3][0] + 0.01), done: at(Infinity) };
+  }, { G });
+  check(rt && rt.start.vis && Math.abs(rt.start.y - G[1][1]) < 1e-6 && Math.abs(rt.start.r - G[1][2]) < 1e-6 && rt.mid.y < rt.start.y && Math.abs(rt.mid.r - G[1][2]) < 1e-6
+    && Math.abs(rt.turn.y - G[2][1] / 2) < 1e-5 && Math.abs(rt.turn.r - G[2][2] / 2) < 1e-5 && rt.end.y === 0 && rt.end.r === 0 && rt.done.y === 0 && rt.done.r === 0 && rt.turn.x === 0 && rt.turn.z === 0,
+    `step 16 at run time: the female connector is shown with the gland body on the entry axis (x = z = 0 in the connector frame); straight in first (no turn), then turning and advancing together (half the thread: half the turns), exactly seated at the end and in later steps`);
+
+  // 3 production: the continuous step timer, its colours, pause reasons on every way out of a pause
+  await pg.goto(`${BASE}/?mode=production`);
+  await waitFor(pg, () => window.app && app.productionSession && app.productionSession.gateReady && document.getElementById('loader').style.display === 'none', null, 120000);
+  const t1 = await pg.evaluate(async () => {
+    const a = app, P = a.productionSession, out = {}, wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const tick = (n) => { for (let k = 0; k < n; k++) { window.__T += 1000; P.tick(); } };
+    const st = () => { const e = document.querySelector('#prod-bar [data-v="steptimer"]'); return e ? { timer: e.dataset.timer, text: e.querySelector('[data-v="steptime"]').textContent } : null; };
+    const dlg = document.getElementById('pause-reason');
+    document.querySelector('#prod-bar [data-act="start"]').click(); await wait(300);
+    out.s0 = { ...st(), planned: P.planned };
+    tick(30); out.g = { ...st(), e: P.stepElapsed };
+    tick(31); out.o = { ...st(), e: P.stepElapsed };
+    a.togglePlayback('button'); out.open = a.runs.run.production_pause_open && a.runs.run.production_pause_open.step_number;
+    tick(20); out.r = { ...st(), e: P.stepElapsed, pos: a.seq.pos, play: P.stepClock, paused: a.seq.paused };
+    window.__T += 120000; out.jump = P.stepElapsed;                                   // a background tab: no ticks for 2 min
+    P.key = null; P.render(); out.rerender = st().text;
+    // Space → the reason dialog; Escape → stays paused; button → dialog; reason → resumes; the timer did not restart
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true })); await wait(50);
+    out.spaceDlg = dlg.open; out.okDis = dlg.querySelector('[data-r="ok"]').disabled;
+    dlg.querySelector('[data-r="ok"]').disabled = false; dlg.querySelector('form').requestSubmit(); await wait(50);
+    out.noReasonErr = !dlg.querySelector('[data-r="err"]').hidden && a.seq.paused;
+    dlg.dispatchEvent(new Event('cancel')); await wait(50); out.esc = { open: dlg.open, paused: a.seq.paused, pending: !!a.runs.run.production_pause_open };
+    out.res = a.togglePlayback('button'); await wait(50);
+    dlg.querySelector('input[value="qc_inspection"]').click(); dlg.querySelector('[data-r="ok"]').click(); await wait(100);
+    out.after = { paused: a.seq.paused, e: P.stepElapsed, ev: (a.runs.run.pause_events || []).slice(-1)[0], open: a.runs.run.production_pause_open };
+    // NEXT while paused asks too, then moves on; the next step's timer starts from zero
+    a.togglePlayback('button'); tick(5);
+    out.nextRes = a.next('button'); out.posWait = a.seq.pos;
+    dlg.querySelector('input[value="hardware_missing"]').click(); dlg.querySelector('[data-r="ok"]').click(); await wait(200);
+    out.step2 = { pos: a.seq.pos, e: P.stepElapsed, ...st(), ev: a.runs.run.pause_events.slice(-1)[0] };
+    const s1 = a.runs.run.steps.find((x) => x.step_number === 1); out.s1 = { ms: s1 && s1.active_ms, done: !!(s1 && s1.completed_at) };
+    // neutral without a planned time
+    P.planned = null; P.render(); out.neutral = st().timer; P.planned = P.plannedOf(a.seq.pos); P.render();
+    // automatic pauses (work area, AR hidden) open no pause event and need no reason
+    a.togglePlayback('workarea'); out.auto1 = { paused: a.seq.paused, open: a.runs.run.production_pause_open }; a.togglePlayback('workarea'); out.auto2 = { paused: a.seq.paused, dlg: dlg.open };
+    // in AR the dialog is shown inside the AR overlay (non-modal); a ✋ while it is open does not resume
+    a.togglePlayback('button'); a.inAR = true; a.togglePlayback('gesture'); await wait(50);
+    out.ar = { parent: dlg.parentElement && dlg.parentElement.id, open: dlg.open, cls: dlg.classList.contains('in-ar') };
+    a.togglePlayback('gesture'); out.arStill = a.seq.paused && dlg.open;
+    dlg.querySelector('input[value="part_problem"]').click();
+    a.inAR = false; P.relocateReason(); out.arEnd = { parent: dlg.parentElement && dlg.parentElement.tagName, open: dlg.open, kept: dlg.querySelector('input[value="part_problem"]').checked };   // AR ended meanwhile
+    dlg.querySelector('[data-r="ok"]').click(); await wait(50);
+    out.arDone = { paused: a.seq.paused, open: dlg.open };
+    // pause, then reload while paused: the pause stays open, the step timer continues from its entry
+    a.togglePlayback('button'); tick(10); out.beforeReload = { e: P.stepElapsed, pos: a.seq.pos, pid: a.runs.run.production_pause_open.pause_id, T: window.__T };
+    await a.runs.flush(); localStorage.setItem('__T', String(window.__T));
+    return out;
+  });
+  const ok3 = t1.s0.timer === 'green' && t1.s0.planned === 75 && t1.g.timer === 'green' && t1.g.e === 30 && t1.o.timer === 'orange' && t1.o.e === 61 && t1.open === 1
+    && t1.r.timer === 'red' && t1.r.e === 81 && t1.r.pos === 0 && t1.r.paused && Math.abs(t1.r.play - 61) < 0.01 && t1.jump === 201 && t1.rerender === '3:21';
+  check(ok3, `continuous step timer: GREEN at 0:30 of 1:15, ORANGE from 80 % (1:01), RED past the plan while PAUSED (1:21 — the timer counts through the pause, the step does not advance: playback held at 1:01); timestamps — a 2-minute background gap counts (3:21) and a re-render shows the same time`);
+  check(t1.spaceDlg && t1.okDis && t1.noReasonErr && !t1.esc.open && t1.esc.paused && t1.esc.pending && t1.res === 'reason' && !t1.after.paused && t1.after.e === 201 && t1.after.open === null
+    && t1.after.ev.reason === 'qc_inspection' && t1.after.ev.duration_sec === 140 && t1.after.ev.ended_by === 'resume',
+    'Resume (Space, button) asks "Why was the assembly process paused?" — no resume without a reason, Escape / Stay paused keeps the pause; after QC inspection it resumes on the same step with its timer NOT reset (3:21); the event keeps its 140 s');
+  check(t1.nextRes === 'reason' && t1.posWait === 0 && t1.step2.pos === 1 && t1.step2.e === 0 && t1.step2.timer === 'green' && t1.step2.ev.ended_by === 'navigation' && t1.step2.ev.reason === 'hardware_missing'
+    && t1.s1.done && t1.s1.ms === 206000 && t1.neutral === 'neutral' && t1.auto1.paused && t1.auto1.open === null && !t1.auto2.paused && !t1.auto2.dlg,
+    `NEXT during a pause asks the reason first, then moves on; the next step's timer starts at 0:00; step 1 is recorded with its continuous time (${t1.s1.ms / 1000} s, pauses included); neutral without a planned time; automatic pauses (work area, AR hidden) open no pause and need no reason`);
+  check(t1.ar.parent === 'ar-overlay' && t1.ar.open && t1.ar.cls && t1.arStill && t1.arEnd.parent === 'BODY' && t1.arEnd.open && t1.arEnd.kept && !t1.arDone.paused && !t1.arDone.open,
+    'AR: the reason dialog is shown inside the AR overlay (non-modal); ✋ again while it is open does not resume; if AR ends meanwhile it moves back into the page with the selection kept; once confirmed it plays on');
+  await pg.reload();
+  await pg.evaluate(() => { const t = +localStorage.getItem('__T'); if (t) window.__T = t + 30000; });
+  await waitFor(pg, () => window.app && app.productionSession && app.productionSession.state === 'running' && app.seq.isStep && app.seq.paused, null, 120000);
+  const t2 = await pg.evaluate(async () => {
+    const a = app, P = a.productionSession, dlg = document.getElementById('pause-reason');
+    const out = { pos: a.seq.pos, e: P.stepElapsed, pid: a.runs.run.production_pause_open && a.runs.run.production_pause_open.pause_id, badge: !document.getElementById('pause-badge').hidden, bar: document.getElementById('prod-bar').innerText };
+    out.res = a.togglePlayback('button'); await new Promise((r) => setTimeout(r, 50)); out.dlg = dlg.open;
+    dlg.querySelector('input[value="part_problem"]').click(); dlg.querySelector('[data-r="ok"]').click(); await new Promise((r) => setTimeout(r, 50));
+    out.ev = a.runs.run.pause_events.slice(-1)[0]; out.playing = !a.seq.paused;
+    return out;
+  });
+  check(t2.pos === t1.beforeReload.pos && t2.pid === t1.beforeReload.pid && Math.abs(t2.e - (t1.beforeReload.e + 30)) < 1.5 && t2.badge && /paused/i.test(t2.bar) && t2.res === 'reason' && t2.dlg && t2.ev.pause_id === t1.beforeReload.pid && t2.playing,
+    `reload while paused: the same step, still paused (the same pause event), its timer continued from the step's entry (${Math.round(t1.beforeReload.e)} s → ${Math.round(t2.e)} s); Resume asks the reason and closes that pause`);
+
+  // 4 Finish while paused asks the reason first; the unit is saved INCOMPLETE with its sessions and pauses
+  const fin = await pg.evaluate(async () => {
+    const a = app, P = a.productionSession, dlg = document.getElementById('pause-reason'), wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const tick = (n) => { for (let k = 0; k < n; k++) { window.__T += 1000; P.tick(); } };
+    a.runs.setSerial('V45-RESUME-1');
+    for (let k = 0; k < 3; k++) { tick(10); a.next('button'); await wait(30); }
+    tick(10); a.togglePlayback('button'); tick(15);
+    P.requestFinish(); await wait(50); const asked = dlg.open && P.state !== 'saving';
+    dlg.querySelector('input[value="hardware_missing"]').click(); dlg.querySelector('[data-r="ok"]').click(); await wait(50);
+    P.requestFinish(); await wait(50);
+    for (let k = 0; k < 200 && P.state !== 'finished'; k++) await wait(100);
+    const r = await a.runs.store.get(P.summary.id);
+    return { asked, state: P.state, id: r.id, status: r.status, ev: r.pause_events.map((e) => e.ended_by), prod: r.production, sessions: r.production_sessions, done: r.steps.filter((x) => x.completed_at).map((x) => x.step_number) };
+  });
+  check(fin.asked && fin.state === 'finished' && fin.status === 'incomplete' && fin.ev.slice(-1)[0] === 'finish' && fin.prod.timing === 'continuous' && fin.prod.paused_sec > 0 && fin.sessions.length === 1 && fin.sessions[0].ended_at && fin.sessions[0].elapsed_sec === fin.prod.elapsed_sec,
+    `Finish during a pause asks the reason first; the unit is saved INCOMPLETE (${fin.done.length} steps) with its continuous production time (${fin.prod.elapsed_sec} s, ${fin.prod.paused_sec} s paused) and its session`);
+
+  // 5 dashboard: status labels, external completion (controlled, its own event), correction, pause history
+  const dash = await ctx.newPage(); const derr = []; dash.on('pageerror', (e) => derr.push(e.message));
+  await dash.goto(`${BASE}/dashboard.html?run=${fin.id}`);
+  await waitFor(dash, () => document.querySelectorAll('#sum-body tr[data-step]').length === 37 && document.querySelector('#sum-body button[data-ext]'), null, 60000);
+  const d1 = await dash.evaluate(async (done) => {
+    const $ = (id) => document.getElementById(id), wait = (ms) => new Promise((r) => setTimeout(r, ms)), out = {};
+    const cell = (n) => document.querySelector(`#sum-body tr[data-step="${n}"] td.scell`);
+    out.resume = !$('btn-resume').hidden; out.resumeNext = $('btn-resume').previousElementSibling && $('btn-resume').previousElementSibling.id;
+    out.tracked = cell(done[0]).textContent.trim(); out.trackedDot = cell(done[0]).querySelector('.sbadge').className;
+    out.pendBtn = !!cell(6).querySelector('button.s-pending'); out.pend = cell(6).textContent.trim();
+    out.pmark = !!document.querySelector('#sum-body tr[data-step="1"] .pmark');
+    out.hist = $('uhist').hidden ? '' : $('uhist').innerText; out.legend = $('sum-legend').innerText;
+    cell(6).querySelector('button').click(); await wait(100);
+    out.dlg = { open: $('ext-dialog').open, unit: $('ext-unit').textContent, step: $('ext-step').textContent, status: $('ext-status').textContent, dis: $('ext-confirm').disabled, btn: $('ext-confirm').textContent };
+    $('ext-ok').click(); $('ext-notes').value = 'Done at the rework bench'; $('ext-op').value = 'OP-7'; out.en = !$('ext-confirm').disabled;
+    $('ext-confirm').click();
+    for (let k = 0; k < 50 && !/external/i.test(cell(6).textContent); k++) await wait(100);
+    out.after = { cell: cell(6).textContent.trim(), foot: $('sum-foot').textContent, events: $('uhist-events').innerText, vchk: (document.querySelector('#sum-body .vchk[data-step="6"]') || {}).checked };
+    // correction: a reason is required; the step returns to PENDING and the history keeps both events
+    cell(6).querySelector('button').click(); await wait(100);
+    out.corr = { status: $('ext-status').textContent, btn: $('ext-confirm').textContent, hist: $('ext-history').textContent };
+    $('ext-ok').click(); $('ext-confirm').click(); await wait(300); out.corrErr = !$('ext-err').hidden && /reason/i.test($('ext-err').textContent);
+    $('ext-notes').value = 'Recorded on the wrong unit'; $('ext-confirm').click();
+    for (let k = 0; k < 50 && /external/i.test(cell(6).textContent); k++) await wait(100);
+    out.corrected = cell(6).textContent.trim(); out.events2 = $('uhist-events').querySelectorAll('tbody tr').length;
+    // complete it externally again for the resume test
+    cell(6).querySelector('button').click(); await wait(100); $('ext-ok').click(); $('ext-confirm').click();
+    for (let k = 0; k < 50 && !/external/i.test(cell(6).textContent); k++) await wait(100);
+    return out;
+  }, fin.done);
+  const rec5 = await pg.evaluate(async (id) => { const r = await app.runs.store.get(id); const s6 = r.steps.find((x) => x.step_number === 6); return { ev: r.step_events, s6, v6: r.verification.steps[5] }; }, fin.id);
+  check(d1.resume && d1.resumeNext === 'btn-delete' && /COMPLETED – TRACKED/i.test(d1.tracked) && /t-(green|orange|red)/.test(d1.trackedDot) && d1.pendBtn && /PENDING/i.test(d1.pend) && d1.pmark
+    && /Pause history/i.test(d1.hist) && /Hardware missing/.test(d1.hist) && /QC inspection/.test(d1.hist) && /Problem with a part/.test(d1.hist) && /Completed – external/i.test(d1.legend),
+    'dashboard: RESUME UNIT beside DELETE UNIT for the INCOMPLETE unit; STATUS reads COMPLETED – TRACKED (dot = its step-timer state) / PENDING (a button); ⏸ on a step whose time includes a pause; the pause history lists every reason');
+  check(d1.dlg.open && /V45-RESUME-1/.test(d1.dlg.unit) && /Step 6 ·/.test(d1.dlg.step) && d1.dlg.status === 'PENDING' && d1.dlg.dis && d1.dlg.btn === 'CONFIRM EXTERNAL COMPLETION' && d1.en
+    && /COMPLETED – EXTERNAL/i.test(d1.after.cell) && /\(\d+ tracked · 1 external\)/.test(d1.after.foot) && /COMPLETED OUTSIDE TRACKING APPLICATION/.test(d1.after.events) && /OP-7/.test(d1.after.events) && d1.after.vchk === true,
+    'PENDING → the verification interface (unit, step, status, confirmation checkbox, observations, CONFIRM EXTERNAL COMPLETION — disabled until confirmed) → COMPLETED – EXTERNAL, counted apart in TOTAL, its event in the unit history, the verification row follows');
+  check(/COMPLETED – EXTERNAL/.test(d1.corr.status) && d1.corr.btn === 'RETURN TO PENDING' && /OP-7/.test(d1.corr.hist) && d1.corrErr && /PENDING/i.test(d1.corrected) && d1.events2 === 2
+    && rec5.ev.length === 3 && rec5.ev[0].method === 'COMPLETED OUTSIDE TRACKING APPLICATION' && rec5.ev[0].previous_status === 'pending' && rec5.ev[0].new_status === 'completed_external' && rec5.ev[0].operator === 'OP-7'
+    && rec5.ev[0].observations === 'Done at the rework bench' && rec5.ev[1].new_status === 'pending' && rec5.ev[1].observations === 'Recorded on the wrong unit' && rec5.s6.external && rec5.s6.external_history.length === 1 && !rec5.s6.completed_at,
+    'correction: only with a reason — the step returns to PENDING; the record keeps every event (complete, correction, complete again) and the corrected completion in its history; no tracked time is ever invented');
+
+  // 6 RESUME UNIT: the same record continues in Production at its next genuinely pending step (the external step 6 is skipped)
+  await dash.click('#btn-resume');
+  await waitFor(dash, () => /resume=/.test(location.search) && window.app && app.productionSession && app.productionSession.resumeCandidate, null, 120000);
+  const r6 = await dash.evaluate(async () => {
+    const a = app, P = a.productionSession, out = { bar: document.getElementById('prod-bar').innerText, btn: !!document.querySelector('#prod-bar [data-act="resume"]') };
+    document.querySelector('#prod-bar [data-act="resume"]').click();
+    for (let k = 0; k < 50 && P.state !== 'running'; k++) await new Promise((r) => setTimeout(r, 100));
+    await new Promise((r) => setTimeout(r, 300));
+    const r = a.runs.run;
+    Object.assign(out, { state: P.state, pos: a.seq.pos, id: r.id, status: r.status, sessions: r.production_sessions.map((s) => s.kind), vh: (r.verification_history || []).length, v: r.verification,
+      done: r.steps.filter((x) => x.completed_at).length, ext: r.steps.filter((x) => x.external).length, url: location.search, all: (await a.runs.store.all()).length, el: P.elapsedParts, ev: (r.pause_events || []).length });
+    const tick = (n) => { for (let k = 0; k < n; k++) { window.__T += 1000; P.tick(); } };
+    tick(12); out.el2 = P.elapsedParts;
+    return out;
+  });
+  const exp = (() => { const done = new Set([...fin.done, 6]); for (let i = 1; i <= 37; i++) if (!done.has(i)) return i - 1; return -1; })();
+  check(r6.btn && /resumes at step/.test(r6.bar) && r6.state === 'running' && r6.id === fin.id && r6.status === 'in_progress' && r6.pos === exp && JSON.stringify(r6.sessions) === '["start","resume"]'
+    && r6.vh === 1 && r6.v === null && r6.done === fin.done.length && r6.ext === 1 && !/resume=/.test(r6.url) && r6.all === 1 && r6.ev >= 4 && Math.abs(r6.el.previous - fin.prod.elapsed_sec) < 0.01 && Math.abs(r6.el2.current - r6.el.current - 12) < 0.01,
+    `RESUME UNIT: Production offers the unit with one explicit click, then continues the SAME record (one record on the device) in a second session at step ${exp + 1} — the next genuinely pending step (external step 6 kept completed); earlier time (${fin.prod.elapsed_sec} s) and this session's time are apart; earlier verification and pauses kept`);
+  // a second resume link while this session runs is refused with a clear message; a completed unit cannot be resumed
+  const r7 = await dash.evaluate(async (id) => { const P = app.productionSession; const ok = await P.loadResume('no-such-unit'); return { ok, msg: P.message }; }, fin.id);
+  check(r7.ok === false && /cannot be resumed/.test(r7.msg),
+    `a unit that cannot be resumed is refused with a clear message ("${r7.msg.slice(0, 90)}…")`);
+  check(perr.length === 0 && derr.length === 0, `no page errors (v4.5 production / dashboard) ${[...perr, ...derr].slice(0, 3).join(' | ')}`);
+  await ctx.close();
+}
+
 (async () => {
   await startServer();
   const browser = await launch();
@@ -4320,6 +4531,7 @@ async function testV32(browser) {
     if (run('v42')) await testV42(browser);
     if (run('v43')) await testV43(browser);
     if (run('v44')) await testV44(browser);
+    if (run('v45')) await testV45(browser);
   } finally {
     await browser.close();
     if (server) server.kill();

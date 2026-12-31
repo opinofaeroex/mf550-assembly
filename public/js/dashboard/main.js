@@ -3,6 +3,7 @@ import { DataService } from '../runs/DataService.js';
 import { clock, completedOn, localDate, localTime } from '../runs/analytics.js';
 import { stepUnitBars, unitsVsTime, planTimeline, makeTip, UNIT_COLOURS, MAX_UNITS, DUR_COLOUR, COUNT_COLOUR, TARGET_COLOUR, PLAN_COLOURS } from './charts.js';
 import { verificationOf, validate, confirmVerification, resultOf, stepRequired } from '../runs/verification.js';
+import { externalAllowed, externalComplete, correctExternal, resumeCheck, PAUSE_REASONS, EXTERNAL_METHOD } from '../runs/unitRecord.js';
 
 /**
  * Assembly & Performance Dashboard (v2.7, v2.8) — dashboard.html. Reads the recorded runs of the unit installation
@@ -19,6 +20,13 @@ import { verificationOf, validate, confirmVerification, resultOf, stepRequired }
  * unit's record through the existing persistence (this device's store, or the API's PUT). BACK TO ASSEMBLY validates first: a
  * production unit awaiting its verification blocks it (rows highlighted, the reason shown, every selection kept); once valid the
  * verification is saved and the assembly view opens on its initial production screen (clean state). No record is ever deleted.
+ *
+ * v4.5: RESUME UNIT beside DELETE UNIT (INCOMPLETE production units: Production opens the same record at its next pending step);
+ * the STATUS column says how each step was completed — COMPLETED – TRACKED (timed in the app; dot = its step-timer state),
+ * COMPLETED – EXTERNAL (confirmed outside the tracking application) or PENDING — and a PENDING step of a finished incomplete
+ * unit opens the external-completion verification (checkbox, observations, CONFIRM EXTERNAL COMPLETION; a distinct event is
+ * stored); an external completion can be corrected back to PENDING with a reason (history kept). UNIT HISTORY: production
+ * sessions, pause events with their reasons, status changes.
  *
  * State: selectedUnitId (run id), selectedDate (YYYY-MM-DD, local), range (days of history up to selectedDate, 0 = all),
  * unitSel (units shown in the grouped bars: run id → colour slot), stepView ('all' or a phase number).
@@ -89,6 +97,8 @@ function bindControls() {
   $('btn-refresh').addEventListener('click', () => load());
   bindDelete();
   bindVerify();
+  bindResume();
+  bindExternal();
   for (const b of $('sel-range').querySelectorAll('[data-range]')) b.setAttribute('aria-checked', String(+b.dataset.range === S.range));
 }
 
@@ -146,6 +156,7 @@ function renderAll() {
   renderPlan();
   renderTable();
   renderVerify();
+  renderHistory();
   renderCharts();
   renderFoot();
 }
@@ -250,6 +261,9 @@ function renderSelector() {
   sel.replaceChildren();
   const runs = S.data ? S.data.recent_runs : [];
   $('btn-delete').disabled = !runs.length || !S.selectedUnitId || !!S.error || deleting;
+  // v4.5: RESUME UNIT only for an INCOMPLETE production unit (hidden otherwise — never an inactive button that looks usable)
+  const chosen = runs.find((r) => r.id === S.selectedUnitId);
+  $('btn-resume').hidden = !(chosen && chosen.status === 'incomplete' && (chosen.mode || 'training') === 'production') || !!S.error;
   if (!runs.length) {
     const o = document.createElement('option'); o.value = ''; o.textContent = S.loading ? 'Loading…' : 'No runs'; sel.appendChild(o); sel.disabled = true;
     $('unit-hint').textContent = '';
@@ -360,8 +374,11 @@ function renderPlan() {
     stat('Actual elapsed', mins(P.elapsed_sec), live ? `In progress · step ${live.step_number}: ${mins(live.recorded_sec)} of ${live.planned_sec !== null ? mins(live.planned_sec) : '—'} planned`
       : s.status === 'completed' ? `Completed ${s.completed_time}` : s.status === 'incomplete' ? `Finished early · ${s.steps_completed} of ${s.steps_total} steps` : 'Production time recorded');
     // v4.0: a Unit Installation Production session — its wall-clock session time (Start → Finish) against the 45:00 target
-    if (s.production) stat('Production session', mins(s.production.elapsed_sec), `Start to Finish, target ${mins(s.production.target_sec)}${s.production.exceeded ? ' · target exceeded' : ''}`,
-      s.production.exceeded ? 'over' : 'good');
+    if (s.production) {
+      const Pr = s.production, cont = Pr.timing === 'continuous';
+      stat('Production session', mins(Pr.elapsed_sec), `${cont ? 'Pauses included' : 'Start to Finish'}${Pr.paused_sec ? ` (paused ${mins(Pr.paused_sec)})` : ''}${Pr.sessions > 1 ? ` · ${Pr.sessions} sessions: earlier ${mins(Pr.previous_sec)} + resumed ${mins(Pr.session_sec)}` : ''} · target ${mins(Pr.target_sec)}${Pr.exceeded ? ' · target exceeded' : ''}`,
+        Pr.exceeded ? 'over' : 'good');
+    }
     if (P.remaining_sec === null) stat('Remaining', '—', 'No cycle target');
     else if (P.remaining_sec >= 0) stat('Remaining', mins(P.remaining_sec), s.status === 'completed' ? 'Left of the cycle target' : `Of the ${mins(P.cycle_sec)} cycle`, s.status === 'completed' ? 'good' : null);
     else stat('Remaining', `Over by ${mins(-P.remaining_sec)}`, `Past the ${mins(P.cycle_sec)} cycle target`, 'over');
@@ -430,14 +447,16 @@ function renderTable() {
     const nameCell = td(tr, r.step_name, 'name');
     td(tr, r.target_duration_sec === null ? '—' : mins(r.target_duration_sec), 'num' + (r.target_duration_sec === null ? ' muted-val' : ''));
     const act = r.actual_duration_sec !== null ? mins(r.actual_duration_sec) : r.status === 'in_progress' && r.recorded_sec !== null ? `${mins(r.recorded_sec)} …` : '—';
-    td(tr, act, 'num' + (r.actual_duration_sec === null ? ' muted-val' : ''));
+    const ac = td(tr, act, 'num' + (r.actual_duration_sec === null ? ' muted-val' : ''));
+    actualNotes(ac, r);
     td(tr, r.variance_sec === null ? '—' : signedMin(r.variance_sec), 'num ' + (r.variance_sec === null ? 'muted-val' : r.variance_sec > 0 ? 'var-over' : 'var-under'));
-    td(tr, '').appendChild(badge(r.status, STATUS_TEXT[r.status]));
+    statusCell(tr, r);
     verifyCell(tr, nameCell, r);
     body.appendChild(tr);
   }
   const ft = document.createElement('tr');
-  td(ft, ''); td(ft, `TOTAL · ${s.steps_completed} of ${s.steps_total} steps completed`);
+  const ext = s.steps_completed_external || 0;
+  td(ft, ''); td(ft, `TOTAL · ${s.steps_completed} of ${s.steps_total} steps completed${ext ? ` (${s.steps_completed_tracked} tracked · ${ext} external)` : ''}`);
   const tt = td(ft, s.total_target_duration_sec === null ? `Not set (${s.targets_set}/${s.steps_total})` : mins(s.total_target_duration_sec), 'num' + (s.total_target_duration_sec === null ? ' muted-val' : ''));
   if (s.total_target_source === 'cycle') tt.title = 'Overall target cycle time (the whole assembly)';
   td(ft, s.total_duration_sec === null ? '—' : mins(s.total_duration_sec), 'num');
@@ -450,7 +469,190 @@ function renderTable() {
   const vc = td(ft, '', 'vcell');
   if (S.verify && S.verify.v && S.verify.id === s.id) { const v = S.verify.v; vc.textContent = `${v.steps.filter((x) => x.checked).length}/${v.steps.length}`; vc.title = 'Steps checked'; }
   foot.appendChild(ft);
+  renderLegend(s);
   fitSummary();
+}
+
+// ------------------------------------------------------------------------------------------------ v4.5 status column
+const TIMER_TEXT = { green: 'within the planned time', orange: 'near the planned time', red: 'over the planned time', neutral: 'no planned time' };
+const pct = (x) => `${Math.round(x * 100)} %`;
+
+/** STATUS: COMPLETED – TRACKED (its step-timer state as a coloured dot), COMPLETED – EXTERNAL, PENDING (a button where allowed). */
+function statusCell(tr, r0) {
+  const c = td(tr, '', 'scell'), s = S.summary;
+  // a summary from an API built before v4.5 has no `completion`: derived from its fields (tracked = a measured actual time)
+  const r = r0.completion !== undefined ? r0 : { ...r0, completion: r0.actual_duration_sec !== null ? 'tracked' : r0.status === 'completed_external' ? 'external' : null,
+    timer_state: r0.actual_duration_sec !== null && r0.target_duration_sec !== null ? (r0.actual_duration_sec > r0.target_duration_sec ? 'red' : r0.actual_duration_sec >= (s.warn_share ?? 0.8) * r0.target_duration_sec ? 'orange' : 'green') : 'neutral' };
+  const allow = externalAllowed(S.record && S.record.id === s.id ? S.record : null).ok;
+  const action = (cls, label, title, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = `sbadge s-${cls}`; b.textContent = label; b.title = title;
+    b.dataset.ext = String(n); b.setAttribute('aria-haspopup', 'dialog'); return b;
+  };
+  if (r.completion === 'tracked') {
+    const st = r.timer_state || 'neutral', b = badge('tracked', 'Completed – tracked');
+    b.classList.add(`t-${st}`); if (r.status === 'bottleneck') b.classList.add('is-bottleneck');
+    b.title = `Completed in the tracking application: ${mins(r.actual_duration_sec)}${r.target_duration_sec !== null ? ` of ${mins(r.target_duration_sec)} planned` : ''} — ${TIMER_TEXT[st]}`
+      + `${r.status === 'bottleneck' ? ' · the bottleneck (longest step)' : ''}${r.paused_sec ? ` · includes ${mins(r.paused_sec)} paused` : ''}`;
+    c.appendChild(b);
+  } else if (r.completion === 'external') {
+    const e = r.external || {};
+    const t = `Completed outside the tracking application · confirmed ${e.completed_at ? `${localDate(e.completed_at, tz)} ${localTime(e.completed_at, tz)}` : ''}${e.operator ? ` by ${e.operator}` : ''}`
+      + `${e.observations ? ` · ${e.observations}` : ''} — click for details or a correction`;
+    c.appendChild(S.record && S.record.id === s.id && s.status !== 'in_progress' ? action('completed_external', 'Completed – external', t, r.step_number) : Object.assign(badge('completed_external', 'Completed – external'), { title: t }));
+  } else if (r.status === 'in_progress') {
+    const st = r.target_duration_sec !== null ? (r.recorded_sec || 0) > r.target_duration_sec ? 'red' : (r.recorded_sec || 0) >= (s.warn_share ?? 0.8) * r.target_duration_sec ? 'orange' : 'green' : 'neutral';
+    const b = badge('in_progress', STATUS_TEXT.in_progress); b.classList.add(`t-${st}`); b.title = `In progress — ${TIMER_TEXT[st]}`; c.appendChild(b);
+  } else if (allow) {
+    c.appendChild(action('pending', 'Pending', 'Pending — click to confirm that this step was completed outside the tracking application', r.step_number));
+  } else {
+    const b = badge('pending', 'Pending');
+    b.title = s.status === 'in_progress' ? 'Pending — the unit is being assembled' : 'Pending';
+    c.appendChild(b);
+  }
+}
+
+/** ACTUAL: a ⏸ mark when the step's time includes pauses; the sessions that recorded it (resumed units) in the tooltip. */
+function actualNotes(cell, r) {
+  const notes = [];
+  if (r.paused_sec > 0) notes.push(`includes ${mins(r.paused_sec)} paused`);
+  if ((r.by_session || []).length > 1) {
+    const idx = sessionIndex();
+    notes.push(r.by_session.map((x) => `${idx.get(x.session_id) ? `session ${idx.get(x.session_id)}` : 'session'} ${mins(x.sec)}`).join(' + '));
+  }
+  if (!notes.length) return;
+  cell.title = notes.join(' · ');
+  if (r.paused_sec > 0) { const m = document.createElement('span'); m.className = 'pmark'; m.textContent = '⏸'; m.setAttribute('aria-label', notes[0]); cell.appendChild(m); }
+}
+
+function sessionIndex() { return new Map(((S.summary && S.summary.sessions) || []).map((x, i) => [x.session_id, i + 1])); }
+
+function renderLegend(s) {
+  const L = $('sum-legend');
+  if (!s) { L.hidden = true; return; }
+  L.hidden = false;
+  L.replaceChildren();
+  const add = (html) => { const sp = document.createElement('span'); sp.innerHTML = html; L.appendChild(sp); };
+  add(`<b>Completed – tracked</b>: timed in the app, its step time against the plan — <i style="color:#3ccf8e">●</i> within, <i style="color:#ffab4a">●</i> from ${pct(s.warn_share ?? 0.8)} of it, <i style="color:#ff6b6b">●</i> over (pauses included, ⏸). `);
+  add('<b>Completed – external</b>: confirmed completed outside the tracking application. ');
+  add(externalAllowed(S.record && S.record.id === s.id ? S.record : null).ok ? '<b>Pending</b>: click it to confirm an external completion.' : '<b>Pending</b>: not completed.');
+}
+
+// ------------------------------------------------------------------------------------------------ v4.5 unit history
+function renderHistory() {
+  const box = $('uhist'), s = S.summary;
+  const sessions = (s && s.sessions) || [], pauses = (s && s.pause_events) || [], events = (s && s.step_events) || [];
+  if (!s || S.error || (sessions.length < 2 && !pauses.length && !events.length && !s.pause_open)) { box.hidden = true; return; }
+  box.hidden = false;
+  const when = (iso) => (iso ? `${localDate(iso, tz)} ${localTime(iso, tz)}` : '—');
+  const idx = sessionIndex();
+  const block = (id, title, summary, headers, rows) => {
+    const el = $(id); el.replaceChildren();
+    if (!rows.length) return;
+    const h = document.createElement('h4'); h.textContent = title; el.appendChild(h);
+    if (summary) { const p = document.createElement('p'); p.className = 'usum'; p.textContent = summary; el.appendChild(p); }
+    el.appendChild(table(headers, rows));
+  };
+  block('uhist-sessions', 'Production sessions', sessions.length > 1 ? `${sessions.length} sessions on the same unit record — earlier time is kept, each session's time is apart` : '',
+    ['Session', 'Kind', 'Started', 'Ended', 'Time (m:ss)', 'Paused (m:ss)'],
+    sessions.map((x, i) => [String(i + 1), x.kind === 'resume' ? 'Resumed (RESUME UNIT)' : 'Start', when(x.started_at), x.ended_at ? when(x.ended_at) : 'in progress',
+      Number.isFinite(x.elapsed_sec) ? mins(x.elapsed_sec) : '—', Number.isFinite(x.paused_sec) ? mins(x.paused_sec) : '—']));
+  const byReason = PAUSE_REASONS.map((r) => { const ev = pauses.filter((e) => e.reason === r.id); return ev.length ? `${r.label}: ${ev.length} × ${mins(ev.reduce((a, e) => a + (e.duration_sec || 0), 0))}` : null; }).filter(Boolean);
+  const prow = pauses.map((e) => [e.step_number ? `${e.step_number} · ${e.step_name}` : '—', when(e.paused_at), when(e.resumed_at), mins(e.duration_sec), e.reason_label || '—',
+    { resume: 'Resume', navigation: 'Navigation', finish: 'Finish', unknown: '—' }[e.ended_by] || e.ended_by || '—', idx.get(e.session_id) ? String(idx.get(e.session_id)) : '—']);
+  if (s.pause_open) prow.push([s.pause_open.step_number ? `${s.pause_open.step_number} · ${s.pause_open.step_name}` : '—', when(s.pause_open.paused_at), 'paused now', '…', 'asked on resume', '—', idx.get(s.pause_open.session_id) ? String(idx.get(s.pause_open.session_id)) : '—']);
+  block('uhist-pauses', 'Pause history', pauses.length ? `${pauses.length} pause${pauses.length > 1 ? 's' : ''}, ${mins(s.paused_sec || 0)} in all — ${byReason.join(' · ')}` : '',
+    ['Step', 'Paused', 'Resumed', 'Duration', 'Reason', 'Ended by', 'Session'], prow);
+  const label = (st) => ({ pending: 'PENDING', completed_external: 'COMPLETED – EXTERNAL', completed_tracked: 'COMPLETED – TRACKED' })[st] || st;
+  block('uhist-events', 'Status changes', '', ['When', 'Step', 'Change', 'Method', 'Operator', 'Observations'],
+    events.map((e) => [when(e.timestamp), `${e.step_number} · ${e.step_name}`, `${label(e.previous_status)} → ${label(e.new_status)}`, e.method, e.operator || '—', e.observations || '—']));
+}
+
+// ------------------------------------------------------------------------------------------------ v4.5 RESUME UNIT
+function bindResume() { $('btn-resume').addEventListener('click', onResume); }
+
+async function onResume() {
+  const r = selectedRun(); if (!r) return;
+  let rec = null;
+  try { rec = await S.ds.record(r.id); } catch (err) { flash(`The unit cannot be resumed: its record could not be read (${err.message || err}).`); return; }
+  const runs = S.data ? S.data.recent_runs : [];
+  const live = runs.find((x) => x.status === 'in_progress' && (x.mode || 'training') === 'production');
+  const awaiting = runs.filter((x) => (x.mode || 'training') === 'production' && x.verification && x.verification.required && x.verification.state !== 'confirmed').map((x) => x.id);
+  const chk = resumeCheck(rec, S.ds.steps, { inProgressId: live ? live.id : null, awaitingIds: awaiting });
+  if (!chk.ok) { $('unit-hint').textContent = `RESUME UNIT: ${chk.reason}`; flash(`The unit cannot be resumed: ${chk.reason}`); return; }
+  location.href = `./?mode=production&resume=${encodeURIComponent(r.id)}`;
+}
+
+// ------------------------------------------------------------------------------------------------ v4.5 external completion
+const EXT = { step: null, mode: null, busy: false };
+function bindExternal() {
+  $('sum-body').addEventListener('click', (e) => { const b = e.target.closest('button[data-ext]'); if (b) openExternal(+b.dataset.ext); });
+  $('ext-ok').addEventListener('change', () => { $('ext-confirm').disabled = !$('ext-ok').checked || EXT.busy; $('ext-err').hidden = true; });
+  $('ext-cancel').addEventListener('click', () => { if (!EXT.busy) $('ext-dialog').close('cancel'); });
+  $('ext-dialog').addEventListener('cancel', (e) => { if (EXT.busy) e.preventDefault(); });
+  $('ext-confirm').addEventListener('click', confirmExternal);
+}
+
+function openExternal(n) {
+  const s = S.summary, rec = S.record; if (!s || !rec || rec.id !== s.id) return;
+  const row = s.steps.find((x) => x.step_number === n); if (!row) return;
+  const mode = row.completion === 'external' ? 'correct' : row.completion ? null : 'confirm';
+  if (!mode) return;
+  if (mode === 'confirm' && !externalAllowed(rec).ok) { flash(externalAllowed(rec).reason); return; }
+  Object.assign(EXT, { step: n, mode, busy: false });
+  $('ext-title').textContent = mode === 'confirm' ? 'Confirm external completion' : `External completion — step ${n}`;
+  $('ext-unit').textContent = `${rec.unit_serial_number ? `Unit ${rec.unit_serial_number}` : 'Unit without serial number'} · ${RUN_STATUS[rec.status] || rec.status} · ${rec.id}`;
+  $('ext-step').textContent = `Step ${n} · ${row.step_name}`;
+  $('ext-status').textContent = mode === 'confirm' ? 'PENDING' : 'COMPLETED – EXTERNAL';
+  const hist = $('ext-history'); hist.hidden = mode !== 'correct'; hist.replaceChildren();
+  if (mode === 'confirm') {
+    $('ext-text').textContent = `Use this only when the step was completed on the unit outside the tracking application. It becomes COMPLETED – EXTERNAL (no tracked time is added); the change is stored as its own event — method "${EXTERNAL_METHOD}", the time, your observations and the operator — and the tracked history is kept.`;
+    $('ext-ok-label').textContent = 'I confirm that this step was completed outside the tracking application.';
+    $('ext-notes-label').textContent = 'Observations';
+    $('ext-notes').placeholder = 'Who did it, where, anything to note (optional)';
+    $('ext-confirm').textContent = 'CONFIRM EXTERNAL COMPLETION'; $('ext-confirm').className = 'btn btn-accent';
+  } else {
+    const e = row.external || {};
+    const line = (t) => { const p = document.createElement('div'); p.textContent = t; hist.appendChild(p); };
+    line(`Confirmed ${e.completed_at ? `${localDate(e.completed_at, tz)} ${localTime(e.completed_at, tz)}` : ''}${e.operator ? ` by ${e.operator}` : ''} — ${EXTERNAL_METHOD}.`);
+    if (e.observations) line(`Observations: ${e.observations}`);
+    $('ext-text').textContent = 'A correction returns this step to PENDING. It needs a reason and your confirmation; the external completion stays in the unit history.';
+    $('ext-ok-label').textContent = 'I confirm that this step must return to PENDING (correction).';
+    $('ext-notes-label').textContent = 'Reason for the correction (required)';
+    $('ext-notes').placeholder = 'Why the external completion is not valid';
+    $('ext-confirm').textContent = 'RETURN TO PENDING'; $('ext-confirm').className = 'btn btn-danger';
+  }
+  $('ext-ok').checked = false; $('ext-notes').value = ''; $('ext-op').value = '';
+  $('ext-confirm').disabled = true; $('ext-cancel').disabled = false; $('ext-err').hidden = true;
+  $('ext-dialog').showModal();
+  $('ext-ok').focus();
+}
+
+async function confirmExternal() {
+  if (EXT.busy || !EXT.step) return;
+  const id = S.selectedUnitId, n = EXT.step;
+  EXT.busy = true; $('ext-confirm').disabled = true; $('ext-cancel').disabled = true; $('ext-err').hidden = true;
+  try {
+    const rec = await S.ds.record(id);
+    if (!rec) throw new Error('the unit record no longer exists');
+    const args = { stepNumber: n, confirmed: $('ext-ok').checked, operator: $('ext-op').value, nowMs: Date.now(), appVersion: CONFIG.version };
+    const { run: updated, event } = EXT.mode === 'confirm' ? externalComplete(rec, S.ds.steps, { ...args, observations: $('ext-notes').value })
+      : correctExternal(rec, S.ds.steps, { ...args, reason: $('ext-notes').value });
+    await S.ds.save(updated);                                          // nothing is shown as done before the store confirms it
+    try { if (S.channel) S.channel.postMessage({ type: 'updated', id }); } catch { /* closed */ }
+    // the verification working copy follows the change (unsaved selections are kept)
+    if (S.verify && S.verify.id === id && S.verify.v && S.verify.v.state !== 'confirmed' && S.verify.dirty) {
+      const row = S.verify.v.steps.find((x) => x.step_number === n);
+      if (row) { row.recorded = event.new_status === 'pending' ? 'pending' : 'completed_external'; row.checked = row.recorded !== 'pending'; }
+    } else S.verify = null;
+    EXT.busy = false;
+    $('ext-dialog').close('done');
+    await load({ quiet: true });
+    flash(EXT.mode === 'confirm' ? `Step ${n} confirmed as completed outside the tracking application — saved.` : `Step ${n} returned to PENDING (correction saved).`);
+  } catch (err) {
+    EXT.busy = false;
+    $('ext-err').textContent = `Not saved: ${err.message || err}. Nothing was changed.`; $('ext-err').hidden = false;
+    $('ext-confirm').disabled = !$('ext-ok').checked; $('ext-cancel').disabled = false;
+  }
 }
 
 /**
